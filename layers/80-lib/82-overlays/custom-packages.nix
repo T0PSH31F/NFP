@@ -110,26 +110,27 @@ final: prev: {
     })
   ];
 
-  # Fix for openrazer compilation failure on Linux 7.0+ (hid_report_raw_event signature changed from 5 to 6 arguments)
-  linuxPackages = prev.linuxPackages.extend (lfinal: lprev: {
-    openrazer = lprev.openrazer.overrideAttrs (oldAttrs: {
-      postPatch = (oldAttrs.postPatch or "") + ''
-        substituteInPlace driver/razerkbd_driver.c \
-          --replace-fail 'hid_report_raw_event(hdev, HID_INPUT_REPORT, xdata, sizeof(xdata), 0);' \
-                         'hid_report_raw_event(hdev, HID_INPUT_REPORT, xdata, sizeof(xdata), sizeof(xdata), 0);'
-      '';
-    });
-  });
+  # Disabled openrazer overlay due to kernel incompatibility
+  # linuxPackages = prev.linuxPackages.extend (lfinal: lprev: {
+  #   openrazer = lprev.openrazer.overrideAttrs (oldAttrs: {
+  #     postPatch = (oldAttrs.postPatch or "") + ''
+  #       substituteInPlace driver/razerkbd_driver.c \
+  #         --replace-fail 'hid_report_raw_event(hdev, HID_INPUT_REPORT, xdata, sizeof(xdata), 0);' \
+  #                        'hid_report_raw_event(hdev, HID_INPUT_REPORT, xdata, sizeof(xdata), sizeof(xdata), 0);'
+  #     '';
+  #   });
+  # });
 
-  cachyosKernels = prev.cachyosKernels // {
-    linuxPackages-cachyos-latest = prev.cachyosKernels.linuxPackages-cachyos-latest.extend (lfinal: lprev: {
-      openrazer = lprev.openrazer.overrideAttrs (oldAttrs: {
-        postPatch = (oldAttrs.postPatch or "") + ''
-          substituteInPlace driver/razerkbd_driver.c \
-            --replace-fail 'hid_report_raw_event(hdev, HID_INPUT_REPORT, xdata, sizeof(xdata), 0);' \
-                           'hid_report_raw_event(hdev, HID_INPUT_REPORT, xdata, sizeof(xdata), sizeof(xdata), 0);'
-        '';
-      });
-    });
-  };
+  # Disabled cachyosKernels openrazer overlay
+  # cachyosKernels = prev.cachyosKernels // {
+  #   linuxPackages-cachyos-latest = prev.cachyosKernels.linuxPackages-cachyos-latest.extend (lfinal: lprev: {
+  #     openrazer = lprev.openrazer.overrideAttrs (oldAttrs: {
+  #       postPatch = (oldAttrs.postPatch or "") + ''
+  #         substituteInPlace driver/razerkbd_driver.c \
+  #           --replace-fail 'hid_report_raw_event(hdev, HID_INPUT_REPORT, xdata, sizeof(xdata), 0);' \
+  #                          'hid_report_raw_event(hdev, HID_INPUT_REPORT, xdata, sizeof(xdata), sizeof(xdata), 0);'
+  #       '';
+  #     });
+  #   });
+  # };
 }
