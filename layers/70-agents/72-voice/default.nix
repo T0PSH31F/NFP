@@ -1,6 +1,4 @@
-{ mkDendriticModule, ... }:
+{ mkDendriticModule, mkDendriticTree, ... }:
 {
-  imports = [
-    (mkDendriticModule "agent-audio" ./asr-tts/agent-audio.nix)
-  ];
+  imports = mkDendriticTree mkDendriticModule ./.;
 }
