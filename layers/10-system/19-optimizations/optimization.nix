@@ -52,9 +52,28 @@
     };
   };
 
-  # Faster boot: do not block on udev settle or network
-  systemd.services.systemd-udev-settle.enable = lib.mkDefault false;
-  systemd.network.wait-online.enable = lib.mkDefault false;
+  # Proactive swap-overflow guard (systemd-oomd acts when swap crosses 85%
+  # independently of RAM availability; earlyoom only triggers when BOTH RAM and swap are low)
+  systemd = {
+    oomd = {
+      enable = lib.mkDefault true;
+      enableUserSlices = lib.mkDefault true;
+      settings.OOM = {
+        SwapUsedLimit = lib.mkDefault "85%";
+        DefaultMemoryPressureDurationSec = lib.mkDefault "20s";
+      };
+    };
+
+    # Shield Wayland compositor & desktop session slice from oomd swap kills
+    # so runaway browser/Electron app scopes in app.slice are reaped first
+    user.slices.session.sliceConfig = {
+      ManagedOOMPreference = lib.mkDefault "omit";
+    };
+
+    # Faster boot: do not block on udev settle or network
+    services.systemd-udev-settle.enable = lib.mkDefault false;
+    network.wait-online.enable = lib.mkDefault false;
+  };
 
   # ============================================================================
   # SYSTEM SERVICES & MAINTENANCE
@@ -69,9 +88,9 @@
       enableNotifications = true;
       extraArgs = [
         "--prefer"
-        "^(Web Content|Isolated Web Co|chromium|firefox|brave)$"
+        "^(Web Content|Isolated Web Co|QtWebEngineProc|electron|chromium|firefox|brave)$"
         "--avoid"
-        "^(Hyprland|hyprland|noctalia|Noctalia|sshd|systemd|greetd|extreme-router|omniroute|brain-service|caddy|calibre-web|nix-daemon|nix|nix-build|clan|nixos-rebuild|glados.*|jarvis.*|ghostty|neovim|nvim)$"
+        "^(Hyprland|hyprland|umbriel|Umbriel|noctalia|Noctalia|sshd|systemd|greetd|extreme-router|omniroute|brain-service|caddy|calibre-web|nix-daemon|nix|nix-build|clan|nixos-rebuild|glados.*|jarvis.*|agy|ghostty|neovim|nvim)$"
         "--ignore"
         "^(nix-daemon|nix|nix-build|clan|nixos-rebuild|systemd)$"
       ];

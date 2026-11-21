@@ -55,6 +55,18 @@
         ip saddr 192.168.1.0/24 accept
         ip saddr 100.64.0.0/10 accept
       '';
+      # Equivalent rules for NixOS's default iptables firewall backend (extraInputRules only runs under nftables)
+      extraCommands = ''
+        for _src in 192.168.1.0/24 100.64.0.0/10; do
+          iptables -C nixos-fw -s $_src -j nixos-fw-accept 2>/dev/null \
+            || iptables -I nixos-fw 1 -s $_src -j nixos-fw-accept
+        done
+      '';
+      extraStopCommands = ''
+        for _src in 192.168.1.0/24 100.64.0.0/10; do
+          iptables -D nixos-fw -s $_src -j nixos-fw-accept 2>/dev/null || true
+        done
+      '';
     };
   };
 
@@ -67,6 +79,9 @@
       PermitRootLogin = lib.mkForce "prohibit-password";
       X11Forwarding = false;
       MaxAuthTries = 3;
+      # Reap orphaned remote nix/clan SSH build sessions when the client disconnects
+      ClientAliveInterval = lib.mkDefault 60;
+      ClientAliveCountMax = lib.mkDefault 10;
     };
   };
 }
