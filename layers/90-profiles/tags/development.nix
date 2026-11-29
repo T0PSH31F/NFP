@@ -31,6 +31,7 @@
         vscode.enable = lib.mkDefault true;
         dev-tools.enable = lib.mkDefault true;
         brave.enable = lib.mkDefault true;
+        browsers.ungoogled-chromium.enable = lib.mkDefault true;
       };
       layer-75.mcp.enable = lib.mkDefault true;
       layer-76.hermes = {
