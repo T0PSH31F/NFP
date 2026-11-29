@@ -233,6 +233,8 @@ in
           gst_all_1.gstreamer
           gst_all_1.gst-plugins-base
           gst_all_1.gst-plugins-good
+          gst_all_1.gst-plugins-bad
+          gst_all_1.gst-libav
           evtest
           gpu-screen-recorder
           ffmpeg
@@ -1411,6 +1413,18 @@ in
                 Environment = [
                   "LD_LIBRARY_PATH=${pkgs.libglvnd}/lib:/run/opengl-driver/lib"
                   "__EGL_VENDOR_LIBRARY_DIRS=/run/opengl-driver/share/glvnd/egl_vendor.d"
+                  "GST_PLUGIN_SYSTEM_PATH_1_0=${
+                    lib.makeSearchPathOutput "lib" "lib/gstreamer-1.0" (
+                      with pkgs.gst_all_1;
+                      [
+                        gstreamer
+                        gst-plugins-base
+                        gst-plugins-good
+                        gst-plugins-bad
+                        gst-libav
+                      ]
+                    )
+                  }"
                 ];
                 TimeoutStopSec = "5s";
               };
