@@ -83,6 +83,8 @@ with lib;
     }
     (mkIf config.services.caddy-server.enable {
       security.acme.acceptTerms = true;
+      # Bypass local AdGuardHome wildcard rewrites (127.0.0.1:53) during DNS-01 propagation checks
+      security.acme.defaults.dnsResolver = mkDefault "1.1.1.1:53";
 
       services.caddy = {
         enable = true;
