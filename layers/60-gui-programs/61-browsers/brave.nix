@@ -44,6 +44,12 @@ in
     programs.chromium = {
       enable = true;
       package = pkgs.brave;
+      # Port 9223 avoids colliding with Spotify/Spicetify on 9222;
+      # explicit user-data-dir keeps remote debugging active on Chromium 136+.
+      commandLineArgs = [
+        "--remote-debugging-port=9223"
+        "--user-data-dir=/home/t0psh31f/.config/BraveSoftware/Brave-Browser"
+      ];
       extensions =
         let
           ids = [
@@ -70,6 +76,42 @@ in
       ShowHomeButton = true;
       RestoreOnStartup = 4;
       RestoreOnStartupURLs = [ dashboardUrl ];
+    };
+
+    # Auto-sync Brave's DevTools websocket path into ~/.config/google-chrome/DevToolsActivePort
+    # whenever Brave starts, so Antigravity /browser (--autoConnect) attaches seamlessly.
+    systemd.user.services.brave-devtools-sync = {
+      Unit = {
+        Description = "Sync Brave DevToolsActivePort for chrome-devtools-mcp";
+      };
+      Service = {
+        Type = "oneshot";
+        ExecStart = "${pkgs.writeShellScript "brave-devtools-sync" ''
+          for _ in 1 2 3 4 5; do
+            WS_PATH=$(${pkgs.curl}/bin/curl -fsS --max-time 2 http://127.0.0.1:9223/json/version 2>/dev/null \
+              | ${pkgs.jq}/bin/jq -r '.webSocketDebuggerUrl | sub("^ws://[^/]+"; "")' 2>/dev/null)
+            if [ -n "$WS_PATH" ] && [ "$WS_PATH" != "null" ]; then
+              mkdir -p "$HOME/.config/google-chrome"
+              printf "9223\n%s\n" "$WS_PATH" > "$HOME/.config/google-chrome/DevToolsActivePort"
+              exit 0
+            fi
+            sleep 1
+          done
+        ''}";
+      };
+    };
+
+    systemd.user.paths.brave-devtools-sync = {
+      Unit = {
+        Description = "Watch Brave profile lock to refresh DevToolsActivePort";
+      };
+      Path = {
+        PathChanged = "%h/.config/BraveSoftware/Brave-Browser/SingletonCookie";
+        Unit = "brave-devtools-sync.service";
+      };
+      Install = {
+        WantedBy = [ "graphical-session.target" ];
+      };
     };
   };
 }
