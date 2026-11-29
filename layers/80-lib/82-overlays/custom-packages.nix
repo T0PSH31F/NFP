@@ -14,19 +14,10 @@ final: prev: {
   # If pinning is ever needed, do it where the package is actually consumed
   # (llmPkgs.paseo-desktop.override { electron_41 = ...; }), not in our overlay.
 
-  # ── aider-chat: litellm 1.108+ exceptions parity ────────────────────
-  # nixpkgs litellm 1.108.0 added five new LiteLLM exceptions and leaks pydantic's
-  # ValidationError / stdlib ZoneInfoNotFoundError on dir(litellm); aider's
-  # LiteLLMExceptions._load() asserts 1:1 parity at import/test time.
-  aider-chat = prev.aider-chat.overridePythonAttrs (old: {
-    postPatch = (old.postPatch or "") + ''
-      sed -i '/ExInfo("BudgetExceededError"/a\    ExInfo("CallerCredentialAuthenticationError", False, "Authentication credentials could not be resolved."),\n    ExInfo("CallerCredentialRateLimitError", True, None),\n    ExInfo("MalformedRequestFieldError", False, None),\n    ExInfo("ModelNotMappedError", False, None),\n    ExInfo("PaymentRequiredError", False, "Insufficient credits or payment required with the API provider."),' aider/exceptions.py
-      substituteInPlace aider/exceptions.py \
-        --replace-fail '[ "ErrorEventError" ]' '[ "ErrorEventError", "ValidationError", "ZoneInfoNotFoundError" ]'
-      grep -q CallerCredentialAuthenticationError aider/exceptions.py
-      grep -q ZoneInfoNotFoundError aider/exceptions.py
-    '';
-  });
+  # ── aider-chat: litellm 1.108+ exceptions parity: REMOVED (2026-11-29) ─
+  # Upstream nixpkgs 27.05 merged add-litellm-exceptions.patch with all
+  # litellm exceptions and ValidationError/ZoneInfoNotFoundError parity, so
+  # prev.aider-chat builds and cache-hits cleanly without a local postPatch.
 
   # REMOVED (2026-08-06): glibc 2.42+ linuxHeaders overlays for flatpak,
   # seahorse, vte, libadwaita, xdg-desktop-portal, xdg-desktop-portal-gtk,
