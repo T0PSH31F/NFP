@@ -52,7 +52,6 @@ in
         "9router-control"
         "phone-connect"
         "thunderbird-companion"
-        "w-engine"
         "wallhaven"
         "bongocat"
         "notes"
@@ -236,9 +235,7 @@ in
           gst_all_1.gst-plugins-good
           evtest
           gpu-screen-recorder
-          linux-wallpaperengine
           ffmpeg
-          mpvpaper
           inputs.gslapper.packages.${pkgs.stdenv.hostPlatform.system}.default
           socat
           libsecret
@@ -828,7 +825,7 @@ in
                 end = [
                   "wallhaven"
                   "theme-switcher"
-                  "w-engine"
+                  "gslapper"
                 ];
               };
 
@@ -1069,7 +1066,6 @@ in
                 "community/topgrade-wrapper"
                 "community/udiskie"
                 "community/web-launcher"
-                "community/w-engine"
               ];
               plugins.source = [
                 {
@@ -1300,8 +1296,8 @@ in
                 theme-switcher = {
                   type = "theblackdon/theme-switcher:theme-switcher";
                 };
-                w-engine = {
-                  type = "tadomika_ari/w-engine:w-engine-widget";
+                gslapper = {
+                  type = "nomadcxx/gslapper:wallpaper";
                 };
                 cpu = {
                   type = "sysmon";

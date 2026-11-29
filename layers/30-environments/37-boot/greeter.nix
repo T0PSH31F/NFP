@@ -168,6 +168,19 @@ in
           };
         };
 
+        security.polkit.extraConfig = ''
+          polkit.addRule(function(action, subject) {
+            if (
+              action.id === "org.noctalia.greeter.sync-appearance" &&
+              subject.local &&
+              subject.active &&
+              subject.isInGroup("wheel")
+            ) {
+              return polkit.Result.YES;
+            }
+          });
+        '';
+
         environment.systemPackages = [
           pkgs.bibata-cursors
         ];
