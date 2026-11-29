@@ -101,6 +101,9 @@ in
     services.komga.settings = mkIf (config.layers.layer-20.services.auth.authentik.enable or false) (
       let
         authDomain = config.layers.layer-20.services.auth.authentik.domain;
+        authLocal = "http://127.0.0.1:${
+          toString (config.layers.layer-20.services.auth.authentik.port or 9000)
+        }";
       in
       {
         komga.oauth2-account-creation = true;
@@ -117,8 +120,14 @@ in
             authorization-grant-type = "authorization_code";
             redirect-uri = "{baseUrl}/login/oauth2/code/{registrationId}";
           };
+          # Use explicit local backend endpoints instead of issuer-uri so Komga
+          # does not crash at JVM startup if Caddy serves a self-signed ACME
+          # fallback cert or Authentik is still booting.
           provider.authentik = {
-            issuer-uri = "https://${authDomain}/application/o/komga/";
+            authorization-uri = "https://${authDomain}/application/o/authorize/";
+            token-uri = "${authLocal}/application/o/token/";
+            user-info-uri = "${authLocal}/application/o/userinfo/";
+            jwk-set-uri = "${authLocal}/application/o/komga/jwks/";
             user-name-attribute = "preferred_username";
           };
         };
@@ -138,7 +147,7 @@ in
             RemainAfterExit = true;
           };
           script = ''
-            install -d -m 0750 /var/lib/komga
+            install -d -m 0750 -o komga -g media /var/lib/komga
             if [ -r /var/lib/authentik/runtime.env ]; then
               . /var/lib/authentik/runtime.env
               if [ -n "''${OIDC_KOMGA_SECRET:-}" ]; then
@@ -153,9 +162,15 @@ in
         };
 
     systemd.services.komga = mkIf (config.layers.layer-20.services.auth.authentik.enable or false) {
-      after = [ "komga-oidc-env.service" ];
+      after = [
+        "komga-oidc-env.service"
+        "authentik.service"
+      ];
       requires = [ "komga-oidc-env.service" ];
-      serviceConfig.EnvironmentFile = [ "/var/lib/komga/oidc.env" ];
+      serviceConfig = {
+        EnvironmentFile = [ "/var/lib/komga/oidc.env" ];
+        RestartSec = "5s";
+      };
     };
 
     systemd.services.jellyfin-sso-config =
