@@ -19,14 +19,20 @@ in
         # Weekly: update ALL flake inputs
         nfp-auto-update = {
           description = "Update all NFP flake inputs and push";
+          after = [ "network-online.target" ];
+          wants = [ "network-online.target" ];
           path = with pkgs; [
-            nix
+            coreutils
+            gawk
+            gh
             git
+            nix
             openssh
           ];
           serviceConfig = {
             Type = "oneshot";
-            User = "root";
+            User = "t0psh31f";
+            Group = "users";
             ExecStart = "${pkgs.writeShellScript "nfp-auto-update" ''
               set -e
 
@@ -42,27 +48,32 @@ in
 
               cd /home/t0psh31f/Clan/NFP
               nix flake update
-              git add flake.lock
-              if ! git diff --cached --quiet; then
-                git commit -m "chore: auto-update flake inputs"
+              if ! git diff --quiet -- flake.lock; then
+                git commit -m "chore: auto-update flake inputs" -- flake.lock
+                git pull --rebase --autostash origin main
                 git push origin main
               fi
             ''}";
           };
         };
 
-        # Daily: update nixpkgs-ai only (faster AI package cadence)
+        # Daily: update fast-moving AI flake inputs
         nfp-update-ai = {
-          description = "Update nixpkgs-ai input and push";
+          description = "Update AI flake inputs and push";
+          after = [ "network-online.target" ];
+          wants = [ "network-online.target" ];
           path = with pkgs; [
-            nix
-            git
-            openssh
+            coreutils
             gawk
+            gh
+            git
+            nix
+            openssh
           ];
           serviceConfig = {
             Type = "oneshot";
-            User = "root";
+            User = "t0psh31f";
+            Group = "users";
             ExecStart = "${pkgs.writeShellScript "nfp-update-ai" ''
               set -e
 
@@ -77,10 +88,10 @@ in
               fi
 
               cd /home/t0psh31f/Clan/NFP
-              nix flake update nixpkgs-ai
-              git add flake.lock
-              if ! git diff --cached --quiet; then
-                git commit -m "chore: auto-update nixpkgs-ai"
+              nix flake update llm-agents hermes-agent hermes-webui pi
+              if ! git diff --quiet -- flake.lock; then
+                git commit -m "chore: auto-update AI flake inputs" -- flake.lock
+                git pull --rebase --autostash origin main
                 git push origin main
               fi
             ''}";
