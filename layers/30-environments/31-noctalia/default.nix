@@ -1405,11 +1405,18 @@ in
             #      vendor JSON (50_mesa.json) and back the dispatcher with a real driver.
             # Without both, eglGetDisplay returns NULL and noctalia crashes on startup.
             noctalia = {
+              Unit = {
+                # Never launch a headless zombie Noctalia outside an active Wayland session
+                # (e.g. from timers or Home Manager activation before login).
+                Requisite = [ "graphical-session.target" ];
+                ConditionEnvironment = "WAYLAND_DISPLAY";
+              };
               Service = {
                 Environment = [
                   "LD_LIBRARY_PATH=${pkgs.libglvnd}/lib:/run/opengl-driver/lib"
                   "__EGL_VENDOR_LIBRARY_DIRS=/run/opengl-driver/share/glvnd/egl_vendor.d"
                 ];
+                TimeoutStopSec = "5s";
               };
             };
 
@@ -1438,7 +1445,11 @@ in
                   "graphical-session.target"
                   "noctalia.service"
                 ];
-                Requires = [ "noctalia.service" ];
+                Requisite = [
+                  "graphical-session.target"
+                  "noctalia.service"
+                ];
+                PartOf = [ "graphical-session.target" ];
               };
               Service = {
                 Type = "oneshot";
@@ -1450,18 +1461,20 @@ in
             };
           };
 
-          # Re-sync colors every 15 min (wallpaper auto-regenerates on this cycle)
+          # Re-sync colors every 15 min while a graphical session is active
           timers.noctalia-colors-sync = {
             Unit = {
               Description = "Periodic Noctalia color sync";
+              After = [ "graphical-session.target" ];
+              PartOf = [ "graphical-session.target" ];
             };
             Timer = {
-              OnBootSec = "30s";
+              OnActiveSec = "15min";
               OnUnitActiveSec = "15min";
               Unit = "noctalia-colors-sync.service";
             };
             Install = {
-              WantedBy = [ "timers.target" ];
+              WantedBy = [ "graphical-session.target" ];
             };
           };
         };

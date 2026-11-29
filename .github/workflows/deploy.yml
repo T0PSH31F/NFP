@@ -100,8 +100,14 @@ jobs:
           if [ -n "${JARVIS_TOKEN:-}" ]; then
             echo "NIX_CONFIG=access-tokens = github.com=${JARVIS_TOKEN}" >> "$GITHUB_ENV"
           fi
-      - name: Full flake & VM test check
-        run: nix flake check --option builders "" --option max-jobs 1
+      - name: Run all flake checks & VM tests
+        run: |
+          # Build every attribute in checks.x86_64-linux (static checks, themes, and
+          # NixOS VM tests) without re-evaluating the multi-GB ISO packages already
+          # covered by build-iso.yml (which caused nix flake check to hit the 90m cap).
+          nix eval --raw .#checks.x86_64-linux \
+            --apply 'c: builtins.concatStringsSep "\n" (map (k: ".#checks.x86_64-linux." + k) (builtins.attrNames c))' \
+            | xargs nix build --no-link --option builders "" --option max-jobs 1
 
   deploy:
     needs: vm-checks

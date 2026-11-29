@@ -30,6 +30,9 @@ jobs:
           git-author-email: "wrighterik77@gmail.com"
       - name: Enable auto-merge on green check
         if: steps.update.outputs.pull-request-number != ''
-        run: gh pr merge --auto --squash "${{ steps.update.outputs.pull-request-number }}"
+        run: |
+          if ! gh pr merge --auto --squash "${{ steps.update.outputs.pull-request-number }}"; then
+            echo "::notice::Auto-merge unavailable (requires branch protection with required checks); PR #${{ steps.update.outputs.pull-request-number }} left open for review."
+          fi
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
