@@ -3125,11 +3125,11 @@
         "treefmt-nix": "treefmt-nix_4"
       },
       "locked": {
-        "lastModified": 1789092792,
-        "narHash": "sha256-7df0/DIxL87oQQOuPtqwORQgZsU3g77gSod6l8OIa0Y=",
+        "lastModified": 1795983124,
+        "narHash": "sha256-S4bj8LhSrGRH5WlkNhZrQsOz5RDOcmK4/jCaa08olMM=",
         "owner": "T0PSH31F",
         "repo": "Polyfloor",
-        "rev": "b4fcb8d33f0e011eeb2cc64e44116b97073a05ab",
+        "rev": "d7314f95a680e6f2bdaec7490842fe2f302cd874",
         "type": "github"
       },
       "original": {
