@@ -175,8 +175,10 @@ in
 
     systemd.services.podman-romm = {
       after = [ "romm-db-init.service" ] ++ optional cfg.remoteRoms.enable "romm-gdrive-roms.service";
-      requires = [ "romm-db-init.service" ] ++ optional cfg.remoteRoms.enable "romm-gdrive-roms.service";
-      partOf = optional cfg.remoteRoms.enable "romm-gdrive-roms.service";
+      requires = [ "romm-db-init.service" ];
+      # Soft dependency on remote Google Drive mount so an expired rclone OAuth
+      # token never prevents RomM itself from starting and serving HTTP.
+      wants = optional cfg.remoteRoms.enable "romm-gdrive-roms.service";
     };
 
     virtualisation.oci-containers.containers.romm = {
@@ -204,9 +206,7 @@ in
       environmentFiles = [ "/var/lib/romm/romm.env" ];
       extraOptions = [
         "--add-host=host.containers.internal:host-gateway"
-      ]
-      ++ lib.optional (config.layers.layer-20.services.auth.authentik.enable or false
-      ) "--add-host=${config.layers.layer-20.services.auth.authentik.domain}:host-gateway";
+      ];
       volumes = [
         "${cfg.romsDir}:/romm/library/roms${optionalString cfg.remoteRoms.enable ":ro,rslave"}"
         "${cfg.dataDir}:/romm/resources"
@@ -215,8 +215,8 @@ in
 
     systemd.tmpfiles.rules = [
       "d ${cfg.dataDir} 0755 root root -"
-    ]
-    ++ optional (!cfg.remoteRoms.enable) "d ${cfg.romsDir} 0755 root root -";
+      "d ${cfg.romsDir} 0755 root root -"
+    ];
 
     networking.firewall.allowedTCPPorts = [ cfg.port ];
 
