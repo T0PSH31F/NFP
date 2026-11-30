@@ -87,23 +87,6 @@ in
           };
         };
 
-        # Jarvis & autonomous agent background daemons
-        nfp-task-watcher = {
-          serviceConfig = {
-            Slice = lib.mkForce "background.slice";
-            MemoryHigh = "512M";
-            MemoryMax = "1G";
-          };
-        };
-
-        nfp-jarvis-dream-cycle = {
-          serviceConfig = {
-            Slice = lib.mkForce "background.slice";
-            MemoryHigh = "1500M";
-            MemoryMax = "2500M";
-          };
-        };
-
         email-triage-daemon = {
           serviceConfig = {
             Slice = lib.mkForce "background.slice";
@@ -190,6 +173,24 @@ in
           };
         };
       }
+      // lib.optionalAttrs (config.layers.layer-73.memory.task-watcher.enable or false) {
+        nfp-task-watcher = {
+          serviceConfig = {
+            Slice = lib.mkForce "background.slice";
+            MemoryHigh = "512M";
+            MemoryMax = "1G";
+          };
+        };
+      }
+      // lib.optionalAttrs (config.layers.layer-71.harness.dream-cycle.enable or false) {
+        nfp-jarvis-dream-cycle = {
+          serviceConfig = {
+            Slice = lib.mkForce "background.slice";
+            MemoryHigh = "1500M";
+            MemoryMax = "2500M";
+          };
+        };
+      }
       // lib.optionalAttrs (config.layers.layer-78.llm-routers.jev.enable or false) {
         nfp-jev-classifier = {
           serviceConfig = {
@@ -200,10 +201,12 @@ in
         };
       };
 
-      user.services.nfp-screenpipe = {
-        serviceConfig = {
-          MemoryHigh = "1500M";
-          MemoryMax = "2G";
+      user.services = lib.optionalAttrs (config.layers.layer-40.desktop.screenpipe.enable or false) {
+        nfp-screenpipe = {
+          serviceConfig = {
+            MemoryHigh = "1500M";
+            MemoryMax = "2G";
+          };
         };
       };
     };
