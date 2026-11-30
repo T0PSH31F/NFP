@@ -752,7 +752,7 @@ in
               settings.apiVersion = 1;
               settings.datasources = [
                 {
-                  name = "Prometheus";
+                  name = if cfg.backend == "victoriametrics" then "VictoriaMetrics" else "Prometheus";
                   type = "prometheus";
                   uid = "prometheus";
                   access = "proxy";
