@@ -77,6 +77,7 @@ in
         pkgs.python3
         pkgs.libnotify
         pkgs.pipewire
+        pkgs.piper-tts
         pkgs.util-linux
       ];
       environment = {
@@ -104,6 +105,7 @@ in
           in
           "${lib.concatStringsSep " " args}";
         Restart = "no";
+        KillMode = "process";
         PrivateTmp = true;
       };
     };
