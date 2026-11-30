@@ -87,9 +87,14 @@
       xdg.configFile."antigravity/mcp_config.json".text = builtins.toJSON {
         mcpServers = lib.optionalAttrs cfg.enableA2A {
           brain-service = {
-            command = "/run/current-system/sw/bin/brain-mcp";
-            args = [ ];
-            description = "PKB Brain RAG Search & Vector Index";
+            command = "${pkgs.python3}/bin/python3";
+            args = [ "${../73-memory/brain_remote_mcp.py}" ];
+            description = "PKB Brain RAG Search & Calibre AI Books Vector Index (luffy.nfp.nix:8010)";
+          };
+          honcho = {
+            command = "${pkgs.python3}/bin/python3";
+            args = [ "${../73-memory/honcho_remote_mcp.py}" ];
+            description = "Honcho Longitudinal User & Session Memory API (luffy.nfp.nix:8000)";
           };
           headroom = {
             command = "${lib.getExe pkgs.headroom-ai}";

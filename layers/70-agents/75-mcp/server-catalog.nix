@@ -281,6 +281,30 @@ in
           cacheTtlSeconds = 0;
           description = "Shared multi-agent Todo list MCP server with flock and per-agent section write guards";
         };
+        brain-service = {
+          enable = true;
+          transport = "stdio";
+          command = "${pkgs.python3}/bin/python3";
+          args = [ "${../73-memory/brain_remote_mcp.py}" ];
+          domain = "memory";
+          risk = "write";
+          approval = "never";
+          maxResultBytes = 1048576;
+          cacheTtlSeconds = 0;
+          description = "NFP Brain RAG knowledge base & Calibre AI books vector index (luffy.nfp.nix:8010)";
+        };
+        honcho = {
+          enable = true;
+          transport = "stdio";
+          command = "${pkgs.python3}/bin/python3";
+          args = [ "${../73-memory/honcho_remote_mcp.py}" ];
+          domain = "memory";
+          risk = "write";
+          approval = "never";
+          maxResultBytes = 524288;
+          cacheTtlSeconds = 0;
+          description = "Honcho longitudinal user/session memory API (luffy.nfp.nix:8000)";
+        };
         skill-author = {
           enable = true;
           transport = "stdio";
