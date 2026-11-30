@@ -46,5 +46,29 @@ in
         RestartSec = 5;
       };
     };
+
+    networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 8108 ];
+
+    nfp.services.approval-gate = {
+      enable = true;
+      host = config.networking.hostName;
+      port = 8108;
+      healthcheck = {
+        enable = true;
+        path = "/api/cards";
+        expectedStatus = 200;
+      };
+      homepage = {
+        enable = true;
+        category = "luffy";
+        order = 4;
+        title = "Approval Gate Center";
+        subtitle = "Human-in-the-Loop A2UI Sign-offs & KYC";
+        icon = "mission-control";
+        metric = {
+          mode = "health-only";
+        };
+      };
+    };
   };
 }

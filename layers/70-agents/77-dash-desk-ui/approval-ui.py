@@ -17,6 +17,7 @@ ALERT_DIR = Path(os.environ.get("NFP_ALERT_DIR", Path.home() / ".local/share/nfp
 PENDING_DIR = ALERT_DIR / "pending_approvals"
 RESOLVED_DIR = ALERT_DIR / "resolved"
 ZENITY_BIN = os.environ.get("ZENITY_BIN", "zenity")
+HOST = os.environ.get("NFP_APPROVAL_HOST", "0.0.0.0")
 PORT = int(os.environ.get("NFP_APPROVAL_PORT", "8108"))
 
 HTML_PAGE = """<!doctype html>
@@ -336,7 +337,7 @@ def main() -> int:
     if args.serve:
         t = threading.Thread(target=watch_loop, daemon=True)
         t.start()
-        ThreadingHTTPServer(("127.0.0.1", PORT), ApprovalHandler).serve_forever()
+        ThreadingHTTPServer((HOST, PORT), ApprovalHandler).serve_forever()
         return 0
     if args.review:
         for p in sorted(PENDING_DIR.glob("card-*.json")):
