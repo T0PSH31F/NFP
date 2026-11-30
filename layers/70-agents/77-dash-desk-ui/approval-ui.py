@@ -19,6 +19,7 @@ RESOLVED_DIR = ALERT_DIR / "resolved"
 ZENITY_BIN = os.environ.get("ZENITY_BIN", "zenity")
 HOST = os.environ.get("NFP_APPROVAL_HOST", "0.0.0.0")
 PORT = int(os.environ.get("NFP_APPROVAL_PORT", "8108"))
+DASHBOARD_URL = os.environ.get("NFP_APPROVAL_DASHBOARD_URL", "http://127.0.0.1:8096")
 
 HTML_PAGE = """<!doctype html>
 <html lang="en">
@@ -301,7 +302,7 @@ def show_card_dialog(card_path: Path) -> str:
     )
     out = (proc.stdout or "").strip()
     if out == "Open Dashboard":
-        subprocess.Popen(["xdg-open", f"http://127.0.0.1:{PORT}"], start_new_session=True)
+        subprocess.Popen(["xdg-open", DASHBOARD_URL], start_new_session=True)
         return "defer"
     if out == "Defer":
         return "defer"

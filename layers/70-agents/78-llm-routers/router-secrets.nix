@@ -1,4 +1,4 @@
-# Provider and Router Secrets for NFP LLM Stack (OmniRoute, FreeLLMAPI, FreeLLMPool)
+# Provider and Router Secrets for NFP LLM Stack (OmniRoute)
 # Maps provider API keys from the central secrets file to per-service env files.
 {
   config,
@@ -17,7 +17,7 @@ let
   p = config.sops.placeholder;
 in
 {
-  config = lib.mkIf (aiCfg.omniroute.enable || aiCfg.freellmapi.enable || aiCfg.freellmpool.enable) {
+  config = lib.mkIf aiCfg.omniroute.enable {
     sops = {
       secrets = lib.genAttrs [
         "openrouter_api_key_1"
@@ -33,7 +33,6 @@ in
         "nvidia_api_key"
         "extremerouter_api_key"
         "omniroute_api_key"
-        "freellmapi_encryption_key"
       ] mkSecret;
 
       templates = {
@@ -54,34 +53,6 @@ in
           '';
           owner = "root";
           group = "root";
-          mode = "0400";
-        };
-
-        "freellmapi-env" = lib.mkIf aiCfg.freellmapi.enable {
-          content = ''
-            ENCRYPTION_KEY=${p.freellmapi_encryption_key}
-            OPENROUTER_API_KEY=${p.openrouter_api_key_1}
-            GROQ_API_KEY=${p.groq_api_key}
-            CEREBRAS_API_KEY=${p.cerebras_api_key}
-            GEMINI_API_KEY=${p.gemini_api_key_we77}
-            GITHUB_MODELS_API_KEY=${p.github_models_api}
-            NVIDIA_API_KEY=${p.nvidia_api_key}
-          '';
-          owner = "freellmapi";
-          group = "freellmapi";
-          mode = "0400";
-        };
-
-        "freellmpool-env" = lib.mkIf aiCfg.freellmpool.enable {
-          content = ''
-            GROQ_API_KEY=${p.groq_api_key}
-            CEREBRAS_API_KEY=${p.cerebras_api_key}
-            GITHUB_TOKEN=${p.github_models_api}
-            NVIDIA_API_KEY=${p.nvidia_api_key}
-            OPENROUTER_API_KEY=${p.openrouter_api_key_1}
-          '';
-          owner = "freellmpool";
-          group = "freellmpool";
           mode = "0400";
         };
       };

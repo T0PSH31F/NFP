@@ -9,15 +9,11 @@
   config = lib.mkIf (lib.elem "ai-router" config.machine.tags) {
     services.ai-services = {
       omniroute.enable = lib.mkDefault false;
-      manifest.enable = lib.mkDefault false;
-      freellmapi.enable = lib.mkDefault false;
-      freellmpool.enable = lib.mkDefault false;
       postgresql.enable = lib.mkDefault true;
     };
 
     layers.layer-78.llm-routers = {
       extreme-router.enable = lib.mkDefault true;
-      jev-router-plugin.enable = lib.mkDefault false;
       jev.enable = lib.mkDefault true;
     };
   };

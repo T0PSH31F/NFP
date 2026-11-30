@@ -4,7 +4,6 @@
 {
   imports = [
     ./jev-engine.nix
-    ./jev-router-plugin.nix
     ./jev-exporter.nix
     ./nfp-jev.nix
     ./nfp-book-tui.nix
