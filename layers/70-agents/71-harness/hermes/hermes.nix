@@ -522,8 +522,8 @@
             model:
               provider: extreme-router
               base_url: "${extremeRouterUrl}"
-              default: "Free"
-              fallback: "DailyDrive"
+              default: "DailyDrive"
+              fallback: "Free"
               api_mode: chat_completions
 
             providers:
@@ -755,6 +755,10 @@
                 trace: disabled
 
             auxiliary:
+              compression:
+                provider: extreme-router
+                model: DailyDrive
+                context_length: 128000
               vision:
                 provider: gemini
                 model: gemini-3.1-flash-lite-preview
