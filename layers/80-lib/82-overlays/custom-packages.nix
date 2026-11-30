@@ -61,16 +61,6 @@ final: prev: {
   # x86_64-only; this conditional never fires and merely shadows the cached
   # upstream attr. Referenced nowhere in the repo.
 
-  # Upstream nixpkgs has 1.2.16; pin 1.4.4 for Gemini 4 Argon support
-  antigravity-cli = prev.antigravity-cli.overrideAttrs (_oldAttrs: rec {
-    version = "1.4.4";
-    wholeVersion = "${version}-4783783166214144";
-    src = prev.fetchurl {
-      url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/${wholeVersion}/linux-x64/cli_linux_x64.tar.gz";
-      hash = "sha256-muT38GZ6KGjhW7mtk4Gf91J8cYfxLRLjtRkRN8cmKHs=";
-    };
-  });
-
   # Antigravity Agent Control Protocol (ACP) server package
   antigravity-acp =
     prev.antigravity-acp or (

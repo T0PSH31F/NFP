@@ -1053,15 +1053,27 @@ let
       # ==============================================================================
       [keybinds]
       "Mod+Return" = { action = "spawn ghostty", repeat = false }
+      "Mod+Shift+Return" = { action = "spawn uwsm app -- warp-terminal", repeat = false }
       "Mod" = { action = "overview-toggle", repeat = false }
       "Mod+Space" = { action = "spawn vicinae toggle", repeat = false }
+      "Mod+Slash" = { action = "spawn cheatsheet", repeat = false }
       "Mod+A" = { action = "spawn noctalia msg panel-toggle launcher", repeat = false }
+      "Mod+Shift+A" = { action = "spawn wlr-which-key agents", repeat = false }
       "Mod+X" = "spawn noctalia msg panel-toggle control-center"
       "Mod+E" = { action = "spawn dolphin", repeat = false }
+      "Mod+B" = { action = "spawn uwsm app -- brave", repeat = false }
+      "Mod+Ctrl+B" = { action = "spawn uwsm app -- librewolf", repeat = false }
+      "Mod+Shift+B" = { action = "spawn uwsm app -- mullvad-browser", repeat = false }
+      "Mod+Alt+B" = { action = "spawn uwsm app -- dillo", repeat = false }
+      "Mod+Shift+T" = { action = "spawn uwsm app -- kitty", repeat = false }
       "Mod+G" = { action = "spawn gedit --new-window", repeat = false }
       "Mod+Alt+Y" = { action = "spawn yazi", repeat = false }
       "Mod+N" = { action = "spawn noctalia msg panel-toggle noctalia/notes:panel", repeat = false }
-      "Mod+Shift+N" = { action = "spawn noctalia msg panel-toggle noctalia/notes:panel", repeat = false }
+      "Mod+Shift+N" = { action = "spawn jarvis-task-watcher --once", repeat = false }
+      "Mod+I" = { action = "spawn infomarchy-ctl toggle", repeat = false }
+      "Mod+Shift+I" = { action = "spawn infomarchy-ctl privacy", repeat = false }
+      "Mod+Alt+I" = { action = "spawn infomarchy-ctl refresh", repeat = false }
+      "Mod+Ctrl+I" = { action = "spawn infomarchy-ctl overlay", repeat = false }
       "Mod+period" = { action = "spawn rofi-todo", repeat = false }
       "Mod+Shift+period" = { action = "spawn rofi-todo --quick-add", repeat = false }
       "Mod+Comma" = "spawn noctalia msg settings-toggle"
@@ -1070,6 +1082,8 @@ let
       "Mod+Alt+G" = { action = "spawn umbriel-theme prev", repeat = false }
       "Mod+Tab" = "spawn noctalia msg window-switcher"
       "Mod+Q" = { action = "window-close", repeat = false }
+      "Mod+Ctrl+Shift+L" = { action = "spawn loginctl lock-session", repeat = false }
+      "Mod+Ctrl+Shift+M" = { action = "spawn hypr-sfx-toggle", repeat = false }
       "Mod+Escape" = "session-quit"
       "Mod+Shift+Escape" = { action = "shortcuts-inhibit-toggle", allow_when_inhibited = true, repeat = false }
       "Ctrl+Alt+Delete" = "spawn noctalia msg panel-toggle session"
@@ -1163,10 +1177,19 @@ let
       "Mod+Alt+7" = "window-move-to-workspace-silent 7"
       "Mod+Alt+8" = "window-move-to-workspace-silent 8"
       "Mod+Alt+9" = "window-move-to-workspace-silent 9"
+      "Mod+Alt+0" = "window-move-to-workspace-silent 10"
+
+      # External monitor window moves
+      "Mod+Alt+H" = "window-move-to-output-left"
+      "Mod+Alt+J" = "window-move-to-output-down"
+      "Mod+Alt+K" = "window-move-to-output-up"
+      "Mod+Alt+L" = "window-move-to-output-right"
 
       # Relative workspace navigation (bracket, page up/down, ctrl+arrows)
       "Mod+BracketRight" = "workspace-next"
       "Mod+BracketLeft" = "workspace-previous"
+      "Mod+Ctrl+BracketRight" = "workspace-next"
+      "Mod+Ctrl+BracketLeft" = "workspace-previous"
       "Mod+Ctrl+Right" = "workspace-next"
       "Mod+Ctrl+Left" = "workspace-previous"
       "Mod+Page_Down" = "workspace-next"
@@ -1197,6 +1220,13 @@ let
       "XF86AudioPrev" = { action = "spawn noctalia msg media previous", allow_when_locked = true }
       "XF86MonBrightnessUp" = { action = "spawn noctalia msg brightness-up", allow_when_locked = true }
       "XF86MonBrightnessDown" = { action = "spawn noctalia msg brightness-down", allow_when_locked = true }
+      "Alt+1" = "spawn playerctl position 2-"
+      "Alt+3" = "spawn playerctl position 2+"
+      "Alt+4" = { action = "spawn noctalia msg media previous", allow_when_locked = true }
+      "Alt+5" = { action = "spawn noctalia msg media toggle", allow_when_locked = true, repeat = false }
+      "Alt+6" = { action = "spawn noctalia msg media next", allow_when_locked = true }
+      "Alt+7" = { action = "spawn noctalia msg volume-down", allow_when_locked = true }
+      "Alt+9" = { action = "spawn noctalia msg volume-up", allow_when_locked = true }
 
       # ==============================================================================
       # Overview
