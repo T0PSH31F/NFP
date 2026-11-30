@@ -655,6 +655,9 @@ in
         DATABASE_URL=postgresql://honcho:${
           config.sops.placeholder."postgres-password"
         }@host.containers.internal:5432/honcho
+        DB__CONNECTION_URI=postgresql+psycopg://honcho:${
+          config.sops.placeholder."postgres-password"
+        }@host.containers.internal:5432/honcho
       '';
       "duckdns-env".content = ''
         DUCKDNS_TOKEN=${config.sops.placeholder."duckdns-token"}

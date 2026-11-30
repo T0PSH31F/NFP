@@ -672,6 +672,7 @@ in
           order = 26;
           title = "Shelfmark";
           subtitle = "Book & Audiobook Requests";
+          dashboardUrl = "https://shelfmark.lovelain.lol";
           icon = "readarr";
           satellite = null;
         };
@@ -700,6 +701,7 @@ in
           order = 12;
           title = "Seanime";
           subtitle = "Anime & Manga Server";
+          dashboardUrl = "https://seanime.lovelain.lol";
           icon = "jellyfin";
           satellite = null;
         };

@@ -90,15 +90,18 @@ with lib;
       virtualisation.oci-containers.containers = {
         honcho-api = {
           image = "ghcr.io/plastic-labs/honcho:latest"; # nicepkg/honcho on ghcr no longer exists (403)
-          ports = [ "127.0.0.1:${toString cfg.port}:8000" ];
+          ports = [ "0.0.0.0:${toString cfg.port}:8000" ];
           environment = {
-            CACHE_ENABLED = "true";
-            CACHE_URL = "redis://host.containers.internal:6379";
+            CACHE__ENABLED = "true";
+            CACHE__URL = "redis://host.containers.internal:6379/0";
             AUTH_USE_AUTH = "false";
             METRICS_ENABLED = "true";
           }
           // optionalAttrs (cfg.databaseUrlFile == null) {
             DATABASE_URL = cfg.databaseUrl;
+            DB__CONNECTION_URI =
+              builtins.replaceStrings [ "postgresql://" ] [ "postgresql+psycopg://" ]
+                cfg.databaseUrl;
           }
           // optionalAttrs (cfg.llmBaseUrl != "") {
             DERIVER_MODEL_CONFIG__OVERRIDES__BASE_URL = cfg.llmBaseUrl;
@@ -125,13 +128,21 @@ with lib;
             "src.deriver"
           ];
           environment = {
+            CACHE__ENABLED = "true";
+            CACHE__URL = "redis://host.containers.internal:6379/0";
+          }
+          // optionalAttrs (cfg.databaseUrlFile == null) {
             DATABASE_URL = cfg.databaseUrl;
-            CACHE_ENABLED = "true";
-            CACHE_URL = "redis://host.containers.internal:6379";
+            DB__CONNECTION_URI =
+              builtins.replaceStrings [ "postgresql://" ] [ "postgresql+psycopg://" ]
+                cfg.databaseUrl;
           }
           // optionalAttrs (cfg.llmBaseUrl != "") {
             DERIVER_MODEL_CONFIG__OVERRIDES__BASE_URL = cfg.llmBaseUrl;
           };
+          extraOptions = mkIf (cfg.databaseUrlFile != null) [
+            "--env-file=${cfg.databaseUrlFile}"
+          ];
           volumes = [
             "${cfg.dataDir}:/app/data"
           ];
@@ -148,6 +159,9 @@ with lib;
           autoStart = true;
         };
       };
+
+      # Tailscale-only exposure so all fleet agents (sanji, z0r0, luffy) can reach Honcho
+      networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ cfg.port ];
 
       # Data directory
       systemd.tmpfiles.rules = [
