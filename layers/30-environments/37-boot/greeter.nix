@@ -217,22 +217,52 @@ in
       (mkIf (cfg.type == "sddm-astronaut") {
         services.displayManager.sddm = {
           enable = true;
-          wayland.enable = true;
+          enableHidpi = true;
+          wayland = {
+            enable = true;
+            compositor = "weston";
+          };
           package = pkgs.kdePackages.sddm;
-          extraPackages = [ pkgs.kdePackages.qtmultimedia ];
+          extraPackages = with pkgs; [
+            kdePackages.qtmultimedia
+            gst_all_1.gstreamer
+            gst_all_1.gst-plugins-base
+            gst_all_1.gst-plugins-good
+            gst_all_1.gst-plugins-bad
+            gst_all_1.gst-libav
+          ];
+          settings.General.GreeterEnvironment = "QT_ENABLE_HIGHDPI_SCALING=1,QT_SCALE_FACTOR_ROUNDING_POLICY=PassThrough";
           theme = "sddm-astronaut-theme";
         };
 
         environment.systemPackages = [
-          (pkgs.sddm-astronaut.override {
-            themeConfig =
-              lib.optionalAttrs (resolvedVideoBackground != null) {
-                Background = toString resolvedVideoBackground;
-              }
-              // lib.optionalAttrs (resolvedVideoBackground == null) {
-                Background = toString cfg.sddm-astronaut.staticBackground;
+          (
+            (pkgs.sddm-astronaut.override {
+              themeConfig = {
+                ScreenWidth = "";
+                ScreenHeight = "";
+                FontSize = "";
+                CropBackground = "true";
+                BackgroundPlaceholder = "Backgrounds/nfp-poster.png";
+                Background =
+                  if resolvedVideoBackground != null then
+                    "Backgrounds/nfp-video.mp4"
+                  else
+                    "Backgrounds/nfp-poster.png";
               };
-          })
+            }).overrideAttrs
+              (old: {
+                postInstall =
+                  (old.postInstall or "")
+                  + ''
+                    mkdir -p "$out/share/sddm/themes/sddm-astronaut-theme/Backgrounds"
+                    ln -sf ${cfg.sddm-astronaut.staticBackground} "$out/share/sddm/themes/sddm-astronaut-theme/Backgrounds/nfp-poster.png"
+                  ''
+                  + lib.optionalString (resolvedVideoBackground != null) ''
+                    ln -sf ${resolvedVideoBackground} "$out/share/sddm/themes/sddm-astronaut-theme/Backgrounds/nfp-video.mp4"
+                  '';
+              })
+          )
         ];
       })
 
