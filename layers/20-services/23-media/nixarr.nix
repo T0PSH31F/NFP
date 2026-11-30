@@ -636,6 +636,34 @@ in
           ];
         };
       };
+
+      shelfmark = {
+        enable = true;
+        host = config.networking.hostName;
+        bind = "127.0.0.1";
+        port = 8084;
+        tailnetName = "shelfmark";
+        tls = "headscale";
+        backup.paths = [ "${cfg.stateDir}/shelfmark" ];
+        homepage = {
+          enable = true;
+          category = "robin";
+          order = 26;
+          title = "Shelfmark";
+          subtitle = "Book & Audiobook Requests";
+          icon = "readarr";
+          satellite = null;
+        };
+        healthcheck = {
+          enable = true;
+          path = "/";
+          expectedStatus = [
+            200
+            302
+            401
+          ];
+        };
+      };
     };
 
     # Impermanence state persistence for nixarr state directory

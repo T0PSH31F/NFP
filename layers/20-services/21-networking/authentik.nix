@@ -249,6 +249,7 @@ in
       "navidrome.${publicDomain}"
       "romm.${publicDomain}"
       "requests.${publicDomain}"
+      "shelfmark.${publicDomain}"
       "search.${publicDomain}"
       "dash.${publicDomain}"
     ];
@@ -1227,6 +1228,16 @@ in
               invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
 
           - model: authentik_providers_proxy.proxyprovider
+            id: proxy-shelfmark
+            identifiers:
+              name: Shelfmark Book Requests Proxy Provider
+            attrs:
+              mode: forward_single
+              external_host: https://shelfmark.${publicDomain}
+              authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+              invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+
+          - model: authentik_providers_proxy.proxyprovider
             id: proxy-feishin
             identifiers:
               name: Feishin Music Proxy Provider
@@ -1254,6 +1265,7 @@ in
                 - !KeyOf proxy-portal-dash
                 - !KeyOf proxy-admin-dash
                 - !KeyOf proxy-seerr
+                - !KeyOf proxy-shelfmark
 
           # ── Applications & Group Access Policies ──────────────────────
           - model: authentik_core.application
@@ -1356,6 +1368,17 @@ in
               meta_publisher: LoveLain Cyberia
               open_in_new_tab: true
           - model: authentik_core.application
+            id: app-shelfmark
+            identifiers:
+              slug: shelfmark
+            attrs:
+              name: Shelfmark Book Requests
+              provider: !KeyOf proxy-shelfmark
+              meta_launch_url: https://shelfmark.${publicDomain}
+              meta_description: Search & Request eBooks and Audiobooks
+              meta_publisher: LoveLain Cyberia
+              open_in_new_tab: true
+          - model: authentik_core.application
             id: app-portal-dash
             identifiers:
               slug: lovelain-dash
@@ -1412,6 +1435,21 @@ in
           - model: authentik_policies.policybinding
             identifiers:
               target: !KeyOf app-seerr
+              group: !KeyOf group-friends
+              order: 2
+          - model: authentik_policies.policybinding
+            identifiers:
+              target: !KeyOf app-shelfmark
+              group: !KeyOf group-admins
+              order: 0
+          - model: authentik_policies.policybinding
+            identifiers:
+              target: !KeyOf app-shelfmark
+              group: !KeyOf group-family
+              order: 1
+          - model: authentik_policies.policybinding
+            identifiers:
+              target: !KeyOf app-shelfmark
               group: !KeyOf group-friends
               order: 2
           - model: authentik_policies.policybinding
@@ -1647,6 +1685,16 @@ in
             encode zstd gzip
             header Strict-Transport-Security "max-age=31536000; includeSubDomains"
             ${forwardAuthCaddy "localhost:5055"}
+          '';
+        };
+
+        # Shelfmark Book & Audiobook Requests (Authentik forward_auth gated, authenticated users only)
+        "shelfmark.${publicDomain}" = {
+          useACMEHost = publicDomain;
+          extraConfig = ''
+            encode zstd gzip
+            header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+            ${forwardAuthCaddy "localhost:8084"}
           '';
         };
 
