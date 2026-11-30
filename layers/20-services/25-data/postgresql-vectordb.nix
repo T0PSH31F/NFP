@@ -48,6 +48,8 @@ in
         host    paperclip       all             ::1/128                 trust
         host    polyfloor       all             127.0.0.1/32            trust
         host    polyfloor       all             ::1/128                 trust
+        host    brain_db        brain_user      127.0.0.1/32            trust
+        host    brain_db        brain_user      ::1/128                 trust
         # honcho-api container reaches host Postgres via the Podman bridge gateway
         host    honcho          honcho          10.88.0.0/16            trust
         host    honcho          honcho          10.89.0.0/16            trust
