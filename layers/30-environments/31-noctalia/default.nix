@@ -27,7 +27,8 @@ in
         "both"
         "all"
       ];
-      default = "all";
+      # niri disabled (using umbriel); "all" would pull niri-flake config validation (builds niri)
+      default = "hyprland"; # was "all"
       description = "Which compositor backend to use with Noctalia";
     };
 
