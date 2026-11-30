@@ -256,6 +256,7 @@ in
                   (old.postInstall or "")
                   + ''
                     mkdir -p "$out/share/sddm/themes/sddm-astronaut-theme/Backgrounds"
+                    chmod u+w "$out/share/sddm/themes/sddm-astronaut-theme/Backgrounds"
                     ln -sf ${cfg.sddm-astronaut.staticBackground} "$out/share/sddm/themes/sddm-astronaut-theme/Backgrounds/nfp-poster.png"
                   ''
                   + lib.optionalString (resolvedVideoBackground != null) ''
