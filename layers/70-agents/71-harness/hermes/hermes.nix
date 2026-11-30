@@ -257,8 +257,7 @@
                           p_str = os.fspath(path)
                           if isinstance(p_str, bytes):
                               p_str = p_str.decode("utf-8", errors="ignore")
-                          hermes_home = os.environ.get("HERMES_HOME", "/var/lib/hermes/.hermes").rstrip("/")
-                          if p_str.rstrip("/") == hermes_home or p_str.startswith(hermes_home + "/"):
+                          if p_str.rstrip("/") == "/var/lib/hermes/.hermes" or p_str.startswith("/var/lib/hermes/.hermes/"):
                               st = os.stat(path)
                               if stat.S_ISDIR(st.st_mode) and (mode & 0o070) == 0:
                                   mode = (mode | 0o2770) & ~0o002
@@ -357,19 +356,6 @@
         "d /var/lib/hermes/.hermes 2775 hermes hermes -"
         "d /var/lib/hermes/.hermes/hermes-agent 2775 hermes hermes -"
         "d /var/lib/hermes/.hermes/skills 2775 hermes hermes -"
-        "d /home/${primaryUser}/.hermes 0750 ${primaryUser} users -"
-        "d /home/${primaryUser}/.hermes/cron 0750 ${primaryUser} users -"
-        "d /home/${primaryUser}/.hermes/sessions 0750 ${primaryUser} users -"
-        "d /home/${primaryUser}/.hermes/skills 0750 ${primaryUser} users -"
-        "d /home/${primaryUser}/.hermes/logs 0750 ${primaryUser} users -"
-        "d /home/${primaryUser}/.hermes/logs/curator 0750 ${primaryUser} users -"
-        "d /home/${primaryUser}/.hermes/cache 0750 ${primaryUser} users -"
-        "d /home/${primaryUser}/.hermes/image_cache 0750 ${primaryUser} users -"
-        "d /home/${primaryUser}/.hermes/audio_cache 0750 ${primaryUser} users -"
-        "d /home/${primaryUser}/.hermes/memories 0750 ${primaryUser} users -"
-        "d /home/${primaryUser}/.hermes/pairing 0750 ${primaryUser} users -"
-        "d /home/${primaryUser}/.hermes/hooks 0750 ${primaryUser} users -"
-        "d /home/${primaryUser}/.hermes/workspace 0750 ${primaryUser} users -"
         # Harness skill packs — symlinked from the Nix store into HERMES_HOME/skills.
         # Upstream bundled skills ship in $out/share/hermes-agent/skills via HERMES_BUNDLED_SKILLS;
         # repository skills linked here are additive and take precedence for custom workflows.
@@ -385,6 +371,21 @@
         # Vendored custom skins — symlinked from the Nix store (flake source) into
         # HERMES_HOME so they resolve deterministically across rebuilds/reboots and
         # flake edits propagate. Source of truth: layers/70-agents/76-hermes-agent/skins/.
+      ]
+      ++ map (d: "d /home/${primaryUser}/.hermes${d} 0750 ${primaryUser} users -") [
+        ""
+        "/cron"
+        "/sessions"
+        "/skills"
+        "/logs"
+        "/logs/curator"
+        "/cache"
+        "/image_cache"
+        "/audio_cache"
+        "/memories"
+        "/pairing"
+        "/hooks"
+        "/workspace"
       ]
       ++ lib.concatMap (name: [
         "L /var/lib/hermes/.hermes/skins/${name}.yaml - hermes hermes - ${./skins}/${name}.yaml"
@@ -484,7 +485,6 @@
       environment = {
         sessionVariables = {
           HERMES_MANAGED = "true";
-          HERMES_HOME_MODE = "2775";
           OPENAI_BASE_URL = lib.mkDefault extremeRouterUrl;
           ANTHROPIC_BASE_URL = lib.mkDefault extremeRouterUrl;
         };
