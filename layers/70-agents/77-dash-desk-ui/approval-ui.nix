@@ -41,7 +41,7 @@ in
       after = [ "graphical-session.target" ];
       partOf = [ "graphical-session.target" ];
       serviceConfig = {
-        ExecStart = "${approvalBin}/bin/nfp-approval-ui";
+        ExecStart = "${approvalBin}/bin/nfp-approval-ui --serve";
         Restart = "on-failure";
         RestartSec = 5;
       };
