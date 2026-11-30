@@ -826,6 +826,18 @@
         };
       };
 
+      sops.templates."hermes-user-env" = {
+        path = "/home/${primaryUser}/.hermes/.env";
+        owner = primaryUser;
+        group = "users";
+        mode = "0600";
+        content = ''
+          OPENAI_API_KEY=${config.sops.placeholder.extremerouter_api_key}
+          EXTREMEROUTER_API_KEY=${config.sops.placeholder.extremerouter_api_key}
+          OMNIROUTE_API_KEY=${config.sops.placeholder.omniroute_api_key}
+        '';
+      };
+
       sops.templates."hermes-env" = {
         path = "/run/secrets/hermes-env";
         owner = "hermes";
