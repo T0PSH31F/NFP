@@ -121,17 +121,23 @@ function selectCard(id) { selectedId = id; renderList(); }
 function renderDetail(c) {
   const d = document.getElementById('detail');
   if (!c) { d.innerHTML = '<p style="color:var(--muted)">No card selected.</p>'; return; }
-  const cmd = (c.actions||[]).find(a => a.action_type==='approve')?.payload?.command || '';
+  const cmd = c.command || (c.actions||[]).find(a => a.action_type==='approve')?.payload?.command || '';
+  const url = c.url || '';
+  const urlHtml = url ? `<div class="box"><strong>Reference / Action Link:</strong> ${new RegExp('^https?://', 'i').test(url) ? `<a href="${esc(url)}" target="_blank" rel="noopener" style="color:var(--acc)">${esc(url)}</a>` : `<code>${esc(url)}</code>`}</div>` : '';
+  const detailsHtml = c.details ? `<div class="box"><strong>Details:</strong><pre>${esc(JSON.stringify(c.details, null, 2))}</pre></div>` : '';
   d.innerHTML = `
     <h2 style="margin:0 0 6px">${esc(c.title)}</h2>
     <div class="meta">
       <span class="pill risk-${esc((c.risk_level||'medium').toLowerCase())}">Risk: ${esc((c.risk_level||'medium').toUpperCase())}</span>
       <span class="pill">Source: ${esc(c.source_agent)}</span>
+      ${c.category ? `<span class="pill">Category: ${esc(c.category)}</span>` : ''}
       <span class="pill">Verdict: ${esc(c.verdict)}</span>
       <span class="pill">Status: ${esc(c.status)}</span>
       <span class="pill">ID: ${esc(c.card_id)}</span>
     </div>
     <div class="box">${esc(c.summary)}</div>
+    ${urlHtml}
+    ${detailsHtml}
     ${cmd ? `<div class="box"><strong>Execution Command:</strong><pre>${esc(cmd)}</pre></div>` : ''}
     ${tab==='pending' ? `
     <div class="actions">
