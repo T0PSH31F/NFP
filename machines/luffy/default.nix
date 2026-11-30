@@ -103,8 +103,9 @@ in
       peripherals.razer.enable = lib.mkForce false; # Disabled: openrazer driver incompatible with linux 7.0.10
     };
     layer-40.desktop.noctalia.idle = {
-      dpmsTimeout = 300; # 5 minutes screen dim/off
-      lockTimeout = 360; # 6 minutes session lock
+      # Lock BEFORE DPMS off — locking after dpms-off wakes the monitors back up!
+      lockTimeout = 840; # 14 minutes session lock
+      dpmsTimeout = 900; # 15 minutes monitor power-off (DPMS)
       dpmsIgnoreAc = false;
     };
   };

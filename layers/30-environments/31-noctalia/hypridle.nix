@@ -17,8 +17,8 @@ let
   idleCfg =
     cfg.idle or {
       enable = true;
-      dpmsTimeout = 600;
-      lockTimeout = 660;
+      dpmsTimeout = 900;
+      lockTimeout = 840;
       dpmsIgnoreAc = false;
       lockIgnoreAc = false;
     };
@@ -32,7 +32,7 @@ let
         fi
       ''}
       if ${pkgs.procps}/bin/pgrep -x umbriel >/dev/null 2>&1; then
-        umbriel msg dpms-${state}
+        /run/current-system/sw/bin/umbriel msg dpms-${state}
       else
         ${pkgs.hyprland}/bin/hyprctl dispatch "hl.dsp.dpms('${state}')" 2>/dev/null || ${pkgs.hyprland}/bin/hyprctl dispatch dpms ${state}
       fi
