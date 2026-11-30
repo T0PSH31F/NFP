@@ -155,11 +155,6 @@
     };
   };
 
-  # Disabled in NFP to avoid duplicating Clan/Jarvis daemons on sanji
-  layers.layer-71.harness.dream-cycle.enable = false;
-  layers.layer-73.memory.task-watcher.enable = false;
-  layers.layer-40.desktop.screenpipe.enable = false;
-
   layers.layer-77.dash-desk-ui.jarvis-pwa.enable = true;
   services.jarvis.pwa.host = "0.0.0.0";
   networking.firewall.interfaces."tailscale0".allowedTCPPorts = [ 8096 ];

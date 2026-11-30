@@ -54,7 +54,7 @@ in
 
         # ── Super + N: Task Watcher & Markdown Tasklist ───────────────
         "$mod, N, exec, uwsm app -- ghostty -e nvim /home/t0psh31f/Clan/NFP/tasklist.md"
-        "$mod SHIFT, N, exec, nfp-task-watcher --once"
+        "$mod SHIFT, N, exec, jarvis-task-watcher --once"
 
         # ── Dropdown Scratchpads (Pyprland) ───────────────────────────
         "ALT, T, exec, pypr toggle term"
