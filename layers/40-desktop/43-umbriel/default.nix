@@ -998,6 +998,9 @@ let
         "${noctaliaPath}"
       ]
 
+      [include.optional]
+      files = ["noctalia-shaders.toml"]
+
       ${presetEffects}
 
       # ==============================================================================
