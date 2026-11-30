@@ -140,6 +140,14 @@
     };
   };
 
+  # Keep z0r0 running as remote builder / inference host with lid closed
+  services.logind.settings.Login = {
+    HandleLidSwitch = "ignore";
+    HandleLidSwitchExternalPower = "ignore";
+    HandleLidSwitchDocked = "ignore";
+    IdleAction = "ignore";
+  };
+
   # Langfuse LLM Observability suite (Centralized on luffy 100.64.0.3)
   services.infrastructure.langfuse = {
     enable = false;

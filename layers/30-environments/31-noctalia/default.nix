@@ -69,13 +69,13 @@ in
 
       dpmsTimeout = lib.mkOption {
         type = lib.types.nullOr lib.types.int;
-        default = 600;
-        description = "Seconds of inactivity before turning off display via DPMS. Set null to disable.";
+        default = 900;
+        description = "Seconds of inactivity before turning off display via DPMS (must exceed lockTimeout so locking does not wake monitors). Set null to disable.";
       };
 
       lockTimeout = lib.mkOption {
         type = lib.types.nullOr lib.types.int;
-        default = 660;
+        default = 840;
         description = "Seconds of inactivity before locking session. Set null to disable.";
       };
 
