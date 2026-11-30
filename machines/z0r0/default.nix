@@ -100,7 +100,6 @@
 
     ai-services = {
       ollama.enable = lib.mkForce false;
-      open-webui.enable = lib.mkForce false;
       localai.enable = lib.mkForce false;
       chromadb.enable = lib.mkForce false;
     };

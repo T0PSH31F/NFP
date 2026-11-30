@@ -133,11 +133,10 @@ in
   layers.layer-20.services.config.your-spotify.enable = true;
   layers.layer-20.services.auth.authentik.enable = true;
   layers.layer-76.hermes-live-voice.enable = true;
-  layers.layer-78.llm-routers.jev-router-plugin = {
+  layers.layer-78.llm-routers.jev = {
     enable = true;
     port = 20127;
     host = "127.0.0.1";
-    openFirewall = false;
     upstreamRouterUrl = "http://100.64.0.1:20128";
   };
   layers.layer-20.services.config.nixarr-stack = {

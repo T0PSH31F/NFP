@@ -121,12 +121,6 @@
         enable = true;
         acceleration = "cuda";
       };
-      omniroute = {
-        enable = false;
-        environmentFile = config.sops.templates."omniroute-env".path;
-      };
-      freellmapi.enable = false;
-      freellmpool.enable = false;
     };
 
     jev-engine = {
@@ -152,34 +146,32 @@
     polyfloor.enable = true;
     wyoming-services.enable = true;
 
-    # NFP already runs nfp-jev-classifier (:20127) and pi-durable-daemon (:8089)
+    # NFP owns nfp-jev-classifier (:20127), pi-durable-daemon (:8089), and email-triage-daemon (:20130);
+    # Clan/Jarvis owns jarvis-pwa (:8096), jarvis-screenpipe, jarvis-task-watcher, jarvis-dream-cycle, jarvis-oncall-agent.
     jarvis = {
       core.enable = false;
       harness.enable = false;
+      emailTriage.enable = false;
     };
   };
 
-  layers.layer-71.harness.dream-cycle.enable = true;
-
-  layers.layer-73.memory.task-watcher.enable = true;
+  # Disabled in NFP to avoid duplicating Clan/Jarvis daemons on sanji
+  layers.layer-71.harness.dream-cycle.enable = false;
+  layers.layer-73.memory.task-watcher.enable = false;
+  layers.layer-40.desktop.screenpipe.enable = false;
 
   layers.layer-77.dash-desk-ui.jarvis-pwa.enable = true;
   services.jarvis.pwa.host = "0.0.0.0";
   networking.firewall.interfaces."tailscale0".allowedTCPPorts = [ 8096 ];
 
   layers.layer-76.hermes-dashboard.enable = true;
-
-  layers.layer-40.desktop.screenpipe.enable = true;
-
   layers.layer-76.hermes-live-voice.enable = true;
-
-  layers.layer-78.llm-routers.jev-router-plugin.enable = false;
 
   layers.layer-78.llm-routers.jev = {
     enable = true;
     port = 20127;
     host = "127.0.0.1";
-    upstreamRouterUrl = "http://127.0.0.1:20128";
+    upstreamRouterUrl = "http://100.64.0.1:20128";
     ollamaUrl = "http://127.0.0.1:11434";
     ollamaModel = "qwen3.5:9b";
   };

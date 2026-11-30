@@ -150,22 +150,6 @@ let
       name = "kong-gateway";
       host = "nami";
     }
-    {
-      name = "open-webui";
-      host = "nami";
-    }
-    {
-      name = "sillytavern";
-      host = "nami";
-    }
-    {
-      name = "freellmapi";
-      host = "nami";
-    }
-    {
-      name = "freellmpool";
-      host = "nami";
-    }
     # Agents (z0r0-hosted)
     {
       name = "extreme-router";
