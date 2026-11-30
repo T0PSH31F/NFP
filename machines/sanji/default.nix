@@ -76,7 +76,10 @@
       virtualization.enable = true;
       sessionResilience.enable = true;
     };
-    layer-30.theming.themes.greeter.type = "noctalia-greeter";
+    layer-30.theming.themes.greeter = {
+      type = "sddm-astronaut";
+      sddm-astronaut.videoTheme = "thousand-sunny";
+    };
     layer-40.desktop.noctalia.idle = {
       dpmsIgnoreAc = true; # Never shut screen off while plugged in to AC power
       lockIgnoreAc = true; # Never lock screen while plugged in to AC power
