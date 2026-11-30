@@ -93,7 +93,7 @@ def main() -> None:
             args = params.get("arguments") or {}
             try:
                 if name == "brain_query":
-                    out = _call_api("/query", {"question": str(args.get("question", ""))}, "POST")
+                    out = _call_api("/retrieve", {"question": str(args.get("question", ""))}, "POST")
                 elif name == "brain_remember":
                     out = _call_api("/remember", {"content": str(args.get("content", "")), "source": str(args.get("source", "agent"))}, "POST")
                 elif name == "brain_ingest_file":

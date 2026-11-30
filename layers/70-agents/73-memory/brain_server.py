@@ -151,7 +151,13 @@ Settings.embed_model = OllamaEmbedding(model_name=EMBED_MODEL, base_url=OLLAMA_U
 if LLM_PROVIDER == "ollama":
     from llama_index.llms.ollama import Ollama
     ollama_model = LLM_MODEL if LLM_MODEL != "gpt-4o-mini" else "qwen2.5:7b"
-    Settings.llm = Ollama(model=ollama_model, base_url=OLLAMA_URL, request_timeout=180.0)
+    Settings.llm = Ollama(
+        model=ollama_model,
+        base_url=OLLAMA_URL,
+        request_timeout=180.0,
+        context_window=8192,
+        additional_kwargs={"num_ctx": 8192},
+    )
 else:
     Settings.llm = OpenAI(api_key=LLM_API_KEY, api_base=LLM_API_BASE, model=LLM_MODEL)
 Settings.text_splitter = SentenceSplitter(chunk_size=1024, chunk_overlap=200)
@@ -397,6 +403,21 @@ async def ingest_directory(directory: str, request: Request = None):
 @app.get("/manifest")
 async def get_manifest():
     return load_manifest()
+
+
+@app.post("/retrieve")
+async def retrieve(req: QueryRequest):
+    try:
+        index = get_index()
+        retriever = index.as_retriever(similarity_top_k=6)
+        nodes = retriever.retrieve(req.question)
+        sources = [
+            {"text": node.text[:1500], "score": node.score, "metadata": node.metadata}
+            for node in nodes
+        ]
+        return {"count": len(sources), "sources": sources}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 @app.post("/query")
