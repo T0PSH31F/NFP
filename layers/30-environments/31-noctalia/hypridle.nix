@@ -14,14 +14,7 @@
 }:
 let
   cfg = osConfig.layers.layer-40.desktop.noctalia;
-  idleCfg =
-    cfg.idle or {
-      enable = true;
-      dpmsTimeout = 900;
-      lockTimeout = 840;
-      dpmsIgnoreAc = false;
-      lockIgnoreAc = false;
-    };
+  idleCfg = cfg.idle;
   mkDpmsCmd =
     state: guardAc:
     "${pkgs.writeShellScript "hypridle-dpms-${state}" ''

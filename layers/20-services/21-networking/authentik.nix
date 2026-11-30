@@ -1402,149 +1402,41 @@ in
               open_in_new_tab: true
 
           # Group-to-Application Bindings (Admin / Family / Friends)
-          - model: authentik_policies.policybinding
-            identifiers:
-              target: !KeyOf app-admin-dash
-              group: !KeyOf group-admins
-              order: 0
-          - model: authentik_policies.policybinding
-            identifiers:
-              target: !KeyOf app-portal-dash
-              group: !KeyOf group-admins
-              order: 0
-          - model: authentik_policies.policybinding
-            identifiers:
-              target: !KeyOf app-portal-dash
-              group: !KeyOf group-family
-              order: 1
-          - model: authentik_policies.policybinding
-            identifiers:
-              target: !KeyOf app-portal-dash
-              group: !KeyOf group-friends
-              order: 2
-          - model: authentik_policies.policybinding
-            identifiers:
-              target: !KeyOf app-seerr
-              group: !KeyOf group-admins
-              order: 0
-          - model: authentik_policies.policybinding
-            identifiers:
-              target: !KeyOf app-seerr
-              group: !KeyOf group-family
-              order: 1
-          - model: authentik_policies.policybinding
-            identifiers:
-              target: !KeyOf app-seerr
-              group: !KeyOf group-friends
-              order: 2
-          - model: authentik_policies.policybinding
-            identifiers:
-              target: !KeyOf app-shelfmark
-              group: !KeyOf group-admins
-              order: 0
-          - model: authentik_policies.policybinding
-            identifiers:
-              target: !KeyOf app-shelfmark
-              group: !KeyOf group-family
-              order: 1
-          - model: authentik_policies.policybinding
-            identifiers:
-              target: !KeyOf app-shelfmark
-              group: !KeyOf group-friends
-              order: 2
-          - model: authentik_policies.policybinding
-            identifiers:
-              target: !KeyOf app-jellyfin
-              group: !KeyOf group-admins
-              order: 0
-          - model: authentik_policies.policybinding
-            identifiers:
-              target: !KeyOf app-jellyfin
-              group: !KeyOf group-family
-              order: 1
-          - model: authentik_policies.policybinding
-            identifiers:
-              target: !KeyOf app-jellyfin
-              group: !KeyOf group-friends
-              order: 2
-          - model: authentik_policies.policybinding
-            identifiers:
-              target: !KeyOf app-navidrome
-              group: !KeyOf group-admins
-              order: 0
-          - model: authentik_policies.policybinding
-            identifiers:
-              target: !KeyOf app-navidrome
-              group: !KeyOf group-family
-              order: 1
-          - model: authentik_policies.policybinding
-            identifiers:
-              target: !KeyOf app-navidrome
-              group: !KeyOf group-friends
-              order: 2
-          - model: authentik_policies.policybinding
-            identifiers:
-              target: !KeyOf app-searxng
-              group: !KeyOf group-admins
-              order: 0
-          - model: authentik_policies.policybinding
-            identifiers:
-              target: !KeyOf app-searxng
-              group: !KeyOf group-family
-              order: 1
-          - model: authentik_policies.policybinding
-            identifiers:
-              target: !KeyOf app-searxng
-              group: !KeyOf group-friends
-              order: 2
-          - model: authentik_policies.policybinding
-            identifiers:
-              target: !KeyOf app-audiobookshelf
-              group: !KeyOf group-admins
-              order: 0
-          - model: authentik_policies.policybinding
-            identifiers:
-              target: !KeyOf app-audiobookshelf
-              group: !KeyOf group-family
-              order: 1
-          - model: authentik_policies.policybinding
-            identifiers:
-              target: !KeyOf app-komga
-              group: !KeyOf group-admins
-              order: 0
-          - model: authentik_policies.policybinding
-            identifiers:
-              target: !KeyOf app-komga
-              group: !KeyOf group-family
-              order: 1
-          - model: authentik_policies.policybinding
-            identifiers:
-              target: !KeyOf app-calibre
-              group: !KeyOf group-admins
-              order: 0
-          - model: authentik_policies.policybinding
-            identifiers:
-              target: !KeyOf app-calibre
-              group: !KeyOf group-family
-              order: 1
-          - model: authentik_policies.policybinding
-            identifiers:
-              target: !KeyOf app-romm
-              group: !KeyOf group-admins
-              order: 0
-          - model: authentik_policies.policybinding
-            identifiers:
-              target: !KeyOf app-romm
-              group: !KeyOf group-family
-              order: 1
       ''
-      +
-        concatMapStrings
-          (
-            app:
-            "  - model: authentik_policies.policybinding\n    identifiers:\n      target: !KeyOf ${app}\n      group: !KeyOf group-vip\n      order: 3\n"
-          )
-          [
+      + (
+        let
+          standardGroups = [
+            "group-admins"
+            "group-family"
+            "group-friends"
+          ];
+          bindings = {
+            app-admin-dash = [ "group-admins" ];
+            app-portal-dash = standardGroups;
+            app-seerr = standardGroups;
+            app-shelfmark = standardGroups;
+            app-jellyfin = standardGroups;
+            app-navidrome = standardGroups;
+            app-feishin = standardGroups;
+            app-searxng = standardGroups;
+            app-audiobookshelf = [
+              "group-admins"
+              "group-family"
+            ];
+            app-komga = [
+              "group-admins"
+              "group-family"
+            ];
+            app-calibre = [
+              "group-admins"
+              "group-family"
+            ];
+            app-romm = [
+              "group-admins"
+              "group-family"
+            ];
+          };
+          vipApps = [
             "app-portal-dash"
             "app-seerr"
             "app-jellyfin"
@@ -1555,18 +1447,20 @@ in
             "app-komga"
             "app-calibre"
             "app-romm"
-          ]
-      +
-        concatMapStrings
-          (
-            group:
-            "  - model: authentik_policies.policybinding\n    identifiers:\n      target: !KeyOf app-feishin\n      group: !KeyOf ${group}\n      order: 0\n"
-          )
-          [
-            "group-admins"
-            "group-family"
-            "group-friends"
           ];
+          mkBinding = app: order: group: ''
+            - model: authentik_policies.policybinding
+              identifiers:
+                target: !KeyOf ${app}
+                group: !KeyOf ${group}
+                order: ${toString order}
+          '';
+        in
+        concatMapStrings (
+          app: concatStrings (imap0 (order: group: mkBinding app order group) bindings.${app})
+        ) (attrNames bindings)
+        + concatMapStrings (app: mkBinding app 3 "group-vip") vipApps
+      );
     };
 
     # Public Caddy Virtual Hosts
