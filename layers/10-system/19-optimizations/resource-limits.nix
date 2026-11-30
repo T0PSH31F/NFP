@@ -62,14 +62,6 @@ in
         };
 
         # AI Services (Common ones)
-        chromadb = {
-          serviceConfig = {
-            Slice = lib.mkForce "background.slice";
-            MemoryHigh = "1G";
-            MemoryMax = "2G";
-          };
-        };
-
         localai = {
           serviceConfig = {
             Slice = lib.mkForce "background.slice";
@@ -173,39 +165,12 @@ in
           };
         };
       }
-      // lib.optionalAttrs (config.layers.layer-73.memory.task-watcher.enable or false) {
-        nfp-task-watcher = {
-          serviceConfig = {
-            Slice = lib.mkForce "background.slice";
-            MemoryHigh = "512M";
-            MemoryMax = "1G";
-          };
-        };
-      }
-      // lib.optionalAttrs (config.layers.layer-71.harness.dream-cycle.enable or false) {
-        nfp-jarvis-dream-cycle = {
-          serviceConfig = {
-            Slice = lib.mkForce "background.slice";
-            MemoryHigh = "1500M";
-            MemoryMax = "2500M";
-          };
-        };
-      }
       // lib.optionalAttrs (config.layers.layer-78.llm-routers.jev.enable or false) {
         nfp-jev-classifier = {
           serviceConfig = {
             Slice = lib.mkForce "background.slice";
             MemoryHigh = "512M";
             MemoryMax = "1G";
-          };
-        };
-      };
-
-      user.services = lib.optionalAttrs (config.layers.layer-40.desktop.screenpipe.enable or false) {
-        nfp-screenpipe = {
-          serviceConfig = {
-            MemoryHigh = "1500M";
-            MemoryMax = "2G";
           };
         };
       };

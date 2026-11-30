@@ -196,7 +196,7 @@ in
             action = spawn "uwsm" "app" "--" "ghostty" "-e" "nvim" "/home/t0psh31f/Clan/NFP/tasklist.md";
           };
           "Mod+Shift+N" = {
-            action = spawn "nfp-task-watcher" "--once";
+            action = spawn "jarvis-task-watcher" "--once";
           };
 
           # Monitor Movement (Parity with Hyprland binds)

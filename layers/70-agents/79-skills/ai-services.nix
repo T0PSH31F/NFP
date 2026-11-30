@@ -22,8 +22,6 @@ with lib;
     mkIf cfg.enable {
       services.ai-services = {
         postgresql.enable = mkDefault true;
-        qdrant.enable = mkDefault false; # Deactivated fleet-wide — memory moved to Honcho + brain-service (PostgreSQL/pgvector)
-        chromadb.enable = mkDefault false; # Deactivated fleet-wide — see qdrant note
         localai.enable = mkDefault true;
         ollama.enable = mkDefault true;
       };
