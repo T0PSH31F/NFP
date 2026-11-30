@@ -119,7 +119,12 @@
     ai-services = {
       ollama = {
         enable = true;
+        host = "0.0.0.0";
         acceleration = "cuda";
+      };
+      brain-service.client = {
+        enable = true;
+        url = "http://luffy.nfp.nix:8010";
       };
     };
 
@@ -154,6 +159,8 @@
       emailTriage.enable = false;
     };
   };
+
+  layers.layer-60.gui.security.pentest-containers.enable = true;
 
   layers.layer-77.dash-desk-ui.jarvis-pwa.enable = true;
   services.jarvis.pwa.host = "0.0.0.0";

@@ -19,6 +19,12 @@ with lib;
       description = "Enable Ollama local LLM server";
     };
 
+    host = mkOption {
+      type = types.str;
+      default = "127.0.0.1";
+      description = "Bind address for Ollama HTTP API (use 0.0.0.0 for Tailscale mesh access)";
+    };
+
     acceleration = mkOption {
       type = types.nullOr (
         types.enum [
@@ -65,6 +71,7 @@ with lib;
       (mkIf cfg.enable {
         services.ollama = {
           enable = true;
+          host = cfg.host;
           package = pkgs.ollama-vulkan;
           loadModels = cfg.models;
         };
@@ -87,7 +94,7 @@ with lib;
         };
         users.groups.ollama = { };
 
-        networking.firewall.allowedTCPPorts = [ 11434 ];
+        networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 11434 ];
 
         environment.persistence."/persist" =
           mkIf (config.layers.layer-10.system.config.impermanence.enable or false)

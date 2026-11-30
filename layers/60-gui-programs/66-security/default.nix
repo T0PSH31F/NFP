@@ -1,4 +1,6 @@
 { ... }:
 {
-  imports = [ ];
+  imports = [
+    ./pentest-containers.nix
+  ];
 }
