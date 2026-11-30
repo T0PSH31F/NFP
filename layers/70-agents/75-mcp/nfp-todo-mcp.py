@@ -756,65 +756,40 @@ def emit_approval_card(
     command: str = "",
     details: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    """Atomically write an approval gate card for :8108 + zenity watcher and announce via GLaDOS."""
+    """Atomically write an A2UI approval card for Jarvis PWA (:8096) + zenity watcher and announce via GLaDOS."""
     os.makedirs(PENDING_APPROVAL_DIR, exist_ok=True)
     cid = f"card-{uuid.uuid4().hex[:12]}"
     ts = datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
-    risk_norm = risk.lower() if risk.lower() in ("low", "medium", "high", "critical") else "medium"
     card: Dict[str, Any] = {
-        "card_id": cid,
-        "timestamp": ts,
-        "source_agent": caller_agent,
-        "target_persona": "glados-auditor",
-        "title": title,
-        "summary": summary,
-        "risk_level": risk_norm,
-        "category": category,
-        "verdict": "DISPATCH_AGENT",
-        "actionability": True,
+        "card_id": cid, "timestamp": ts, "source_agent": caller_agent, "target_persona": "glados-auditor",
+        "title": title, "summary": summary, "category": category, "verdict": "DISPATCH_AGENT",
+        "risk_level": risk.lower() if risk.lower() in ("low", "medium", "high", "critical") else "medium",
+        "actionability": True, "status": "pending",
         "actions": [
-            {
-                "id": "approve",
-                "label": "Approve",
-                "style": "success",
-                "action_type": "approve",
-                "payload": {"command": command} if command else {},
-            },
+            {"id": "approve", "label": "Approve", "style": "success", "action_type": "approve", "payload": {"command": command} if command else {}},
             {"id": "reject", "label": "Reject", "style": "danger", "action_type": "reject", "payload": {}},
             {"id": "dismiss", "label": "Defer", "style": "outline", "action_type": "dismiss", "payload": {}},
         ],
-        "status": "pending",
     }
-    if url:
-        card["url"] = url
-    if command:
-        card["command"] = command
-    if details:
-        card["details"] = details
+    card.update({k: v for k, v in (("url", url), ("command", command), ("details", details)) if v})
 
     tmp_path = os.path.join(PENDING_APPROVAL_DIR, f".{cid}.json.tmp")
     final_path = os.path.join(PENDING_APPROVAL_DIR, f"{cid}.json")
     with open(tmp_path, "w", encoding="utf-8") as f:
         json.dump(card, f, indent=2, ensure_ascii=False)
     os.replace(tmp_path, final_path)
-
     try:
         with open(os.path.join(ALERT_DIR, "alerts.jsonl"), "a", encoding="utf-8") as af:
             af.write(json.dumps(card, ensure_ascii=False) + "\n")
     except Exception:
         pass
-
     glados_cli = "/home/t0psh31f/.local/bin/glados-tts-cli"
     if os.path.exists(glados_cli):
         try:
-            subprocess.Popen(
-                [glados_cli, f"Human approval requested by {caller_agent}: {title}."],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            )
+            subprocess.Popen([glados_cli, f"Human approval requested by {caller_agent}: {title}."], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         except Exception:
             pass
-    return {"status": "ok", "card_id": cid, "card_path": final_path, "dashboard_url": "http://127.0.0.1:8108"}
+    return {"status": "ok", "card_id": cid, "card_path": final_path, "dashboard_url": "http://127.0.0.1:8096"}
 
 
 def op_check_approval(card_id: str) -> Dict[str, Any]:
@@ -1030,7 +1005,7 @@ def run_mcp_stdio(todo_path: str, default_agent: str) -> None:
         },
         {
             "name": "request_human_approval",
-            "description": "Submit a human approval, KYC verification, account sign-up, or sign-off gate to the Aperture Approval Gate Center (:8108) and desktop pop-up watcher.",
+            "description": "Submit a human approval, KYC verification, account sign-up, or sign-off gate to Jarvis Command Center (:8096) and the desktop pop-up watcher.",
             "inputSchema": {
                 "type": "object",
                 "properties": {

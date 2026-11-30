@@ -20,7 +20,7 @@
 | Function | Canonical Owner | Host(s) | Disabled Duplicate |
 | :--- | :--- | :--- | :--- |
 | **Web Command Center (PWA + A2UI)** | `jarvis-pwa-server` (`:8096`, `Clan/Jarvis`) | `sanji` | Removed `ollama-ui`, `open-webui`, `sillytavern` |
-| **Desktop Approval Pop-ups + Raw API** | `nfp-approval-watcher` (`:8108`, `NFP`; "Open Dashboard" → `:8096`) | `sanji` | Complementary to `:8096` (both read `~/.local/share/nfp-alerts/pending_approvals`) |
+| **Desktop Approval Pop-ups** | `nfp-approval-watcher` (`zenity`, `NFP`; "Open Dashboard" → `:8096`) | `sanji` | Removed redundant `:8108` HTTP server; uses `jarvis-pwa-server (:8096)` |
 | **Desktop Perception (Screenpipe)** | `jarvis-screenpipe` (`Clan/Jarvis`) | `sanji` | `layers.layer-40.desktop.screenpipe.enable = false` |
 | **Todo / Task Watcher** | `jarvis-task-watcher` (`Clan/Jarvis`) | `sanji` | `layers.layer-73.memory.task-watcher.enable = false` |
 | **Nightly Dream Cycle & Reflection** | `jarvis-dream-cycle.timer` (`Clan/Jarvis`) | `sanji` | `layers.layer-71.harness.dream-cycle.enable = false` |
