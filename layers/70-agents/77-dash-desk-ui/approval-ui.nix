@@ -12,9 +12,9 @@ with lib;
 let
   cfg = config.layers.layer-77.approval-ui;
   hasDesktop =
-    (config.layers.layer-40.desktop.umbriel.enable or false)
-    || (config.layers.layer-40.desktop.hyprland.enable or false)
-    || (config.layers.layer-40.desktop.niri.enable or false);
+    (config.layers.desktop.compositors.umbriel.enable or false)
+    || (config.programs.hyprland.enable or false)
+    || (config.services.displayManager.enable or false);
   approvalBin = pkgs.writeShellScriptBin "nfp-approval-ui" ''
     export ZENITY_BIN="${pkgs.zenity}/bin/zenity"
     exec ${pkgs.python3}/bin/python3 ${./approval-ui.py} "$@"
