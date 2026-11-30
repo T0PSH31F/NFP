@@ -249,6 +249,7 @@ in
       "navidrome.${publicDomain}"
       "romm.${publicDomain}"
       "requests.${publicDomain}"
+      "seanime.${publicDomain}"
       "shelfmark.${publicDomain}"
       "search.${publicDomain}"
       "dash.${publicDomain}"
@@ -1238,6 +1239,16 @@ in
               invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
 
           - model: authentik_providers_proxy.proxyprovider
+            id: proxy-seanime
+            identifiers:
+              name: Seanime Anime & Manga Proxy Provider
+            attrs:
+              mode: forward_single
+              external_host: https://seanime.${publicDomain}
+              authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+              invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+
+          - model: authentik_providers_proxy.proxyprovider
             id: proxy-feishin
             identifiers:
               name: Feishin Music Proxy Provider
@@ -1266,6 +1277,7 @@ in
                 - !KeyOf proxy-admin-dash
                 - !KeyOf proxy-seerr
                 - !KeyOf proxy-shelfmark
+                - !KeyOf proxy-seanime
 
           # ── Applications & Group Access Policies ──────────────────────
           - model: authentik_core.application
@@ -1379,6 +1391,17 @@ in
               meta_publisher: LoveLain Cyberia
               open_in_new_tab: true
           - model: authentik_core.application
+            id: app-seanime
+            identifiers:
+              slug: seanime
+            attrs:
+              name: Seanime Anime & Manga
+              provider: !KeyOf proxy-seanime
+              meta_launch_url: https://seanime.${publicDomain}
+              meta_description: Anime & Manga Media Server
+              meta_publisher: LoveLain Cyberia
+              open_in_new_tab: true
+          - model: authentik_core.application
             id: app-portal-dash
             identifiers:
               slug: lovelain-dash
@@ -1415,6 +1438,7 @@ in
             app-portal-dash = standardGroups;
             app-seerr = standardGroups;
             app-shelfmark = standardGroups;
+            app-seanime = standardGroups;
             app-jellyfin = standardGroups;
             app-navidrome = standardGroups;
             app-feishin = standardGroups;
@@ -1439,6 +1463,7 @@ in
           vipApps = [
             "app-portal-dash"
             "app-seerr"
+            "app-seanime"
             "app-jellyfin"
             "app-navidrome"
             "app-feishin"
@@ -1589,6 +1614,16 @@ in
             encode zstd gzip
             header Strict-Transport-Security "max-age=31536000; includeSubDomains"
             ${forwardAuthCaddy "localhost:8084"}
+          '';
+        };
+
+        # Seanime Anime & Manga Media Server (Authentik forward_auth gated, all authenticated users)
+        "seanime.${publicDomain}" = {
+          useACMEHost = publicDomain;
+          extraConfig = ''
+            encode zstd gzip
+            header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+            ${forwardAuthCaddy "localhost:43211"}
           '';
         };
 

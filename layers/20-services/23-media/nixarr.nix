@@ -299,6 +299,25 @@ in
       openFirewall = false;
     };
 
+    users.users.seanime = {
+      isSystemUser = true;
+      group = "media";
+    };
+
+    systemd.services.seanime = {
+      description = "Seanime Anime & Manga Media Server";
+      wantedBy = [ "multi-user.target" ];
+      after = [ "network.target" ];
+      serviceConfig = {
+        User = "seanime";
+        Group = "media";
+        ExecStartPre = "+${pkgs.coreutils}/bin/install -d -m 0750 -o seanime -g media ${cfg.stateDir}/seanime";
+        ExecStart = "${lib.getExe pkgs.seanime} --host 127.0.0.1 --port 43211 --datadir ${cfg.stateDir}/seanime";
+        Restart = "on-failure";
+        RestartSec = 5;
+      };
+    };
+
     # Declarative nfp.services contracts for nixarr media services
     nfp.services = {
       jellyfin = {
@@ -652,6 +671,34 @@ in
           title = "Shelfmark";
           subtitle = "Book & Audiobook Requests";
           icon = "readarr";
+          satellite = null;
+        };
+        healthcheck = {
+          enable = true;
+          path = "/";
+          expectedStatus = [
+            200
+            302
+            401
+          ];
+        };
+      };
+
+      seanime = {
+        enable = true;
+        host = config.networking.hostName;
+        bind = "127.0.0.1";
+        port = 43211;
+        tailnetName = "seanime";
+        tls = "headscale";
+        backup.paths = [ "${cfg.stateDir}/seanime" ];
+        homepage = {
+          enable = true;
+          category = "luffy";
+          order = 12;
+          title = "Seanime";
+          subtitle = "Anime & Manga Server";
+          icon = "jellyfin";
           satellite = null;
         };
         healthcheck = {
