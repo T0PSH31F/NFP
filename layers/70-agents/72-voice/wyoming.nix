@@ -73,7 +73,12 @@ in
 
     systemd.services = {
       wyoming-faster-whisper-local = mkIf cfg.faster-whisper.enable {
-        serviceConfig.Restart = mkForce "always";
+        after = [ "network-online.target" ];
+        wants = [ "network-online.target" ];
+        serviceConfig = {
+          Restart = mkForce "always";
+          RestartSec = 10;
+        };
       };
       wyoming-piper-local = mkIf cfg.piper.enable {
         serviceConfig.Restart = mkForce "always";
