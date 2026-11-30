@@ -307,6 +307,15 @@ in
   # 03 - SERVICE SPECIFICS & OVERRIDES (Layer 20)
   # ============================================================================
   services = {
+    ai-services.brain-service = {
+      enable = true;
+      host = "0.0.0.0";
+      ollamaUrl = "http://100.64.0.6:11434";
+      llmProvider = "ollama";
+      llmModel = "qwen3:4b";
+      embedModel = "nomic-embed-text";
+      booksDir = "/storage/CalibreLibrary";
+    };
     honcho.databaseUrlFile = config.sops.templates."honcho-database-url".path;
     searxng.enable = true;
     calibre-web-app = {
