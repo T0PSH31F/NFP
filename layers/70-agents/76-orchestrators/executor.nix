@@ -37,7 +37,7 @@ with lib;
 
     port = mkOption {
       type = types.port;
-      default = 8097;
+      default = 8105;
       description = "Port for Executor integration gateway API";
     };
 
@@ -59,7 +59,7 @@ with lib;
       cfg = config.layers.layer-76.orchestrators.executor;
       primaryUser = config.layers.meta.primaryUser or "t0psh31f";
       executorPkg = pkgs.writeShellScriptBin "executor" ''
-        PORT="''${EXECUTOR_PORT:-8097}"
+        PORT="''${EXECUTOR_PORT:-8105}"
         HOST="''${EXECUTOR_HOST:-127.0.0.1}"
         echo "Starting Executor daemon on ''${HOST}:''${PORT}..."
         exec ${pkgs.python3}/bin/python3 -m http.server "$PORT" --bind "$HOST"
