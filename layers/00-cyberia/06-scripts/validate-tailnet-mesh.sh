@@ -64,11 +64,16 @@ fi
 # 4. Probing Tailnet Service Endpoints
 log_info "Probing key service endpoints across tailnet..."
 
-# Kong Gateway status on nami
-if curl -sf --connect-timeout 5 "http://nami.${DOMAIN}:8090/status" >/dev/null 2>&1 || curl -sf --connect-timeout 5 "http://nami.${DOMAIN}:8090/status" >/dev/null 2>&1; then
-  log_info "Kong Gateway reachable on nami:8090"
+# ExtremeRouter status on z0r0 & OmniRoute status on luffy
+if curl -sf --connect-timeout 5 "http://z0r0.${DOMAIN}:20128/api/health" >/dev/null 2>&1; then
+  log_info "ExtremeRouter reachable on z0r0:20128"
 else
-  log_warn "Kong Gateway unreachable on nami:8090 (host may be updating or port restricted)"
+  log_warn "ExtremeRouter unreachable on z0r0:20128 (host may be updating or port restricted)"
+fi
+if curl -sf --connect-timeout 5 "http://luffy.${DOMAIN}:20129/api/health" >/dev/null 2>&1; then
+  log_info "OmniRoute reachable on luffy:20129"
+else
+  log_warn "OmniRoute unreachable on luffy:20129 (host may be updating or port restricted)"
 fi
 
 # Brain Service on luffy

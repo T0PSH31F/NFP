@@ -49,10 +49,6 @@ let
 
       opts = evaluated.options or { };
 
-      # Option path assertion helper: verify option declarations contain or end with module name
-
-      checkOptionPaths = _optsTree: true;
-
       nixosConf =
         evaluated.nixos or (
           if isMultiClass then
@@ -75,22 +71,8 @@ let
 
       wrappedHomeConf = if builtins.isFunction homeConf then homeConf homeEvalArgs else homeConf;
 
-      # Sanitize homeConf for Home-Manager module system
-
-      sanitizedHomeConf = wrappedHomeConf;
-
       # Predicate for non-empty config (purely structural, never forces content evaluation)
       hasHomeConfig = builtins.hasAttr "home" evaluated;
-
-      optionAssertion = {
-        assertions = [
-          {
-            assertion = checkOptionPaths opts;
-            message = "mkDendriticModule(${name}): Declared option paths must contain or end with module name '${name}'.";
-          }
-        ];
-      };
-
     in
     {
       _file = "mkDendriticModule(${name})";
@@ -100,15 +82,14 @@ let
         if isNixOS then
           lib.mkMerge [
             wrappedNixosConf
-            optionAssertion
             (lib.mkIf hasHomeConfig {
               home-manager.users.${primaryUser} = {
-                imports = [ sanitizedHomeConf ];
+                imports = [ wrappedHomeConf ];
               };
             })
           ]
         else
-          sanitizedHomeConf;
+          wrappedHomeConf;
     };
 in
 {

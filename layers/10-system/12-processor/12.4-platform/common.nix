@@ -30,18 +30,16 @@ with lib;
     # KERNEL CONFIGURATION
     # ============================================================================
 
-    nixpkgs.overlays = mkIf (config.layers.layer-10.system.hardware.kernel == "cachyos") [
-      inputs.nix-cachyos-kernel.overlays.default
-    ];
-
+    # Use upstream legacyPackages directly (rather than overlays.default on root nixpkgs)
+    # so CachyOS kernels hit https://cache.lantian.pub/lantian instead of compiling from source.
     boot.kernelPackages = mkMerge [
       # Latest stable kernel (default)
       (mkIf (config.layers.layer-10.system.hardware.kernel == "latest") pkgs.linuxPackages_latest)
 
-      # CachyOS kernel - optimized for performance
-      (mkIf (
-        config.layers.layer-10.system.hardware.kernel == "cachyos"
-      ) pkgs.cachyosKernels.linuxPackages-cachyos-latest)
+      # CachyOS kernel - prebuilt & cached against nix-cachyos-kernel's pinned nixpkgs
+      (mkIf (config.layers.layer-10.system.hardware.kernel == "cachyos")
+        inputs.nix-cachyos-kernel.legacyPackages.${pkgs.stdenv.hostPlatform.system}.linuxPackages-cachyos-latest
+      )
 
       # Zen kernel - optimized for desktop/responsiveness
       (mkIf (config.layers.layer-10.system.hardware.kernel == "zen") pkgs.linuxPackages_zen)

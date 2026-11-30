@@ -28,7 +28,12 @@ pkgs.writeShellScriptBin "brain-mcp" ''
   export EMBED_MODEL=${cfg.embedModel}
   export EMBED_DIM=${toString cfg.embedDim}
   export MANIFEST_PATH=/var/lib/brain-service/manifest.json
-  export TIKTOKEN_CACHE_DIR=/var/lib/brain-service/tiktoken-cache
+  if [ -w /var/lib/brain-service/tiktoken-cache ]; then
+    export TIKTOKEN_CACHE_DIR=/var/lib/brain-service/tiktoken-cache
+  else
+    export TIKTOKEN_CACHE_DIR="''${XDG_CACHE_HOME:-/tmp}/tiktoken-cache-$(id -u)"
+    mkdir -p "$TIKTOKEN_CACHE_DIR"
+  fi
 
   exec ${pythonEnv}/bin/python ${brainScript}
 ''

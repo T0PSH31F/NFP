@@ -1,12 +1,9 @@
 # Tier: 71-harness
 # Module: aider-chat.nix
 # Purpose: Aider AI pair programming terminal harness wrapper with NFP router & auto-commit options.
-# Provider endpoints (Kong path multiplexer + ExtremeRouter backup):
-#   kong-er:       http://luffy:8090/v1 (ExtremeRouter)
-#   kong-omni:     http://luffy:8090/omni/v1 (OmniRoute)
-#   kong-free:     http://luffy:8090/llm/free/v1 (FreeLLMPool)
-#   kong-frontier: http://luffy:8090/llm/frontier/v1 (Manifest)
-#   extreme-direct: http://127.0.0.1:20128/v1 (ER direct backup)
+# Provider endpoints (ExtremeRouter primary + OmniRoute):
+#   extreme-router: http://z0r0.nfp.nix:20128/v1 (or http://127.0.0.1:20128/v1 on z0r0/sanji)
+#   omniroute:      http://luffy.nfp.nix:20129/v1 (or http://127.0.0.1:20129/v1 on luffy)
 # Note: Single-endpoint harness; endpoint switchable via routerEndpoint or OPENAI_API_BASE env aliases.
 # Option Path: programs.aider-chat (and layers.layer-71.harness.aider-chat)
 # Enabling Host Tags: ai-agent, development
@@ -24,6 +21,9 @@ with lib;
 let
   cfg = config.layers.layer-71.harness.aider-chat;
   user = osConfig.layers.meta.primaryUser or "t0psh31f";
+  routerEndpoints = osConfig.layers.layer-78.llm-routers.endpoints;
+  extremeRouterEndpoint = routerEndpoints.extremeRouter;
+  omniRouteEndpoint = routerEndpoints.omniRoute;
 in
 {
   imports = [
@@ -51,8 +51,8 @@ in
 
     routerEndpoint = mkOption {
       type = types.str;
-      default = "http://luffy.nfp.nix:8090/v1";
-      description = "NFP LLM router OpenAI-compatible gateway endpoint (default: kong-er at http://luffy:8090/v1)";
+      default = extremeRouterEndpoint;
+      description = "NFP LLM router OpenAI-compatible gateway endpoint (ExtremeRouter)";
     };
 
     autoCommits = mkOption {
@@ -91,11 +91,9 @@ in
 
     environment.sessionVariables = {
       OPENAI_API_BASE = cfg.routerEndpoint;
-      OPENAI_BASE_URL_KONG_ER = "http://luffy.nfp.nix:8090/v1";
-      OPENAI_BASE_URL_KONG_OMNI = "http://luffy.nfp.nix:8090/omni/v1";
-      OPENAI_BASE_URL_KONG_FREE = "http://luffy.nfp.nix:8090/llm/free/v1";
-      OPENAI_BASE_URL_KONG_FRONTIER = "http://luffy.nfp.nix:8090/llm/frontier/v1";
-      OPENAI_BASE_URL_EXTREME_DIRECT = "http://127.0.0.1:20128/v1";
+      OPENAI_BASE_URL_EXTREME_ROUTER = lib.mkDefault cfg.routerEndpoint;
+      OPENAI_BASE_URL_OMNIROUTE = lib.mkDefault omniRouteEndpoint;
+      OPENAI_BASE_URL_EXTREME_DIRECT = routerEndpoints.extremeRouterDirect;
       AIDER_MODEL = cfg.defaultModel;
     };
 

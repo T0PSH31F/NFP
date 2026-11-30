@@ -116,8 +116,8 @@ class OnCallAgent:
             svc_match = re.search(r"service[=:\s]+([a-zA-Z0-9_\-\.]+)", raw_text, re.I)
             if svc_match:
                 service = svc_match.group(1)
-            elif "kong" in lowered:
-                service = "kong-gateway"
+            elif "omniroute" in lowered:
+                service = "omniroute"
             elif "extremerouter" in lowered:
                 service = "extreme-router"
             elif "jev" in lowered:
@@ -334,7 +334,7 @@ def self_test() -> int:
     # 1. Test Phase 1: Detect
     sample_error = {
         "service": "extreme-router",
-        "error": "HTTP 502 Bad Gateway: upstream kong timed out after 30s",
+        "error": "HTTP 502 Bad Gateway: upstream router timed out after 30s",
         "stack": "Traceback (most recent call last):\n  File 'router.py', line 89, in forward\n  TimeoutError",
         "severity": "critical"
     }

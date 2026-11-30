@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Jev Tier Router — Async Streaming Decision-Only Reverse Proxy
-Sits behind Kong (:8090/jev) and in front of ExtremeRouter (:20128).
+Sits in front of ExtremeRouter (:20128) on :20127.
 
 Core Guarantees:
 1. NEVER synthesizes an assistant answer. Every request is proxied upstream.
@@ -961,7 +961,7 @@ async def handle_client(reader: asyncio.StreamReader, writer: asyncio.StreamWrit
         content_length = int(headers.get("Content-Length") or headers.get("content-length") or 0)
         raw_body = await reader.readexactly(content_length) if content_length > 0 else b""
 
-        # Normalize Kong stripped /jev prefix if needed
+        # Check router health endpoints
         if path in ("/health", "/healthz", "/v1/health"):
             await send_http_response(
                 writer,

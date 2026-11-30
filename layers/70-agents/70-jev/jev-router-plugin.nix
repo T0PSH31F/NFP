@@ -1,6 +1,6 @@
 # Tier: 78-llm-routers
 # Module: jev-router-plugin.nix
-# Purpose: Jev System-1 LLM Router Pre-Flight Hook — routes, prunes, and suppresses tokens before Kong/ExtremeRouter.
+# Purpose: Jev System-1 LLM Router Pre-Flight Hook — routes, prunes, and suppresses tokens before ExtremeRouter.
 # Option Path: layers.layer-78.llm-routers.jev-router-plugin
 # Enabling Host Tags: ai-router, ai-agent, homelab
 # RAM Footprint: minimal (<80MB)
@@ -26,7 +26,7 @@ in
     host = lib.mkOption {
       type = lib.types.str;
       default = "127.0.0.1";
-      description = "Host IP to bind to (loopback/tailnet only; sits behind Kong)";
+      description = "Host IP to bind to (loopback/tailnet only)";
     };
 
     upstreamRouterUrl = lib.mkOption {
@@ -47,7 +47,7 @@ in
       description = "Local SLM provider endpoint (e.g. Ollama)";
     };
 
-    openFirewall = lib.mkEnableOption "opening port in firewall (disabled by default; accessed via Kong)";
+    openFirewall = lib.mkEnableOption "opening port in firewall (disabled by default; loopback/Jev only)";
   };
 
   config = lib.mkIf cfg.enable {

@@ -103,13 +103,11 @@ in
           # and runs agent inference via:
           #     POST {routerEndpoint}/chat/completions
           #
-          # Kong path multiplexer endpoints available (port 8090):
-          #   - kong-er:       http://127.0.0.1:8090/v1 (ExtremeRouter)
-          #   - kong-omni:     http://127.0.0.1:8090/omni/v1 (OmniRoute)
-          #   - kong-free:     http://127.0.0.1:8090/llm/free/v1 (FreeLLMPool)
-          #   - kong-frontier: http://127.0.0.1:8090/llm/frontier/v1 (Manifest)
-          #   - extreme-direct: http://127.0.0.1:20128/v1 (ER direct backup)
-          routerEndpoint = "http://127.0.0.1:8090/v1";
+          # Router endpoints available:
+          #   - extreme-router: http://z0r0.nfp.nix:20128/v1 (or http://127.0.0.1:20128/v1 on z0r0/sanji)
+          #   - omniroute:      http://luffy.nfp.nix:20129/v1 (or http://127.0.0.1:20129/v1 on luffy)
+          #   - jev:            http://127.0.0.1:20127/v1 (Jev tier router)
+          routerEndpoint = config.layers.layer-78.llm-routers.endpoints.extremeRouter;
 
           # Health: GET http://127.0.0.1:7777/healthz -> {"status":"ok"} (also /metrics Prometheus)
           # Tailnet: polyfloor.lovelain.duckdns.org is intentionally NOT exposed via public Caddy 80/443.
@@ -121,8 +119,7 @@ in
 
           # sops-rendered environment file (see polyfloor-secrets.nix, template
           # "polyfloor-env"). Secrets are read from *_FILE paths, never raw values.
-          # When Kong consumer auth is enabled, add POLYFLOOR_ROUTER_API_KEY_FILE
-          # to that env file pointing at a Kong consumer key (sops file secret).
+          # POLYFLOOR_ROUTER_API_KEY_FILE points at the ExtremeRouter API key secret.
           environmentFile = config.sops.templates."polyfloor-env".path;
 
           # Serve the built frontend SPA. Set this to the built frontend package

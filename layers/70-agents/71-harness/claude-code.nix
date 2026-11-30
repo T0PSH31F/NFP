@@ -1,12 +1,10 @@
 # Tier: 71-harness
 # Module: claude-code.nix
 # Purpose: Anthropic Claude Code terminal agent harness wrapper.
-# Provider endpoints (Kong path multiplexer + ExtremeRouter backup):
-#   kong-er:       http://sanji.nfp.nix:8090/v1 (ExtremeRouter via Kong)
-#   kong-omni:     http://sanji.nfp.nix:8090/omni/v1 (OmniRoute via Kong)
-#   kong-free:     http://sanji.nfp.nix:8090/llm/free/v1 (FreeLLMPool via Kong)
-#   kong-frontier: http://sanji.nfp.nix:8090/llm/frontier/v1 (Manifest via Kong)
-#   extreme-direct: http://z0r0.nfp.nix:20128/v1 (ER direct backup)
+# Provider endpoints (ExtremeRouter primary + OmniRoute + Jev):
+#   extreme-router: http://z0r0.nfp.nix:20128/v1 (or http://127.0.0.1:20128/v1 on z0r0/sanji)
+#   omniroute:      http://luffy.nfp.nix:20129/v1 (or http://127.0.0.1:20129/v1 on luffy)
+#   jev:            http://127.0.0.1:20127/v1 (Jev tier router)
 # Option Path: layers.layer-70.agent.claude-code
 # Enabling Host Tags: ai-agent, development
 # RAM Footprint: light (<300MB)
@@ -32,16 +30,16 @@
   nixos =
     let
       cfg = config.layers.layer-71.harness.claude-code;
-      routerBase = "http://127.0.0.1:20128";
+      routerEndpoints = config.layers.layer-78.llm-routers.endpoints;
       llmPkgs = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system} or { };
       claudePkg = llmPkgs.claude-code or pkgs.claude-code or null;
     in
     lib.mkIf cfg.enable {
       environment.systemPackages = lib.optional (claudePkg != null) claudePkg;
       environment.sessionVariables = {
-        ANTHROPIC_BASE_URL = lib.mkDefault "${routerBase}/v1";
+        ANTHROPIC_BASE_URL = lib.mkDefault routerEndpoints.extremeRouter;
         CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY = "1";
-        ANTHROPIC_BASE_URL_EXTREME_DIRECT = "http://z0r0.nfp.nix:20128/v1";
+        ANTHROPIC_BASE_URL_EXTREME_DIRECT = routerEndpoints.extremeRouterDirect;
       };
     };
 
@@ -49,12 +47,11 @@
     { osConfig, ... }:
     let
       cfg = osConfig.layers.layer-71.harness.claude-code;
-      routerBase = "http://127.0.0.1:20128";
       claudeSettings = builtins.toJSON {
         hasCompletedOnboarding = true;
         apiKeyHelper = "cat /run/secrets/extremerouter_api_key 2>/dev/null || printf '%s' \"$ANTHROPIC_AUTH_TOKEN\"";
         env = {
-          ANTHROPIC_BASE_URL = "${routerBase}/v1";
+          ANTHROPIC_BASE_URL = osConfig.layers.layer-78.llm-routers.endpoints.extremeRouter;
           CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY = "1";
         };
       };

@@ -27,10 +27,6 @@
 - Regular inspection of system performance and memory utilization.
 
 ## 6. Learned Facts & Context History
-- [2026-11-15] Nightly reflection processed 100 desktop frames and 26 agent activity logs.
-- [2026-11-08] Nightly reflection processed 100 desktop frames and 15 agent activity logs.
-- [2026-11-07] Nightly reflection processed 100 desktop frames and 15 agent activity logs.
-- [2026-11-06] Nightly reflection processed 100 desktop frames and 15 agent activity logs.
-- [2026-11-05] Nightly reflection processed 100 desktop frames and 15 agent activity logs.
+- [2026-11-29] Nightly reflection processed 100 desktop frames and 26 agent activity logs.
 - [2026-10-29] Integrated Screen-Pipe passive desktop perception daemon (`screenpipe.py`) on Hyprland IPC.
 - [2026-10-29] Integrated Personal Memory Reflection engine (`reflection.py`) wired into nightly Dream Cycle.

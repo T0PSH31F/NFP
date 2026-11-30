@@ -45,10 +45,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     flake-parts.url = "github:hercules-ci/flake-parts";
-    flake-utils = {
-      url = "github:numtide/flake-utils";
-      inputs.systems.follows = "systems";
-    };
     git-hooks-nix = {
       url = "github:cachix/git-hooks.nix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -65,7 +61,6 @@
       };
     };
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    nixos-hardware.url = "github:NixOS/nixos-hardware/master";
     sops-nix = {
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -208,7 +203,6 @@
       url = "github:olafkfreund/lxconnect";
       inputs = {
         nixpkgs.follows = "nixpkgs";
-        flake-utils.follows = "flake-utils";
       };
     };
     nix-skills = {
@@ -329,24 +323,6 @@
             matrix-synapse = ./layers/20-services/28-clan-services/matrix-synapse/module.nix;
           };
         };
-
-        flake.nfpuRegistry =
-          let
-            extractMachineConfig =
-              _name: machine:
-              let
-                cfg = machine.config;
-                layer20Services = cfg.layers.layer-20.services.config or { };
-                services = builtins.mapAttrs (_sName: sCfg: {
-                  enable = sCfg.enable or false;
-                }) layer20Services;
-              in
-              {
-                inherit services;
-                layer10 = cfg.layers.layer-10.system or { };
-              };
-          in
-          builtins.mapAttrs extractMachineConfig inputs.self.nixosConfigurations;
 
         systems = [ "x86_64-linux" ];
       }

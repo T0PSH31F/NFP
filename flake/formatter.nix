@@ -19,10 +19,6 @@ _: {
         };
         shfmt.enable = true;
       };
-      settings.formatter.nixf-diagnose.excludes = [
-        "layers/00-cyberia/05-tests/test-radios.nix"
-        "layers/00-cyberia/09-tools/nfpu/eval-registry.nix"
-      ];
     };
   };
 }

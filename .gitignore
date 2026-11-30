@@ -37,5 +37,7 @@ docs/*
 .slim/deepwork/
 sqlite_mcp_server.db
 dsh-*/
+dsh-session-*.zip
+.supergraph/
 session-handoff.md
 runs/

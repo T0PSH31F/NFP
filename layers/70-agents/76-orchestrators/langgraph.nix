@@ -27,16 +27,16 @@ with lib;
       description = "Bind address";
     };
 
-    kongUrl = mkOption {
+    routerUrl = mkOption {
       type = types.str;
-      default = "http://127.0.0.1:8090";
-      description = "Kong Gateway URL for LLM calls (supports /v1, /omni/v1, /llm/free/v1, /llm/frontier/v1, or extreme-direct at :20128/v1)";
+      default = "http://z0r0.nfp.nix:20128/v1";
+      description = "OpenAI-compatible LLM router URL (ExtremeRouter :20128/v1 or OmniRoute :20129/v1)";
     };
 
-    kongApiKey = mkOption {
+    routerApiKey = mkOption {
       type = types.str;
       default = "";
-      description = "Kong API key for LangGraph (consumer: langgraph)";
+      description = "Router API key for LangGraph";
     };
 
     dataDir = mkOption {
@@ -164,9 +164,7 @@ with lib;
         description = "LangGraph — multi-agent orchestration";
         after = [
           "network.target"
-          "kong.service"
         ];
-        wants = [ "kong.service" ];
         wantedBy = [ "multi-user.target" ];
 
         environment = {
@@ -174,8 +172,8 @@ with lib;
           LANGGRAPH_HOST = cfg.host;
           LANGGRAPH_DATA_DIR = cfg.dataDir;
           LANGGRAPH_BUDGET_CONFIG = "/etc/langgraph/budgets.json";
-          OPENAI_BASE_URL = "${cfg.kongUrl}/llm/v1";
-          OPENAI_API_KEY = cfg.kongApiKey;
+          OPENAI_BASE_URL = cfg.routerUrl;
+          OPENAI_API_KEY = cfg.routerApiKey;
           PROMETHEUS_PORT = toString cfg.port;
         }
         // cfg.extraEnv;

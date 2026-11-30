@@ -31,7 +31,7 @@
   # workstation: base limits, themes, networking (tailscale, ssh)
   # laptop: battery optimizations, brightnessctl, power-profiles
   # development: coding tools, VSCode, python, git
-  # ai-router: Kong Gateway, OmniRoute, FreeLLMAPI, FreeLLMPool
+  # ai-router: ExtremeRouter proxy, Jev, OmniRoute
   # ai-inference: Ollama local LLM runtime
   # agent-orchestrator: Hermes, MCP, agent sandboxes, Mission Control, Polyfloor
   # ----------------------------------------------------------------------------
@@ -70,7 +70,6 @@
       config = {
         impermanence.enable = true;
         jarvis-core.enable = true;
-        nas-mount.enable = false;
         nas-mounts.enable = true;
         security-hardening.enable = true;
       };

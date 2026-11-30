@@ -7,7 +7,6 @@ let
     "ai-inference"
     "ai-router"
     "ai-server"
-    "ai-ui"
     "cache-server"
     "desktop"
     "development"

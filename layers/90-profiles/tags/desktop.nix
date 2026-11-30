@@ -25,6 +25,7 @@
           portals.enable = lib.mkDefault true;
           which-key.enable = lib.mkDefault true;
           vicinae.enable = lib.mkDefault true;
+          xdg-defaults.enable = lib.mkDefault true;
         };
       };
       desktop.experience = lib.mkDefault "noctalia";

@@ -70,7 +70,6 @@
       };
       config = {
         impermanence.enable = true;
-        nas-mount.enable = false;
         nas-mounts = {
           enable = true;
           enableLitestream = false;
