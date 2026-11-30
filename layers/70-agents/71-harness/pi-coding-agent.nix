@@ -357,7 +357,16 @@ in
               baseUrl = cfg.routerEndpoint;
               api = "openai-completions";
               apiKey = piApiKeyCmd;
-              models = explicitRouterModels;
+              models = map (
+                m:
+                m
+                // {
+                  compat = {
+                    supportsStore = false;
+                    supportsDeveloperRole = false;
+                  };
+                }
+              ) explicitRouterModels;
             };
             omniroute = {
               baseUrl = omniRouteEndpoint;
