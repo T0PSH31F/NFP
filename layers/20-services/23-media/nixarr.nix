@@ -299,6 +299,8 @@ in
       openFirewall = false;
     };
 
+    users.users.readarr.extraGroups = [ "media" ];
+
     users.users.seanime = {
       isSystemUser = true;
       group = "media";
