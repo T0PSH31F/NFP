@@ -268,7 +268,10 @@ PASSIVE_TRIGGERS = [
     "no action required", "informational only", "for your records", "auto-generated",
     "successfully processed", "receipt for your records", "digest", "newsletter",
     "unsubscribe", "weekly update", "no response needed", "winning numbers",
-    "privacy notice", "terms of service", "posted", "new listings"
+    "privacy notice", "terms of service", "posted", "new listings",
+    "price alert", "top prize", "powerball", "fantasy 5", "lottery", "jackpot",
+    "black friday", "design award", "notifications@github.com", "coinbase",
+    "btc is down", "btc is up", "promotional"
 ]
 
 TECHNICAL_FIT_TRIGGERS = [
@@ -577,10 +580,20 @@ def evaluate_local(state, questions):
             }
             confidences.append(conf)
 
+    wf = infer_workflow(questions)
+    if wf == "email_triage":
+        cat_val = decisions.get("category", {}).get("value")
+        tgt_val = decisions.get("target_agent", {}).get("value")
+        if cat_val in ("spam", "newsletter") or tgt_val == "archive_silent":
+            decisions["action_required"] = {
+                "value": False,
+                "confidence": 0.99,
+                "probabilities": {"true": 0.01, "false": 0.99},
+            }
+
     elapsed_ms = round((time.perf_counter() - start_time) * 1000, 2)
     agg_conf = round(sum(confidences) / len(confidences), 4) if confidences else 1.0
 
-    wf = infer_workflow(questions)
     record_metric(wf, elapsed_ms / 1000.0, agg_conf)
 
     return {
