@@ -48,6 +48,9 @@ in
         host    paperclip       all             ::1/128                 trust
         host    polyfloor       all             127.0.0.1/32            trust
         host    polyfloor       all             ::1/128                 trust
+        # honcho-api container reaches host Postgres via the Podman bridge gateway
+        host    honcho          honcho          10.88.0.0/16            trust
+        host    honcho          honcho          10.89.0.0/16            trust
         # scram-sha-256 for loopback TCP connections (services using a password)
         host    all             all             127.0.0.1/32            scram-sha-256
         host    all             all             ::1/128                 scram-sha-256
