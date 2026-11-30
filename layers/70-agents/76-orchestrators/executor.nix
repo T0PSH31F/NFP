@@ -58,15 +58,12 @@ with lib;
     let
       cfg = config.layers.layer-76.orchestrators.executor;
       primaryUser = config.layers.meta.primaryUser or "t0psh31f";
-      llmPkgs = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system} or { };
-      executorPkg =
-        llmPkgs.ax or (pkgs.ax or (pkgs.writeShellScriptBin "executor" ''
-          PORT="''${EXECUTOR_PORT:-8097}"
-          HOST="''${EXECUTOR_HOST:-127.0.0.1}"
-          echo "Starting fallback Executor daemon on ''${HOST}:''${PORT}..."
-          exec ${pkgs.python3}/bin/python3 -m http.server "$PORT" --bind "$HOST"
-        '')
-        );
+      executorPkg = pkgs.writeShellScriptBin "executor" ''
+        PORT="''${EXECUTOR_PORT:-8097}"
+        HOST="''${EXECUTOR_HOST:-127.0.0.1}"
+        echo "Starting Executor daemon on ''${HOST}:''${PORT}..."
+        exec ${pkgs.python3}/bin/python3 -m http.server "$PORT" --bind "$HOST"
+      '';
     in
     mkIf cfg.enable {
       systemd.tmpfiles.rules = [

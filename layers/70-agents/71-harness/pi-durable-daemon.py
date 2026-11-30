@@ -36,8 +36,8 @@ PI_BIN = os.environ.get("PI_BIN", "/run/current-system/sw/bin/pi")
 SESSION_DIR = Path(os.environ.get("PI_SESSION_DIR", "/persist/var/lib/pi-agent/sessions"))
 STATE_DIR = Path(os.environ.get("PI_STATE_DIR", "/persist/var/lib/pi-agent"))
 DEFAULT_PROVIDER = os.environ.get("PI_PROVIDER", "jev")
-FREE_MODEL = os.environ.get("PI_FREE_MODEL", "free-first")
-BALANCED_MODEL = os.environ.get("PI_DEFAULT_MODEL", "cascade-balanced")
+FREE_MODEL = os.environ.get("PI_FREE_MODEL", "DailyDrive")
+BALANCED_MODEL = os.environ.get("PI_DEFAULT_MODEL", "DailyDrive")
 FRONTIER_MODEL = os.environ.get("PI_FRONTIER_MODEL", "frontier")
 NFP_TODO_BIN = os.environ.get("NFP_TODO_BIN", "/home/t0psh31f/.local/bin/nfp-todo")
 GLADOS_TTS_BIN = os.environ.get("GLADOS_TTS_BIN", "/home/t0psh31f/.local/bin/glados-tts-cli")
@@ -371,7 +371,15 @@ async def decompose_and_advance_task(agent_slug: str, task_text: str) -> Dict[st
         timeout=240.0,
     )
 
-    output_md = res.get("output") or f"Task execution status: {res.get('status')}\n\nStderr: {res.get('stderr', '')}"
+    if res.get("status") != "completed" or not res.get("output"):
+        return {
+            "status": "error",
+            "agent": agent_slug,
+            "task": clean_task,
+            "detail": res.get("stderr") or res.get("status") or "empty output",
+        }
+
+    output_md = res["output"]
     gate_status = "completed"
     if "GATE_STATUS: AWAITING_APPROVAL" in output_md or re.search(r"\[APPROVAL-GATE\]", output_md):
         if "GATE_STATUS: COMPLETED" not in output_md:
