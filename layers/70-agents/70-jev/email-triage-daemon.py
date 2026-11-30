@@ -290,8 +290,8 @@ def flush_email_alerts(pending_alerts):
             _invoke_glados_alert(
                 f"Jev Email Triage ({item['category']})",
                 "high" if item["action_required"] else "medium",
-                "DISPATCH_AGENT" if item["action_required"] else "NOTIFY",
-                item["action_required"],
+                "NOTIFY",
+                False,
                 msg,
             )
         return
@@ -306,8 +306,8 @@ def flush_email_alerts(pending_alerts):
         _invoke_glados_alert(
             f"Jev Urgent Email ({item['category']})",
             "high",
-            "DISPATCH_AGENT",
-            True,
+            "NOTIFY",
+            False,
             msg,
         )
 
@@ -321,8 +321,8 @@ def flush_email_alerts(pending_alerts):
         _invoke_glados_alert(
             f"Jev Email Batch ({len(pending_alerts)} items)",
             "high" if action_items else "medium",
-            "DISPATCH_AGENT" if action_items else "NOTIFY",
-            bool(action_items),
+            "NOTIFY",
+            False,
             msg,
         )
 
@@ -400,7 +400,12 @@ def triage_himalaya_account(account, args, processed_keys, history, pending_aler
             processed_keys.add(unique_key)
             triaged += 1
 
-            if (is_escalation or action_req) and pending_alerts is not None:
+            should_alert = (
+                category not in ("spam", "newsletter")
+                and target_agent != "archive_silent"
+                and (action_req or (is_escalation and category in ("invoice_financial", "security_auth", "personal")))
+            )
+            if should_alert and pending_alerts is not None:
                 pending_alerts.append({
                     "source": f"Himalaya:{account}",
                     "sender": from_str,
@@ -499,7 +504,12 @@ def run_triage(args):
                 history.append(record)
                 total_triaged += 1
 
-                if is_escalation or action_req:
+                should_alert = (
+                    category not in ("spam", "newsletter")
+                    and target_agent != "archive_silent"
+                    and (action_req or (is_escalation and category in ("invoice_financial", "security_auth", "personal")))
+                )
+                if should_alert:
                     pending_alerts.append({
                         "source": "Maildir",
                         "sender": parsed["from"],
