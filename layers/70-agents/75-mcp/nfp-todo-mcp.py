@@ -23,12 +23,17 @@ import fcntl
 import json
 import os
 import re
+import subprocess
 import sys
+import uuid
 from typing import Any, Dict, List, Optional, Tuple
 
 DEFAULT_VAULT_TODO = os.path.expanduser("~/Notes/EverOS/todo.md")
 DEFAULT_LEGACY_TODO = os.path.expanduser("~/Notes/todo.md")
 LOCK_PATH = "/tmp/nfp-todo.lock"
+ALERT_DIR = os.path.expanduser(os.environ.get("NFP_ALERT_DIR", "~/.local/share/nfp-alerts"))
+PENDING_APPROVAL_DIR = os.path.join(ALERT_DIR, "pending_approvals")
+RESOLVED_APPROVAL_DIR = os.path.join(ALERT_DIR, "resolved")
 
 # Canonical section registry: slug -> Markdown heading title
 CANONICAL_SECTIONS: Dict[str, str] = {
@@ -741,6 +746,94 @@ def format_rofi_lines(
     return "\n".join(lines)
 
 
+def emit_approval_card(
+    caller_agent: str,
+    title: str,
+    summary: str,
+    risk: str = "medium",
+    category: str = "review",
+    url: str = "",
+    command: str = "",
+    details: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Atomically write an approval gate card for :8108 + zenity watcher and announce via GLaDOS."""
+    os.makedirs(PENDING_APPROVAL_DIR, exist_ok=True)
+    cid = f"card-{uuid.uuid4().hex[:12]}"
+    ts = datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    risk_norm = risk.lower() if risk.lower() in ("low", "medium", "high", "critical") else "medium"
+    card: Dict[str, Any] = {
+        "card_id": cid,
+        "timestamp": ts,
+        "source_agent": caller_agent,
+        "target_persona": "glados-auditor",
+        "title": title,
+        "summary": summary,
+        "risk_level": risk_norm,
+        "category": category,
+        "verdict": "DISPATCH_AGENT",
+        "actionability": True,
+        "actions": [
+            {
+                "id": "approve",
+                "label": "Approve",
+                "style": "success",
+                "action_type": "approve",
+                "payload": {"command": command} if command else {},
+            },
+            {"id": "reject", "label": "Reject", "style": "danger", "action_type": "reject", "payload": {}},
+            {"id": "dismiss", "label": "Defer", "style": "outline", "action_type": "dismiss", "payload": {}},
+        ],
+        "status": "pending",
+    }
+    if url:
+        card["url"] = url
+    if command:
+        card["command"] = command
+    if details:
+        card["details"] = details
+
+    tmp_path = os.path.join(PENDING_APPROVAL_DIR, f".{cid}.json.tmp")
+    final_path = os.path.join(PENDING_APPROVAL_DIR, f"{cid}.json")
+    with open(tmp_path, "w", encoding="utf-8") as f:
+        json.dump(card, f, indent=2, ensure_ascii=False)
+    os.replace(tmp_path, final_path)
+
+    try:
+        with open(os.path.join(ALERT_DIR, "alerts.jsonl"), "a", encoding="utf-8") as af:
+            af.write(json.dumps(card, ensure_ascii=False) + "\n")
+    except Exception:
+        pass
+
+    glados_cli = "/home/t0psh31f/.local/bin/glados-tts-cli"
+    if os.path.exists(glados_cli):
+        try:
+            subprocess.Popen(
+                [glados_cli, f"Human approval requested by {caller_agent}: {title}."],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+        except Exception:
+            pass
+    return {"status": "ok", "card_id": cid, "card_path": final_path, "dashboard_url": "http://127.0.0.1:8108"}
+
+
+def op_check_approval(card_id: str) -> Dict[str, Any]:
+    """Check whether an approval card is pending or resolved."""
+    cid = card_id.strip()
+    if not cid:
+        return {"status": "error", "error": "card_id is required"}
+    for state, directory in (("pending", PENDING_APPROVAL_DIR), ("resolved", RESOLVED_APPROVAL_DIR)):
+        p = os.path.join(directory, f"{cid}.json")
+        if os.path.exists(p):
+            try:
+                with open(p, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                return {"status": "ok", "state": state, "decision": data.get("status", state), "card": data}
+            except Exception as exc:
+                return {"status": "error", "error": f"Failed reading {p}: {exc}"}
+    return {"status": "error", "error": f"Approval card not found: {cid}"}
+
+
 def op_write_report(
     todo_path: str,
     target_query: str,
@@ -755,7 +848,8 @@ def op_write_report(
     reports_dir = os.path.join(base_dir, "reports")
     os.makedirs(reports_dir, exist_ok=True)
 
-    date_str = datetime.now().strftime("%Y-%m-%d")
+    now = datetime.datetime.now()
+    date_str = now.strftime("%Y-%m-%d")
     slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:48] or "task"
     filename = f"{date_str}-{caller}-{slug}.md"
     report_path = os.path.join(reports_dir, filename)
@@ -763,7 +857,7 @@ def op_write_report(
     header = (
         f"# NFP Autonomous Agent Report: {title}\n\n"
         f"- **Agent:** `{CANONICAL_SECTIONS.get(caller, caller)}`\n"
-        f"- **Date:** `{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}`\n"
+        f"- **Date:** `{now.strftime('%Y-%m-%d %H:%M:%S')}`\n"
         f"- **Gate Status:** `{gate_status.upper()}`\n\n---\n\n"
     )
     with open(report_path, "w", encoding="utf-8") as rf:
@@ -794,7 +888,7 @@ def op_write_report(
         sec_map[caller] = target_lines
         atomic_write(todo_path, serialize_document(preamble, sec_map))
 
-    return {
+    res: Dict[str, Any] = {
         "status": "ok",
         "agent": caller,
         "gate_status": gate_status,
@@ -802,6 +896,18 @@ def op_write_report(
         "relative_link": f"reports/{filename}",
         "updated_task": updated_task,
     }
+    if gate_status.lower() == "awaiting_approval":
+        card_info = emit_approval_card(
+            caller_agent=caller,
+            title=title,
+            summary=report_markdown.strip()[:1200],
+            risk="medium",
+            category="approval_gate",
+            url=f"file://{report_path}",
+            details={"todo_query": target_query, "report_path": report_path},
+        )
+        res["approval_card"] = card_info
+    return res
 
 
 # ── MCP Stdio JSON-RPC 2.0 Server ─────────────────────────────────────────
@@ -922,6 +1028,35 @@ def run_mcp_stdio(todo_path: str, default_agent: str) -> None:
                 "required": ["query", "title", "report_markdown"],
             },
         },
+        {
+            "name": "request_human_approval",
+            "description": "Submit a human approval, KYC verification, account sign-up, or sign-off gate to the Aperture Approval Gate Center (:8108) and desktop pop-up watcher.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "title": {"type": "string", "description": "Short clear title (e.g. 'KYC Required: Coinbase Earn')"},
+                    "summary": {"type": "string", "description": "Full explanation of what is needed from the human, steps already completed, and expected outcome"},
+                    "risk": {"type": "string", "enum": ["low", "medium", "high", "critical"], "description": "Risk level (default: medium)"},
+                    "category": {"type": "string", "description": "Category such as kyc, signup, financial, review, deploy, security"},
+                    "url": {"type": "string", "description": "Optional URL or file:// report path for the human to open"},
+                    "command": {"type": "string", "description": "Optional shell command to run upon approval"},
+                    "details": {"type": "object", "description": "Optional structured metadata (platform, reward, wallet, etc.)"},
+                    "agent": {"type": "string", "description": "Your agent identity (hermes, pi, opencode, claude, agy)"},
+                },
+                "required": ["title", "summary"],
+            },
+        },
+        {
+            "name": "check_approval_status",
+            "description": "Check whether a previously submitted approval card_id is still pending or has been approved/rejected/dismissed.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "card_id": {"type": "string", "description": "Card ID returned by request_human_approval or todo_write_report"},
+                },
+                "required": ["card_id"],
+            },
+        },
     ]
 
     for raw_line in sys.stdin:
@@ -999,6 +1134,19 @@ def run_mcp_stdio(todo_path: str, default_agent: str) -> None:
                     report_markdown=str(args.get("report_markdown", "")),
                     gate_status=str(args.get("gate_status", "completed")),
                 )
+            elif tname == "request_human_approval":
+                res = emit_approval_card(
+                    caller_agent=caller,
+                    title=str(args.get("title", "Human Approval Requested")),
+                    summary=str(args.get("summary", "")),
+                    risk=str(args.get("risk", "medium")),
+                    category=str(args.get("category", "review")),
+                    url=str(args.get("url", "")),
+                    command=str(args.get("command", "")),
+                    details=args.get("details") if isinstance(args.get("details"), dict) else None,
+                )
+            elif tname == "check_approval_status":
+                res = op_check_approval(str(args.get("card_id", "")))
             else:
                 res = {"status": "error", "error": f"Unknown tool: {tname}"}
 
