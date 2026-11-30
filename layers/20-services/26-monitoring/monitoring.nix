@@ -750,6 +750,12 @@ in
             };
             provision.datasources = {
               settings.apiVersion = 1;
+              settings.deleteDatasources = [
+                {
+                  name = "Prometheus";
+                  orgId = 1;
+                }
+              ];
               settings.datasources = [
                 {
                   name = if cfg.backend == "victoriametrics" then "VictoriaMetrics" else "Prometheus";
