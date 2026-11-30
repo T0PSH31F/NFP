@@ -80,6 +80,12 @@ with lib;
           }
         ];
         extensions = ps: with ps; [ pgvector ];
+        authentication = mkAfter ''
+          host honcho honcho 10.88.0.0/16 trust
+          host honcho honcho 10.89.0.0/16 trust
+          host honcho honcho 127.0.0.1/32 trust
+          host honcho honcho ::1/128 trust
+        '';
         initialScript = pkgs.writeText "honcho-init" ''
           \c honcho
           CREATE EXTENSION IF NOT EXISTS vector;
