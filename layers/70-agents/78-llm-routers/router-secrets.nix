@@ -36,7 +36,7 @@ in
       ] mkSecret;
 
       templates = {
-        "omniroute-env" = lib.mkIf aiCfg.omniroute.enable {
+        "omniroute-env" = {
           content = ''
             ANTHROPIC_API_KEY=${p.anthropic_api_key}
             GEMINI_API_KEY=${p.gemini_api_key_we77}

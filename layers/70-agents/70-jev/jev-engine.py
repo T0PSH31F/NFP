@@ -581,15 +581,11 @@ def evaluate_local(state, questions):
             confidences.append(conf)
 
     wf = infer_workflow(questions)
-    if wf == "email_triage":
-        cat_val = decisions.get("category", {}).get("value")
-        tgt_val = decisions.get("target_agent", {}).get("value")
-        if cat_val in ("spam", "newsletter") or tgt_val == "archive_silent":
-            decisions["action_required"] = {
-                "value": False,
-                "confidence": 0.99,
-                "probabilities": {"true": 0.01, "false": 0.99},
-            }
+    if wf == "email_triage" and (
+        decisions.get("category", {}).get("value") in ("spam", "newsletter")
+        or decisions.get("target_agent", {}).get("value") == "archive_silent"
+    ):
+        decisions["action_required"] = {"value": False, "confidence": 0.99, "probabilities": {"true": 0.01, "false": 0.99}}
 
     elapsed_ms = round((time.perf_counter() - start_time) * 1000, 2)
     agg_conf = round(sum(confidences) / len(confidences), 4) if confidences else 1.0

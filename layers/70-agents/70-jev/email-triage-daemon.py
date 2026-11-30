@@ -249,6 +249,14 @@ def update_maildir_flags(file_path, action_required):
     return file_path
 
 
+def _should_alert(category, target_agent, action_req, is_escalation):
+    return (
+        category not in ("spam", "newsletter")
+        and target_agent != "archive_silent"
+        and (action_req or (is_escalation and category in ("invoice_financial", "security_auth", "personal")))
+    )
+
+
 def _invoke_glados_alert(title, risk, verdict, approval, message):
     glados_alert = "/home/t0psh31f/.local/bin/glados-alert.sh"
     if not os.path.exists(glados_alert):
@@ -400,12 +408,7 @@ def triage_himalaya_account(account, args, processed_keys, history, pending_aler
             processed_keys.add(unique_key)
             triaged += 1
 
-            should_alert = (
-                category not in ("spam", "newsletter")
-                and target_agent != "archive_silent"
-                and (action_req or (is_escalation and category in ("invoice_financial", "security_auth", "personal")))
-            )
-            if should_alert and pending_alerts is not None:
+            if _should_alert(category, target_agent, action_req, is_escalation) and pending_alerts is not None:
                 pending_alerts.append({
                     "source": f"Himalaya:{account}",
                     "sender": from_str,
@@ -504,12 +507,7 @@ def run_triage(args):
                 history.append(record)
                 total_triaged += 1
 
-                should_alert = (
-                    category not in ("spam", "newsletter")
-                    and target_agent != "archive_silent"
-                    and (action_req or (is_escalation and category in ("invoice_financial", "security_auth", "personal")))
-                )
-                if should_alert:
+                if _should_alert(category, target_agent, action_req, is_escalation):
                     pending_alerts.append({
                         "source": "Maildir",
                         "sender": parsed["from"],
