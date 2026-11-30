@@ -1473,13 +1473,9 @@ in
             "app-calibre"
             "app-romm"
           ];
-          mkBinding = app: order: group: ''
-            - model: authentik_policies.policybinding
-              identifiers:
-                target: !KeyOf ${app}
-                group: !KeyOf ${group}
-                order: ${toString order}
-          '';
+          mkBinding =
+            app: order: group:
+            "  - model: authentik_policies.policybinding\n    identifiers:\n      target: !KeyOf ${app}\n      group: !KeyOf ${group}\n      order: ${toString order}\n";
         in
         concatMapStrings (
           app: concatStrings (imap0 (order: group: mkBinding app order group) bindings.${app})
