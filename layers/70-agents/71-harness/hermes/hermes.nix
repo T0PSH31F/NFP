@@ -362,8 +362,13 @@
         "d /home/${primaryUser}/.hermes/sessions 0750 ${primaryUser} users -"
         "d /home/${primaryUser}/.hermes/skills 0750 ${primaryUser} users -"
         "d /home/${primaryUser}/.hermes/logs 0750 ${primaryUser} users -"
+        "d /home/${primaryUser}/.hermes/logs/curator 0750 ${primaryUser} users -"
         "d /home/${primaryUser}/.hermes/cache 0750 ${primaryUser} users -"
+        "d /home/${primaryUser}/.hermes/image_cache 0750 ${primaryUser} users -"
+        "d /home/${primaryUser}/.hermes/audio_cache 0750 ${primaryUser} users -"
         "d /home/${primaryUser}/.hermes/memories 0750 ${primaryUser} users -"
+        "d /home/${primaryUser}/.hermes/pairing 0750 ${primaryUser} users -"
+        "d /home/${primaryUser}/.hermes/hooks 0750 ${primaryUser} users -"
         "d /home/${primaryUser}/.hermes/workspace 0750 ${primaryUser} users -"
         # Harness skill packs — symlinked from the Nix store into HERMES_HOME/skills.
         # Upstream bundled skills ship in $out/share/hermes-agent/skills via HERMES_BUNDLED_SKILLS;
