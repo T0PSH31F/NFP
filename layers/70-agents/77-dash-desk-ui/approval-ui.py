@@ -121,10 +121,21 @@ function selectCard(id) { selectedId = id; renderList(); }
 function renderDetail(c) {
   const d = document.getElementById('detail');
   if (!c) { d.innerHTML = '<p style="color:var(--muted)">No card selected.</p>'; return; }
-  const cmd = c.command || (c.actions||[]).find(a => a.action_type==='approve')?.payload?.command || '';
-  const url = c.url || '';
+  const cmd = c.command || (c.actions||[]).find(a => a.action_type==='approve' || a.action_type==='execute_command')?.payload?.command || '';
+  const url = c.url || (c.actions||[]).find(a => a.action_type==='open_url')?.payload?.url || '';
   const urlHtml = url ? `<div class="box"><strong>Reference / Action Link:</strong> ${new RegExp('^https?://', 'i').test(url) ? `<a href="${esc(url)}" target="_blank" rel="noopener" style="color:var(--acc)">${esc(url)}</a>` : `<code>${esc(url)}</code>`}</div>` : '';
   const detailsHtml = c.details ? `<div class="box"><strong>Details:</strong><pre>${esc(JSON.stringify(c.details, null, 2))}</pre></div>` : '';
+  const diff = c.diff_preview;
+  const diffHtml = diff ? `<div class="box"><strong>Diff Preview (${esc(diff.file_path||'file')}):</strong><pre>${esc(diff.unified_diff || ((diff.old_content||'') + '\\n---\\n' + (diff.new_content||'')))}</pre></div>` : '';
+  const ttlHtml = c.ttl_rule ? `<span class="pill">TTL: ${esc(c.ttl_rule.timeout_seconds)}s (${esc(c.ttl_rule.on_expire||'auto_dismiss')})</span>` : '';
+  const actionButtons = (c.actions && c.actions.length) ? c.actions.map(a => {
+    if (a.action_type === 'open_url' && a.payload && a.payload.url) {
+      return `<a href="${esc(a.payload.url)}" target="_blank" rel="noopener"><button type="button">${esc(a.label||'Open')}</button></a>`;
+    }
+    const cls = a.action_type === 'approve' || a.style === 'success' || a.style === 'primary' ? 'btn-approve' : (a.action_type === 'reject' || a.style === 'danger' ? 'btn-reject' : '');
+    const dec = a.action_type === 'execute_command' ? 'approve' : (a.action_type || 'dismiss');
+    return `<button class="${cls}" onclick="decide('${esc(c.card_id)}','${esc(dec)}')">${esc(a.label||dec)}</button>`;
+  }).join('') : `<button class="btn-approve" onclick="decide('${esc(c.card_id)}','approve')">Approve [A]</button><button class="btn-reject" onclick="decide('${esc(c.card_id)}','reject')">Deny [D]</button>`;
   d.innerHTML = `
     <h2 style="margin:0 0 6px">${esc(c.title)}</h2>
     <div class="meta">
@@ -133,17 +144,15 @@ function renderDetail(c) {
       ${c.category ? `<span class="pill">Category: ${esc(c.category)}</span>` : ''}
       <span class="pill">Verdict: ${esc(c.verdict)}</span>
       <span class="pill">Status: ${esc(c.status)}</span>
+      ${ttlHtml}
       <span class="pill">ID: ${esc(c.card_id)}</span>
     </div>
     <div class="box">${esc(c.summary)}</div>
     ${urlHtml}
+    ${diffHtml}
     ${detailsHtml}
     ${cmd ? `<div class="box"><strong>Execution Command:</strong><pre>${esc(cmd)}</pre></div>` : ''}
-    ${tab==='pending' ? `
-    <div class="actions">
-      <button class="btn-approve" onclick="decide('${esc(c.card_id)}','approve')">Approve [A]</button>
-      <button class="btn-reject" onclick="decide('${esc(c.card_id)}','reject')">Deny [D]</button>
-    </div>` : ''}
+    ${tab==='pending' ? `<div class="actions">${actionButtons}</div>` : ''}
     <details style="margin-top:18px"><summary style="cursor:pointer;color:var(--muted)">Raw Card JSON</summary>
       <div class="box" style="margin-top:8px"><pre>${esc(JSON.stringify(c, null, 2))}</pre></div>
     </details>`;
