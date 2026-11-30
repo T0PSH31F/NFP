@@ -1,12 +1,10 @@
 # Tier: 71-harness
 # Module: dsh.nix
 # Purpose: Dendritic Shell (DSH) AI terminal shell environment integration.
-# Provider endpoints (Kong path multiplexer + ExtremeRouter backup):
-#   kong-er:       http://luffy:8090/v1 (ExtremeRouter)
-#   kong-omni:     http://luffy:8090/omni/v1 (OmniRoute)
-#   kong-free:     http://luffy:8090/llm/free/v1 (FreeLLMPool)
-#   kong-frontier: http://luffy:8090/llm/frontier/v1 (Manifest)
-#   extreme-direct: http://127.0.0.1:20128/v1 (ER direct backup)
+# Provider endpoints (ExtremeRouter primary + OmniRoute + Jev):
+#   extreme-router: http://z0r0.nfp.nix:20128/v1 (or http://127.0.0.1:20128/v1 on z0r0/sanji)
+#   omniroute:      http://luffy.nfp.nix:20129/v1 (or http://127.0.0.1:20129/v1 on luffy)
+#   jev:            http://127.0.0.1:20127/v1 (Jev tier router)
 # Option Path: layers.layer-71.harness.dsh
 # Enabling Host Tags: ai-agent, desktop, workstation
 # RAM Footprint: light (<300MB)
@@ -22,6 +20,9 @@ with lib;
 let
   cfg = osConfig.layers.layer-71.harness.dsh or osConfig.layers.layer-70.agent.dsh or { };
   primaryUser = osConfig.layers.meta.primaryUser or "t0psh31f";
+  routerEndpoints = osConfig.layers.layer-78.llm-routers.endpoints;
+  extremeRouterEndpoint = routerEndpoints.extremeRouter;
+  omniRouteEndpoint = routerEndpoints.omniRoute;
   sys = pkgs.stdenv.hostPlatform.system;
   llmPkgs = inputs.llm-agents.packages.${sys} or { };
 
@@ -89,16 +90,13 @@ in
       systemPackages = mkIf (cfg.package != null) [ cfg.package ];
 
       sessionVariables = {
-        OPENAI_BASE_URL = lib.mkDefault "http://127.0.0.1:20128/v1";
+        OPENAI_BASE_URL = lib.mkDefault extremeRouterEndpoint;
         OPENAI_MODEL = lib.mkDefault "Free";
         DSH_MODEL = lib.mkDefault "Free";
-        ANTHROPIC_BASE_URL = lib.mkDefault "http://127.0.0.1:20128/v1";
-        OPENAI_BASE_URL_EXTREME_ROUTER = lib.mkDefault "http://127.0.0.1:20128/v1";
-        OPENAI_BASE_URL_KONG_ER = "http://luffy.nfp.nix:8090/v1";
-        OPENAI_BASE_URL_KONG_OMNI = "http://luffy.nfp.nix:8090/omni/v1";
-        OPENAI_BASE_URL_KONG_FREE = "http://luffy.nfp.nix:8090/llm/free/v1";
-        OPENAI_BASE_URL_KONG_FRONTIER = "http://luffy.nfp.nix:8090/llm/frontier/v1";
-        OPENAI_BASE_URL_EXTREME_DIRECT = "http://127.0.0.1:20128/v1";
+        ANTHROPIC_BASE_URL = lib.mkDefault extremeRouterEndpoint;
+        OPENAI_BASE_URL_EXTREME_ROUTER = lib.mkDefault extremeRouterEndpoint;
+        OPENAI_BASE_URL_OMNIROUTE = lib.mkDefault omniRouteEndpoint;
+        OPENAI_BASE_URL_EXTREME_DIRECT = lib.mkDefault routerEndpoints.extremeRouterDirect;
       };
 
       # Impermanence: Store manages profile composition (via dsh-nix); ~/.dsh persists runtime state and config

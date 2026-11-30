@@ -67,6 +67,8 @@
         ];
 
         config = {
+          home.enableNixpkgsReleaseCheck = false;
+
           _module.args.lib = lib.extend (
             _final: _prev: {
               hm = inputs.home-manager.lib.hm;
@@ -328,28 +330,7 @@
             sopsFile = ../../../layers/00-cyberia/03-treasure/secrets/external_services.yaml;
           };
 
-          # ── Kong AI Gateway & Primary Router Keys ──────────────────
-          sops.secrets.kong_key_hermes = {
-            sopsFile = ../../../layers/00-cyberia/03-treasure/secrets/external_services.yaml;
-          };
-          sops.secrets.kong_key_hermes_voice = {
-            sopsFile = ../../../layers/00-cyberia/03-treasure/secrets/external_services.yaml;
-          };
-          sops.secrets.kong_key_voice = {
-            sopsFile = ../../../layers/00-cyberia/03-treasure/secrets/external_services.yaml;
-          };
-          sops.secrets.kong_key_pi = {
-            sopsFile = ../../../layers/00-cyberia/03-treasure/secrets/external_services.yaml;
-          };
-          sops.secrets.kong_key_opencode = {
-            sopsFile = ../../../layers/00-cyberia/03-treasure/secrets/external_services.yaml;
-          };
-          sops.secrets.kong_key_claude_code = {
-            sopsFile = ../../../layers/00-cyberia/03-treasure/secrets/external_services.yaml;
-          };
-          sops.secrets.kong_key_codex = {
-            sopsFile = ../../../layers/00-cyberia/03-treasure/secrets/external_services.yaml;
-          };
+          # ── Primary LLM Router Keys ──────────────────────────────────
           sops.secrets.extremerouter_api_key = {
             sopsFile = ../../../layers/00-cyberia/03-treasure/secrets/external_services.yaml;
           };
@@ -424,16 +405,9 @@
             sessionVariables = {
               GEMINI_API_KEY = "$(cat ${config.sops.secrets.gemini_api_key_we77.path})";
               OPENROUTER_API_KEY = "$(cat ${config.sops.secrets.openrouter_api_key.path})";
-              KONG_API_KEY = "$(cat ${config.sops.secrets.kong_key_hermes.path})";
-              KONG_KEY_PI = "$(cat ${config.sops.secrets.kong_key_pi.path})";
-              KONG_KEY_OPENCODE = "$(cat ${config.sops.secrets.kong_key_opencode.path})";
-              KONG_KEY_CLAUDE_CODE = "$(cat ${config.sops.secrets.kong_key_claude_code.path})";
-              ANTHROPIC_AUTH_TOKEN = "$(cat ${config.sops.secrets.kong_key_claude_code.path})";
-              KONG_KEY_CODEX = "$(cat ${config.sops.secrets.kong_key_codex.path})";
-              KONG_KEY_HERMES = "$(cat ${config.sops.secrets.kong_key_hermes.path})";
-              KONG_KEY_HERMES_VOICE = "$(cat ${config.sops.secrets.kong_key_hermes_voice.path})";
-              KONG_KEY_VOICE = "$(cat ${config.sops.secrets.kong_key_voice.path})";
               EXTREMEROUTER_API_KEY = "$(cat ${config.sops.secrets.extremerouter_api_key.path})";
+              ANTHROPIC_AUTH_TOKEN = "$(cat ${config.sops.secrets.extremerouter_api_key.path})";
+              OMNIROUTE_API_KEY = "$(cat ${config.sops.secrets.omniroute_api_key.path})";
             };
 
             packages = [

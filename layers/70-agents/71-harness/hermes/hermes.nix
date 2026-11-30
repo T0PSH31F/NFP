@@ -31,8 +31,13 @@
       enable = lib.mkEnableOption "Matrix bot channel for Hermes";
       homeserver = lib.mkOption {
         type = lib.types.str;
-        default = "http://matrix.local:8008";
-        description = "Matrix homeserver URL. Use http://matrix.local:8008 for Tailscale (Synapse HTTP port behind Caddy).";
+        default = "http://${
+          if config.networking.hostName == "luffy" then
+            "127.0.0.1"
+          else
+            (config.layers.meta.fleetAddresses.luffy or "luffy.nfp.nix")
+        }:8008";
+        description = "Matrix homeserver URL (127.0.0.1:8008 on luffy, Tailnet address elsewhere).";
       };
       username = lib.mkOption {
         type = lib.types.str;
@@ -131,11 +136,14 @@
         "camofox_api_key"
         "elevenlabs_api_key"
         "xiaomi_mimo_api_key_wright"
-        "kong_key_hermes"
-        "kong_key_hermes_voice"
-        "kong_key_voice"
         "extremerouter_api_key"
+        "omniroute_api_key"
       ];
+
+      primaryUser = config.layers.meta.primaryUser or "t0psh31f";
+      routerEndpoints = config.layers.layer-78.llm-routers.endpoints;
+      extremeRouterUrl = routerEndpoints.extremeRouter;
+      omniRouteUrl = routerEndpoints.omniRoute;
 
       hermesDesktopPkg =
         if (inputs ? llm-agents && inputs.llm-agents ? outPath) then
@@ -208,12 +216,11 @@
 
       services.hermes-agent = {
         enable = true;
-        addToSystemPackages = true;
+        # Keep HERMES_HOME=/var/lib/hermes/.hermes scoped to system units instead
+        # of exporting it globally to interactive uid 1000 shells (which triggers
+        # upstream's `unsafe_control_path` uid-mismatch error).
+        addToSystemPackages = false;
 
-        # Override the package to fix hermes-tui/web builds that fail on
-        # node-pty compilation (linux/types.h not found).
-        # The upstream nixosModule defaults to inputs.self.packages which
-        # bypasses our overlay. We fix it here directly using `inputs`.
         package =
           let
             fixedPmPackages = pkgs.lib.filterAttrs (_: pkgs.lib.isDerivation) (
@@ -228,138 +235,70 @@
             origAgent = inputs.hermes-agent.packages.${pkgs.stdenv.hostPlatform.system}.default.override {
               pmPackages = fixedPmPackages;
             };
-            origTui = origAgent.hermesTui;
-            origWeb = origAgent.hermesWeb;
-            fixedTui = origTui.overrideAttrs (old: {
-              buildInputs = (old.buildInputs or [ ]) ++ [ pkgs.linuxHeaders ];
-              NIX_CFLAGS_COMPILE = (old.NIX_CFLAGS_COMPILE or "") + " -isystem ${pkgs.linuxHeaders}/include";
-            });
-            fixedWeb = origWeb.overrideAttrs (old: {
-              buildInputs = (old.buildInputs or [ ]) ++ [ pkgs.linuxHeaders ];
-              NIX_CFLAGS_COMPILE = (old.NIX_CFLAGS_COMPILE or "") + " -isystem ${pkgs.linuxHeaders}/include";
-            });
+            extraRuntimePath = pkgs.lib.makeBinPath (
+              [ pkgs.uv ]
+              ++ pkgs.lib.optional (pkgs ? headroom-ai) pkgs.headroom-ai
+              ++ pkgs.lib.optional (pkgs ? codegraph) pkgs.codegraph
+            );
           in
-          origAgent.overrideAttrs (
-            old:
-            let
-              agentSrc = inputs.hermes-agent;
-              runtimePath = pkgs.lib.makeBinPath (
-                (with pkgs; [
-                  nodejs_22
-                  ripgrep
-                  git
-                  openssh
-                  ffmpeg
-                  tirith
-                  wl-clipboard
-                  xclip
-                ])
-                ++ pkgs.lib.optional (pkgs ? headroom-ai) pkgs.headroom-ai
-                ++ pkgs.lib.optional (pkgs ? codegraph) pkgs.codegraph
-              );
-            in
-            {
-              installPhase = ''
-                runHook preInstall
+          origAgent.overrideAttrs (old: {
+            # Preserve upstream installPhase (install-stamp.json + pm-runtime +
+            # bundled tools) so Hermes runs cleanly without "install out of sync"
+            # or downloading unpatched dynamic binaries into HERMES_HOME/tools.
+            postInstall = (old.postInstall or "") + ''
+              mkdir -p $out/share/hermes-agent/sitecustomize
+              cat > $out/share/hermes-agent/sitecustomize/sitecustomize.py <<'SITECUSTOMIZE'
+              import os
+              import stat
+              _orig_chmod = os.chmod
+              def _managed_safe_chmod(path, mode, *args, **kwargs):
+                  if os.environ.get("HERMES_MANAGED", "").strip().lower() in ("true", "1", "yes"):
+                      try:
+                          p_str = os.fspath(path)
+                          if isinstance(p_str, bytes):
+                              p_str = p_str.decode("utf-8", errors="ignore")
+                          hermes_home = os.environ.get("HERMES_HOME", "/var/lib/hermes/.hermes").rstrip("/")
+                          if p_str.rstrip("/") == hermes_home or p_str.startswith(hermes_home + "/"):
+                              st = os.stat(path)
+                              if stat.S_ISDIR(st.st_mode) and (mode & 0o070) == 0:
+                                  mode = (mode | 0o2770) & ~0o002
+                      except OSError:
+                          pass
+                  return _orig_chmod(path, mode, *args, **kwargs)
+              os.chmod = _managed_safe_chmod
+              SITECUSTOMIZE
 
-                mkdir -p $out/share/hermes-agent $out/bin
-                # Assets (skills, plugins, locales) are not installed by upstream Python wheel package default;
-                # we copy them explicitly from pinned inputs.hermes-agent (pinned in flake.lock by rev+hash).
-                cp -r ${agentSrc}/skills $out/share/hermes-agent/skills
-                cp -r ${agentSrc}/plugins $out/share/hermes-agent/plugins
-                cp -r ${agentSrc}/locales $out/share/hermes-agent/locales
-                # web_dist and ui-tui are built locally with linuxHeaders fixes to prevent node-pty compilation failures
-                cp -r ${fixedWeb} $out/share/hermes-agent/web_dist
-
-                mkdir -p $out/ui-tui
-                cp -r ${fixedTui}/lib/hermes-tui/* $out/ui-tui/
-
-                # Prevent upstream secure_parent_dir() and cron._secure_dir() from running
-                # os.chmod(..., 0o700) on /var/lib/hermes/.hermes when HERMES_MANAGED=true,
-                # which locks out interactive users in the hermes group with PermissionError.
-                mkdir -p $out/share/hermes-agent/sitecustomize
-                cat > $out/share/hermes-agent/sitecustomize/sitecustomize.py <<'SITECUSTOMIZE'
-                import os
-                import stat
-                _orig_chmod = os.chmod
-                def _managed_safe_chmod(path, mode, *args, **kwargs):
-                    if os.environ.get("HERMES_MANAGED", "").strip().lower() in ("true", "1", "yes"):
-                        try:
-                            p_str = os.fspath(path)
-                            if isinstance(p_str, bytes):
-                                p_str = p_str.decode("utf-8", errors="ignore")
-                            hermes_home = os.environ.get("HERMES_HOME", "/var/lib/hermes/.hermes").rstrip("/")
-                            if p_str.rstrip("/") == hermes_home or p_str.startswith(hermes_home + "/"):
-                                st = os.stat(path)
-                                if stat.S_ISDIR(st.st_mode) and (mode & 0o070) == 0:
-                                    mode = (mode | 0o2770) & ~0o002
-                        except OSError:
-                            pass
-                    return _orig_chmod(path, mode, *args, **kwargs)
-                os.chmod = _managed_safe_chmod
-                SITECUSTOMIZE
-
-                # Intercept `hermes desktop`/`hermes gui` — the Python CLI's cmd_gui
-                # hardcodes PROJECT_ROOT/apps/desktop which doesn't exist in the Nix
-                # package.  Delegate to the pre-built Electron binary instead.
-                cat > $out/bin/hermes <<'HERMES_WRAPPER'
-                #!${pkgs.runtimeShell}
-                case "''${1-}" in
-                  desktop|gui)
-                    shift
-                    if command -v hermes-desktop > /dev/null 2>&1; then
-                      exec hermes-desktop "$@"
-                    else
-                      echo "hermes-desktop is not installed. Enable it with: layers.layer-76.hermes.enableDesktop = true" >&2
-                      exit 1
-                    fi
-                    ;;
-                esac
-                exec ${old.passthru.hermesVenv}/bin/hermes "$@"
-                HERMES_WRAPPER
-                chmod +x $out/bin/hermes
-
-                for name in hermes-agent hermes-acp; do
-                  makeWrapper ${old.passthru.hermesVenv}/bin/$name $out/bin/$name \
-                    --suffix PATH : "${runtimePath}" \
+              for binName in hermes hermes-agent hermes-acp; do
+                if [ -e "$out/bin/$binName" ]; then
+                  wrapProgram "$out/bin/$binName" \
+                    --suffix PATH : "${extraRuntimePath}" \
                     --suffix LIBRARY_PATH : "${pkgs.portaudio.out}/lib" \
                     --prefix LD_LIBRARY_PATH : "${pkgs.portaudio.out}/lib" \
                     --prefix PYTHONPATH : "$out/share/hermes-agent/sitecustomize" \
-                    --set-default HERMES_MANAGED true \
-                    --set HERMES_BUNDLED_SKILLS $out/share/hermes-agent/skills \
-                    --set HERMES_BUNDLED_PLUGINS $out/share/hermes-agent/plugins \
-                    --set HERMES_BUNDLED_LOCALES $out/share/hermes-agent/locales \
-                    --set HERMES_WEB_DIST $out/share/hermes-agent/web_dist \
-                    --set HERMES_TUI_DIR $out/ui-tui \
-                    --set HERMES_PYTHON ${old.passthru.hermesVenv}/bin/python3 \
-                    --set HERMES_NODE ${pkgs.lib.getExe pkgs.nodejs_22}
-                done
+                    --set-default HERMES_MANAGED true
+                fi
+              done
 
-                # Wrap the `hermes` script with the same env + PATH as the others,
-                # but via makeWrapper's --add-flags is not enough since we need the
-                # shell case above to run first.  Instead, source the env inline.
-                wrapProgram $out/bin/hermes \
-                  --suffix PATH : "${runtimePath}" \
-                  --suffix LIBRARY_PATH : "${pkgs.portaudio.out}/lib" \
-                  --prefix LD_LIBRARY_PATH : "${pkgs.portaudio.out}/lib" \
-                  --prefix PYTHONPATH : "$out/share/hermes-agent/sitecustomize" \
-                  --set-default HERMES_MANAGED true \
-                  --set HERMES_BUNDLED_SKILLS $out/share/hermes-agent/skills \
-                  --set HERMES_BUNDLED_PLUGINS $out/share/hermes-agent/plugins \
-                  --set HERMES_BUNDLED_LOCALES $out/share/hermes-agent/locales \
-                  --set HERMES_WEB_DIST $out/share/hermes-agent/web_dist \
-                  --set HERMES_TUI_DIR $out/ui-tui \
-                  --set HERMES_PYTHON ${old.passthru.hermesVenv}/bin/python3 \
-                  --set HERMES_NODE ${pkgs.lib.getExe pkgs.nodejs_22}
-
-                runHook postInstall
-              '';
-              passthru = old.passthru // {
-                hermesTui = fixedTui;
-                hermesWeb = fixedWeb;
-              };
-            }
-          );
+              mv "$out/bin/hermes" "$out/bin/.hermes-cli-wrapped"
+              cat > "$out/bin/hermes" <<'HERMES_WRAPPER'
+              #!${pkgs.runtimeShell}
+              case "''${1-}" in
+                desktop|gui)
+                  shift
+                  if command -v hermes-desktop > /dev/null 2>&1; then
+                    exec hermes-desktop "$@"
+                  else
+                    echo "hermes-desktop is not installed. Enable it with: layers.layer-76.hermes.enableDesktop = true" >&2
+                    exit 1
+                  fi
+                  ;;
+              esac
+              exec "$out/bin/.hermes-cli-wrapped" "$@"
+              HERMES_WRAPPER
+              substituteInPlace "$out/bin/hermes" --replace-fail '$out' "$out"
+              chmod +x "$out/bin/hermes"
+            '';
+          });
 
         # The `full` package (default) already bundles messaging + matrix.
         # Setting extraDependencyGroups triggers cfg.package.override which
@@ -418,6 +357,14 @@
         "d /var/lib/hermes/.hermes 2775 hermes hermes -"
         "d /var/lib/hermes/.hermes/hermes-agent 2775 hermes hermes -"
         "d /var/lib/hermes/.hermes/skills 2775 hermes hermes -"
+        "d /home/${primaryUser}/.hermes 0750 ${primaryUser} users -"
+        "d /home/${primaryUser}/.hermes/cron 0750 ${primaryUser} users -"
+        "d /home/${primaryUser}/.hermes/sessions 0750 ${primaryUser} users -"
+        "d /home/${primaryUser}/.hermes/skills 0750 ${primaryUser} users -"
+        "d /home/${primaryUser}/.hermes/logs 0750 ${primaryUser} users -"
+        "d /home/${primaryUser}/.hermes/cache 0750 ${primaryUser} users -"
+        "d /home/${primaryUser}/.hermes/memories 0750 ${primaryUser} users -"
+        "d /home/${primaryUser}/.hermes/workspace 0750 ${primaryUser} users -"
         # Harness skill packs — symlinked from the Nix store into HERMES_HOME/skills.
         # Upstream bundled skills ship in $out/share/hermes-agent/skills via HERMES_BUNDLED_SKILLS;
         # repository skills linked here are additive and take precedence for custom workflows.
@@ -464,26 +411,68 @@
               ${pkgs.jq}/bin/jq --arg token "$TOKEN" '.remoteApiKey = $token' "${config.services.hermes-agent.stateDir}/.hermes/desktop.json" > "${config.services.hermes-agent.stateDir}/.hermes/desktop.json.tmp" && mv "${config.services.hermes-agent.stateDir}/.hermes/desktop.json.tmp" "${config.services.hermes-agent.stateDir}/.hermes/desktop.json" || true
             fi
           fi
-          # Upgrade default model in mutable config.yaml to ExtremeRouter Free combo for 24/7 availability
-          if [ -f "${config.services.hermes-agent.stateDir}/.hermes/config.yaml" ]; then
-            ${pkgs.gnused}/bin/sed -i \
-              -e 's|provider:.*|provider: extreme-router|g' \
-              -e 's|default:.*|default: Free|g' \
-              -e 's|fallback:.*|fallback: DailyDrive|g' \
-              -e 's|base_url:.*https://inference-api.*|base_url: "http://${
-                if (config.networking.hostName == "z0r0" || config.networking.hostName == "sanji") then
-                  "127.0.0.1"
-                else
-                  config.layers.meta.fleetAddresses.z0r0
-              }:20128/v1"|g' \
-              -e 's|http://127.0.0.1:20128/v1|http://${
-                if (config.networking.hostName == "z0r0" || config.networking.hostName == "sanji") then
-                  "127.0.0.1"
-                else
-                  config.layers.meta.fleetAddresses.z0r0
-              }:20128/v1|g' \
-              "${config.services.hermes-agent.stateDir}/.hermes/config.yaml" || true
-          fi
+          # Remove unpatched downloaded binaries in HERMES_HOME/tools that fail on NixOS stub-ld
+          # and repair mutable config.yaml routes/MCPs that cause retry loops.
+          ${
+            pkgs.python3.withPackages (ps: [ ps.pyyaml ])
+          }/bin/python3 - "${config.services.hermes-agent.stateDir}/.hermes" "${extremeRouterUrl}" "${omniRouteUrl}" <<'PYEOF' || true
+          import os, shutil, sys, yaml
+
+          hermes_dir, er_url, omni_url = sys.argv[1], sys.argv[2], sys.argv[3]
+          tools_dir = os.path.join(hermes_dir, "tools")
+          if os.path.isdir(tools_dir):
+              for name in os.listdir(tools_dir):
+                  if name == "facts.json" or name.startswith(("uv-", "python-", "node-", "npm-")):
+                      p = os.path.join(tools_dir, name)
+                      if os.path.isdir(p) and not os.path.islink(p):
+                          shutil.rmtree(p, ignore_errors=True)
+                      elif os.path.exists(p) or os.path.islink(p):
+                          os.unlink(p)
+
+          mcp_log = os.path.join(hermes_dir, "logs", "mcp-stderr.log")
+          if os.path.isfile(mcp_log) and os.path.getsize(mcp_log) > 50 * 1024 * 1024:
+              with open(mcp_log, "w"):
+                  pass
+
+          cfg_path = os.path.join(hermes_dir, "config.yaml")
+          if os.path.isfile(cfg_path):
+              with open(cfg_path, "r", encoding="utf-8") as fh:
+                  doc = yaml.safe_load(fh) or {}
+              if isinstance(doc, dict):
+                  model = doc.setdefault("model", {})
+                  if isinstance(model, dict):
+                      model["provider"] = "extreme-router"
+                      model["base_url"] = er_url
+                      model["default"] = "Free"
+                      model["fallback"] = "DailyDrive"
+                  fb = doc.get("fallback_providers")
+                  if isinstance(fb, list):
+                      doc["fallback_providers"] = [
+                          p for p in fb if p != "freellmapi"
+                      ]
+                  provs = doc.get("providers")
+                  if isinstance(provs, dict):
+                      provs.pop("freellmapi", None)
+                      provs.pop("kong", None)
+                      provs["extreme-router"] = {
+                          "base_url": er_url,
+                          "api_key": "''${EXTREMEROUTER_API_KEY}",
+                          "request_timeout_seconds": 180,
+                          "fetch_models": True,
+                      }
+                      provs["omniroute"] = {
+                          "base_url": omni_url,
+                          "api_key": "''${OMNIROUTE_API_KEY}",
+                          "request_timeout_seconds": 180,
+                          "fetch_models": True,
+                      }
+                  mcps = doc.get("mcp_servers")
+                  if isinstance(mcps, dict):
+                      for dead in ("forage", "mistral", "ncp", "sqlite", "git", "fetch", "brave-search", "paypal", "github"):
+                          mcps.pop(dead, None)
+                  with open(cfg_path, "w", encoding="utf-8") as fh:
+                      yaml.safe_dump(doc, fh, sort_keys=False)
+          PYEOF
         '';
       };
 
@@ -491,20 +480,22 @@
         sessionVariables = {
           HERMES_MANAGED = "true";
           HERMES_HOME_MODE = "2775";
-          OPENAI_BASE_URL = lib.mkDefault "http://127.0.0.1:20128/v1";
-          ANTHROPIC_BASE_URL = lib.mkDefault "http://127.0.0.1:20128/v1";
+          OPENAI_BASE_URL = lib.mkDefault extremeRouterUrl;
+          ANTHROPIC_BASE_URL = lib.mkDefault extremeRouterUrl;
         };
 
-        systemPackages =
-          lib.optional cfg.enableDesktop hermesDesktopPkg
-          ++ lib.filter (p: p != null) [
-            pkgs.uni-pet
-            (pkgs.agentburn or null)
-            # GLaDOS TTS alert voice (~/.local/bin/glados-tts-cli shells out to piper).
-            # Kept here independent of layers.layer-72.voice (which drags in the whisper server).
-            pkgs.piper-tts
-            pkgs.espeak-ng
-          ];
+        systemPackages = [
+          config.services.hermes-agent.package
+        ]
+        ++ lib.optional cfg.enableDesktop hermesDesktopPkg
+        ++ lib.filter (p: p != null) [
+          pkgs.uni-pet
+          (pkgs.agentburn or null)
+          # GLaDOS TTS alert voice (~/.local/bin/glados-tts-cli shells out to piper).
+          # Kept here independent of layers.layer-72.voice (which drags in the whisper server).
+          pkgs.piper-tts
+          pkgs.espeak-ng
+        ];
 
         # ── Pinned Hermes Config ─────────────────────────────────────────────────
         # Stable infra/policy keys that must survive every nixos-rebuild live here.
@@ -525,7 +516,7 @@
 
             model:
               provider: extreme-router
-              base_url: "http://127.0.0.1:20128/v1"
+              base_url: "${extremeRouterUrl}"
               default: "Free"
               fallback: "DailyDrive"
               api_mode: chat_completions
@@ -537,7 +528,7 @@
                 request_timeout_seconds: 180
                 fetch_models: true
               extreme-router:
-                base_url: "http://127.0.0.1:20128/v1"
+                base_url: "${extremeRouterUrl}"
                 api_key: "''${EXTREMEROUTER_API_KEY}"
                 request_timeout_seconds: 180
                 fetch_models: true
@@ -547,12 +538,12 @@
                 request_timeout_seconds: 180
                 fetch_models: true
               omniroute:
-                base_url: "http://127.0.0.1:20129/v1"
-                api_key: "''${EXTREMEROUTER_API_KEY}"
+                base_url: "${omniRouteUrl}"
+                api_key: "''${OMNIROUTE_API_KEY}"
                 request_timeout_seconds: 180
                 fetch_models: true
               extreme-direct:
-                base_url: "http://z0r0.nfp.nix:20128/v1"
+                base_url: "${routerEndpoints.extremeRouterDirect}"
                 api_key: "''${EXTREMEROUTER_API_KEY}"
                 request_timeout_seconds: 180
                 fetch_models: true
@@ -563,7 +554,7 @@
                 api_key: "''${NOUS_API_KEY}"
                 fetch_models: true
               - name: extreme-router
-                base_url: "http://127.0.0.1:20128/v1"
+                base_url: "${extremeRouterUrl}"
                 api_key: "''${EXTREMEROUTER_API_KEY}"
                 fetch_models: true
               - name: jev
@@ -571,11 +562,11 @@
                 api_key: "''${EXTREMEROUTER_API_KEY}"
                 fetch_models: true
               - name: omniroute
-                base_url: "http://127.0.0.1:20129/v1"
-                api_key: "''${EXTREMEROUTER_API_KEY}"
+                base_url: "${omniRouteUrl}"
+                api_key: "''${OMNIROUTE_API_KEY}"
                 fetch_models: true
               - name: extreme-direct
-                base_url: "http://z0r0.nfp.nix:20128/v1"
+                base_url: "${routerEndpoints.extremeRouterDirect}"
                 api_key: "''${EXTREMEROUTER_API_KEY}"
                 fetch_models: true
 
@@ -867,24 +858,14 @@
           GOOGLE_AI_API_KEY=${config.sops.placeholder.gemini_api_key_we77}
           OLLAMA_API_KEY=${config.sops.placeholder.ollama_api_key}
           ANTHROPIC_API_KEY=${config.sops.placeholder.anthropic_api_key}
-          # ExtremeRouter integration
+          # ExtremeRouter & OmniRoute integration
           OPENAI_API_KEY=${config.sops.placeholder.extremerouter_api_key}
           EXTREMEROUTER_API_KEY=${config.sops.placeholder.extremerouter_api_key}
-          EXTREMEROUTER_BASE_URL=http://${
-            if config.networking.hostName == "z0r0" then "127.0.0.1" else "z0r0.nfp.nix"
-          }:20128/v1
-          OPENAI_BASE_URL=http://${
-            if config.networking.hostName == "z0r0" then "127.0.0.1" else "z0r0.nfp.nix"
-          }:20128/v1
-          ANTHROPIC_BASE_URL=http://${
-            if config.networking.hostName == "z0r0" then "127.0.0.1" else "z0r0.nfp.nix"
-          }:20128/v1
-
-          # Kong AI Gateway — unified LLM routing (routes to ExtremeRouter, FreeLLMAPI, etc.)
-          KONG_API_KEY=${config.sops.placeholder.kong_key_hermes}
-          KONG_KEY_HERMES=${config.sops.placeholder.kong_key_hermes}
-          KONG_KEY_HERMES_VOICE=${config.sops.placeholder.kong_key_hermes_voice}
-          KONG_KEY_VOICE=${config.sops.placeholder.kong_key_voice}
+          EXTREMEROUTER_BASE_URL=${extremeRouterUrl}
+          OPENAI_BASE_URL=${extremeRouterUrl}
+          ANTHROPIC_BASE_URL=${extremeRouterUrl}
+          OMNIROUTE_API_KEY=${config.sops.placeholder.omniroute_api_key}
+          OMNIROUTE_BASE_URL=${omniRouteUrl}
 
           # ── Tool API Keys ────────────────────────────────────────────
           TINYBIRD_API_KEY=${config.sops.placeholder.tinybird_api_gh}
@@ -896,6 +877,7 @@
           HELIUS_API_KEY=${config.sops.placeholder.helius_api_key}
           HELIUS_RPC_URL=${config.sops.placeholder.helius_rpc_url}
           GITHUB_TOKEN=${config.sops.placeholder.github_token}
+          GITHUB_PERSONAL_ACCESS_TOKEN=${config.sops.placeholder.github_token}
           EXA_API_KEY=${config.sops.placeholder.exa_api_key}
           PARALLEL_API_KEY=${config.sops.placeholder.parallel_api_key}
           FIRECRAWL_API_KEY=${config.sops.placeholder.firecrawl_api_key}

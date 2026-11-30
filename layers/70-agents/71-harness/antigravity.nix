@@ -1,12 +1,10 @@
 # Tier: 71-harness
 # Module: antigravity.nix
 # Purpose: Google Antigravity Agentic IDE & CLI suite integration.
-# Provider endpoints (Kong path multiplexer + ExtremeRouter backup):
-#   kong-er:       http://luffy:8090/v1 (ExtremeRouter)
-#   kong-omni:     http://luffy:8090/omni/v1 (OmniRoute)
-#   kong-free:     http://luffy:8090/llm/free/v1 (FreeLLMPool)
-#   kong-frontier: http://luffy:8090/llm/frontier/v1 (Manifest)
-#   extreme-direct: http://127.0.0.1:20128/v1 (ER direct backup)
+# Provider endpoints (ExtremeRouter primary + OmniRoute + Jev):
+#   extreme-router: http://z0r0.nfp.nix:20128/v1 (or http://127.0.0.1:20128/v1 on z0r0/sanji)
+#   omniroute:      http://luffy.nfp.nix:20129/v1 (or http://127.0.0.1:20129/v1 on luffy)
+#   jev:            http://127.0.0.1:20127/v1 (Jev tier router)
 # Option Path: layers.layer-70.agent.antigravity
 # Enabling Host Tags: ai-agent, workstation, desktop
 # RAM Footprint: medium (300MB-1GB)
@@ -49,6 +47,9 @@
   nixos =
     let
       cfg = config.layers.layer-71.harness.antigravity;
+      routerEndpoints = config.layers.layer-78.llm-routers.endpoints;
+      extremeRouterEndpoint = routerEndpoints.extremeRouter;
+      omniRouteEndpoint = routerEndpoints.omniRoute;
     in
     lib.mkIf cfg.enable {
       environment.systemPackages = [
@@ -58,15 +59,11 @@
       ++ lib.optional cfg.enableIde pkgs.antigravity-ide-fhs;
 
       environment.sessionVariables = {
-        OPENAI_BASE_URL = lib.mkDefault "http://127.0.0.1:20128/v1";
-        ANTHROPIC_BASE_URL = lib.mkDefault "http://127.0.0.1:20128/v1";
-        OPENAI_BASE_URL_EXTREME_ROUTER = lib.mkDefault "http://127.0.0.1:20128/v1";
-        # Kong AI Gateway endpoints — use Tailnet MagicDNS hostnames for stability
-        OPENAI_BASE_URL_KONG_ER = "http://luffy.nfp.nix:8090/v1";
-        OPENAI_BASE_URL_KONG_OMNI = "http://luffy.nfp.nix:8090/omni/v1";
-        OPENAI_BASE_URL_KONG_FREE = "http://luffy.nfp.nix:8090/llm/free/v1";
-        OPENAI_BASE_URL_KONG_FRONTIER = "http://luffy.nfp.nix:8090/llm/frontier/v1";
-        OPENAI_BASE_URL_EXTREME_DIRECT = "http://127.0.0.1:20128/v1";
+        OPENAI_BASE_URL = lib.mkDefault extremeRouterEndpoint;
+        ANTHROPIC_BASE_URL = lib.mkDefault extremeRouterEndpoint;
+        OPENAI_BASE_URL_EXTREME_ROUTER = lib.mkDefault extremeRouterEndpoint;
+        OPENAI_BASE_URL_OMNIROUTE = lib.mkDefault omniRouteEndpoint;
+        OPENAI_BASE_URL_EXTREME_DIRECT = routerEndpoints.extremeRouterDirect;
       };
     };
 

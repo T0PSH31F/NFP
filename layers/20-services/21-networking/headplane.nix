@@ -17,6 +17,8 @@ let
       server = {
         host = "0.0.0.0";
         inherit (cfg) port;
+        # Allow HTTP access on Tailnet WireGuard (e.g. :3050) without browser dropping the session cookie
+        cookie_secure = false;
         cookie_secret_path = config.clan.core.vars.generators.headplane.files."cookie-secret".path;
       };
       headscale = {
@@ -119,11 +121,19 @@ in
         title = "Headplane";
         subtitle = "Tailnet Web Console";
         icon = "headplane";
-        dashboardUrl = "http://${config.networking.hostName}.nfp.nix:${toString cfg.port}/admin/";
+        dashboardUrl = "https://headplane.${config.layers.meta.tailnetDomain}/admin/";
         metric = {
           mode = "health-only";
         };
       };
     };
+    # Redirect root / to /admin/ on Caddy virtual host so Headplane doesn't 404
+    services.caddy.virtualHosts."headplane.${config.layers.meta.tailnetDomain}" =
+      mkIf (config.services.caddy.enable or false)
+        {
+          extraConfig = mkBefore ''
+            redir / /admin/ 302
+          '';
+        };
   };
 }

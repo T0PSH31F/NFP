@@ -23,6 +23,10 @@
     which-key = {
       enable = lib.mkEnableOption "wlr-which-key visual keybinding popup (Vimjoyer vid74)";
     };
+
+    xdg-defaults = {
+      enable = lib.mkEnableOption "Declarative XDG user directories and MIME defaults";
+    };
   };
 
   imports = [
@@ -33,6 +37,7 @@
     imports = [
       ./vicinae.nix
       ./which-key.nix
+      ./xdg-defaults.nix
     ];
   };
 }

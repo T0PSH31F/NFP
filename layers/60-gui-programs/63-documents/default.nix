@@ -10,11 +10,16 @@ let
 in
 {
   imports = [
+    (mkDendriticModule "obsidian" ./obsidian.nix)
     (mkDendriticModule "zathura" ./zathura.nix)
   ];
 
   options.layers.layer-60.gui.documents = {
     enable = lib.mkEnableOption "Documents, Publishing & Desktop utilities";
+  };
+
+  nixos = lib.mkIf cfg.enable {
+    layers.layer-60.gui.obsidian.enable = lib.mkDefault true;
   };
 
   home = lib.mkIf cfg.enable {
@@ -25,7 +30,6 @@ in
       texliveFull
       scribus
       sigil
-      obsidian
       z-library-desktop
       webull-desktop
       hicolor-icon-theme

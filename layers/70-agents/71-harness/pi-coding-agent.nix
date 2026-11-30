@@ -3,14 +3,11 @@
 # Purpose: Pi Durable Coding Agent (earendil-works/Pi) terminal AI harness with
 #          durable execution, NFP LLM router hierarchy & MCP integration.
 #
-# Provider endpoints (Kong path multiplexer + ExtremeRouter + Jev Tier Router):
-#   kong:           http://127.0.0.1:8090/v1 (or http://sanji.nfp.nix:8090/v1 / http://nami:8090/v1)
-#   jev:            http://127.0.0.1:8090/jev/v1 (Jev async streaming tier router via Kong)
-#   kong-omni:      http://sanji.nfp.nix:8090/omni/v1 (OmniRoute)
-#   kong-free:      http://sanji.nfp.nix:8090/llm/free/v1 (FreeLLMPool)
-#   kong-frontier:  http://sanji.nfp.nix:8090/llm/frontier/v1 (Manifest)
-#   extreme-direct: http://z0r0.nfp.nix:20128/v1 (ER direct backup)
-#   local-ollama:   http://127.0.0.1:11434/v1 (Ollama local inference)
+# Provider endpoints (ExtremeRouter + Jev Tier Router + OmniRoute + Local Ollama):
+#   extreme-router: http://z0r0.nfp.nix:20128/v1 (or http://127.0.0.1:20128/v1 on z0r0/sanji)
+#   jev:            http://127.0.0.1:20127/v1 (Jev async streaming tier router)
+#   omniroute:      http://luffy.nfp.nix:20129/v1 (or http://127.0.0.1:20129/v1 on luffy)
+#   ollama:         http://127.0.0.1:11434/v1 (Ollama local inference)
 #
 # Option Path: layers.layer-71.harness.pi-coding-agent (and programs.pi / programs.pi-durable)
 # Enabling Host Tags: ai-agent, development
@@ -30,6 +27,9 @@ let
   user = osConfig.layers.meta.primaryUser or "t0psh31f";
   sys = pkgs.stdenv.hostPlatform.system;
   piPkg = inputs.pi.packages.${sys}.default or (pkgs.pi or null);
+  routerEndpoints = osConfig.layers.layer-78.llm-routers.endpoints;
+  extremeRouterEndpoint = routerEndpoints.extremeRouter;
+  omniRouteEndpoint = routerEndpoints.omniRoute;
 in
 {
   imports = [
@@ -77,7 +77,7 @@ in
 
     routerEndpoint = mkOption {
       type = types.str;
-      default = "http://127.0.0.1:20128/v1";
+      default = extremeRouterEndpoint;
       description = "NFP LLM router OpenAI-compatible gateway endpoint (ExtremeRouter)";
     };
 
@@ -143,7 +143,7 @@ in
         PI_STATE_DIR = "/persist/var/lib/pi-agent";
         PI_DAEMON_HOST = "127.0.0.1";
         PI_DAEMON_PORT = toString cfg.daemonPort;
-        PI_PROVIDER = "kong";
+        PI_PROVIDER = "extreme-router";
         PI_DEFAULT_MODEL = cfg.defaultModel;
         OPENAI_BASE_URL = cfg.routerEndpoint;
         XDG_RUNTIME_DIR = "/run/user/1000";
@@ -167,27 +167,25 @@ in
 
     environment.sessionVariables = {
       PI_CODING_AGENT_DIR = "$HOME/.pi/agent";
-      OPENAI_BASE_URL = lib.mkDefault "http://127.0.0.1:20128/v1";
-      ANTHROPIC_BASE_URL = lib.mkDefault "http://127.0.0.1:20128/v1";
-      OPENAI_BASE_URL_EXTREME_ROUTER = lib.mkDefault "http://127.0.0.1:20128/v1";
-      OPENAI_BASE_URL_KONG_ER = lib.mkDefault cfg.routerEndpoint;
-      OPENAI_BASE_URL_KONG_OMNI = lib.mkDefault "http://sanji.nfp.nix:8090/omni/v1";
-      OPENAI_BASE_URL_KONG_FREE = lib.mkDefault "http://sanji.nfp.nix:8090/llm/free/v1";
-      OPENAI_BASE_URL_KONG_FRONTIER = lib.mkDefault "http://sanji.nfp.nix:8090/llm/frontier/v1";
+      OPENAI_BASE_URL = lib.mkDefault cfg.routerEndpoint;
+      ANTHROPIC_BASE_URL = lib.mkDefault cfg.routerEndpoint;
+      OPENAI_BASE_URL_EXTREME_ROUTER = lib.mkDefault cfg.routerEndpoint;
+      OPENAI_BASE_URL_OMNIROUTE = lib.mkDefault omniRouteEndpoint;
       OPENAI_BASE_URL_JEV_PREFLIGHT = lib.mkDefault "http://127.0.0.1:20127/v1";
-      OPENAI_BASE_URL_EXTREME_DIRECT = lib.mkDefault "http://127.0.0.1:20128/v1";
+      OPENAI_BASE_URL_EXTREME_DIRECT = lib.mkDefault routerEndpoints.extremeRouterDirect;
     };
 
     home-manager.users.${user} =
       { pkgs, ... }:
       let
-        piApiKeyCmd = "!cat /home/t0psh31f/.config/sops-nix/secrets/extremerouter_api_key 2>/dev/null || cat /run/secrets/extremerouter_api_key 2>/dev/null || cat /home/t0psh31f/.config/sops-nix/secrets/kong_key_pi 2>/dev/null || cat /run/secrets/kong_key_pi 2>/dev/null || printf '%s' \"$KONG_KEY_PI\"";
+        piApiKeyCmd = "!cat /home/t0psh31f/.config/sops-nix/secrets/extremerouter_api_key 2>/dev/null || cat /run/secrets/extremerouter_api_key 2>/dev/null || printf '%s' \"$EXTREMEROUTER_API_KEY\"";
+        omniApiKeyCmd = "!cat /home/t0psh31f/.config/sops-nix/secrets/omniroute_api_key 2>/dev/null || cat /run/secrets/omniroute_api_key 2>/dev/null || printf '%s' \"$OMNIROUTE_API_KEY\"";
 
-        # Explicit model IDs pulled from Kong/ExtremeRouter /v1/models (combos + top providers)
-        explicitKongModels = [
+        # Explicit model IDs pulled from ExtremeRouter /v1/models (combos + top providers)
+        explicitRouterModels = [
           {
             id = "openrouter/auto";
-            name = "OpenRouter Auto (via Kong)";
+            name = "OpenRouter Auto (via ExtremeRouter)";
             input = [
               "text"
               "image"
@@ -345,7 +343,7 @@ in
         ];
 
         piSettings = {
-          defaultProvider = "kong";
+          defaultProvider = "extreme-router";
           inherit (cfg) defaultModel;
           inherit (cfg) autoCommit;
           inherit (cfg) thinkingBudget;
@@ -354,17 +352,38 @@ in
         piModels = {
           "$schema" = "https://pi.dev/schemas/models.schema.json";
           providers = {
-            kong = {
+            extreme-router = {
               baseUrl = cfg.routerEndpoint;
               api = "openai-completions";
               apiKey = piApiKeyCmd;
-              models = explicitKongModels;
+              models = explicitRouterModels;
             };
-            nami = {
-              baseUrl = "http://nami.nfp.nix:8090/v1";
+            omniroute = {
+              baseUrl = omniRouteEndpoint;
               api = "openai-completions";
-              apiKey = piApiKeyCmd;
-              models = explicitKongModels;
+              apiKey = omniApiKeyCmd;
+              models = [
+                {
+                  id = "Failover";
+                  name = "OmniRoute Failover Combo (Free Multi-Provider)";
+                  input = [ "text" ];
+                }
+                {
+                  id = "auto/best-coding";
+                  name = "OmniRoute Auto Best Coding";
+                  input = [ "text" ];
+                }
+                {
+                  id = "auto/best-free";
+                  name = "OmniRoute Auto Best Free";
+                  input = [ "text" ];
+                }
+                {
+                  id = "auto/best-fast";
+                  name = "OmniRoute Auto Best Fast";
+                  input = [ "text" ];
+                }
+              ];
             };
             jev = {
               baseUrl = "http://127.0.0.1:20127/v1";
@@ -398,7 +417,7 @@ in
                   ];
                 }
               ]
-              ++ explicitKongModels;
+              ++ explicitRouterModels;
             };
             ollama = {
               baseUrl = "http://127.0.0.1:11434/v1";
@@ -413,28 +432,6 @@ in
                 {
                   id = "qwen2.5-coder:7b";
                   name = "Qwen 2.5 Coder 7B (Local)";
-                  input = [ "text" ];
-                }
-              ];
-            };
-            kong-free = {
-              baseUrl = "http://127.0.0.1:8090/llm/free/v1";
-              api = "openai-completions";
-              apiKey = piApiKeyCmd;
-              models = [
-                {
-                  id = "ovh/Qwen3-Coder-30B-A3B-Instruct";
-                  name = "Qwen 3 Coder 30B (OVH FreeLLMPool)";
-                  input = [ "text" ];
-                }
-                {
-                  id = "kilo/openrouter/free";
-                  name = "OpenRouter Free (FreeLLMPool)";
-                  input = [ "text" ];
-                }
-                {
-                  id = "auto";
-                  name = "Auto (FreeLLMPool)";
                   input = [ "text" ];
                 }
               ];
@@ -488,8 +485,8 @@ in
              - Only add or toggle tasks inside your own fenced section (`## Pi`) via `nfp-todo --agent pi add "<task>"` or `todo_add` / `todo_complete`.
              - Claim tasks delegated to `@pi` in `## Erik` via `nfp-todo --agent pi claim "<match>"` (`todo_claim`).
              - Hand off tasks to other agents by tagging `@hermes`, `@opencode`, `@claude`, or `@gemini`.
-          3. **Kong Gateway & Jev Tier Routing**:
-             - Default provider is `kong` (`http://127.0.0.1:8090/v1`) and Jev decision router (`http://127.0.0.1:20127/v1`).
+          3. **ExtremeRouter & Jev Tier Routing**:
+             - Default provider is `extreme-router` (`${cfg.routerEndpoint}`) with OmniRoute (`${omniRouteEndpoint}`) and Jev decision router (`http://127.0.0.1:20127/v1`).
         '';
       in
       {
@@ -508,8 +505,8 @@ in
           };
 
           # Generate ~/.pi/agent/models.json and ~/.config/pi/agent/models.json at activation time,
-          # pulling explicit model IDs from Kong /v1/models when reachable and merging with baseline.
-          home.activation.syncPiModelsFromKong = {
+          # pulling explicit model IDs from ExtremeRouter /v1/models when reachable and merging with baseline.
+          home.activation.syncPiModelsFromExtremeRouter = {
             after = [ "writeBoundary" ];
             before = [ ];
             data = ''
@@ -519,17 +516,20 @@ in
                 cp "${piModelsBaseFile}" "$target_dir/models.json"
                 chmod 0644 "$target_dir/models.json"
               done
-              KONG_KEY=""
-              if [ -r "$HOME/.config/sops-nix/secrets/kong_key_pi" ]; then
-                KONG_KEY="$(cat "$HOME/.config/sops-nix/secrets/kong_key_pi")"
-              elif [ -r "/run/secrets/kong_key_pi" ]; then
-                KONG_KEY="$(cat "/run/secrets/kong_key_pi")"
+              ER_KEY=""
+              if [ -r "$HOME/.config/sops-nix/secrets/extremerouter_api_key" ]; then
+                ER_KEY="$(cat "$HOME/.config/sops-nix/secrets/extremerouter_api_key")"
+              elif [ -r "/run/secrets/extremerouter_api_key" ]; then
+                ER_KEY="$(cat "/run/secrets/extremerouter_api_key")"
               fi
-              if [ -n "$KONG_KEY" ]; then
-                ${pkgs.python3}/bin/python3 - "$KONG_KEY" "${cfg.routerEndpoint}" <<'PYEOF' || true
+              if [ -n "$ER_KEY" ]; then
+                ${pkgs.python3}/bin/python3 - "$ER_KEY" "${cfg.routerEndpoint}" <<'PYEOF' || true
               import json, os, sys, urllib.request
               key, base_url = sys.argv[1], sys.argv[2].rstrip("/")
-              req = urllib.request.Request(f"{base_url}/models", headers={"apikey": key})
+              req = urllib.request.Request(
+                  f"{base_url}/models",
+                  headers={"Authorization": f"Bearer {key}"},
+              )
               with urllib.request.urlopen(req, timeout=4) as resp:
                   payload = json.loads(resp.read().decode())
               live_ids = [m["id"] for m in payload.get("data", []) if isinstance(m, dict) and m.get("id")]
@@ -537,14 +537,11 @@ in
                   for p in [os.path.expanduser("~/.pi/agent/models.json"), os.path.expanduser("~/.config/pi/agent/models.json")]:
                       with open(p, "r") as f:
                           doc = json.load(f)
-                      existing = {m["id"]: m for m in doc["providers"]["kong"]["models"]}
+                      existing = {m["id"]: m for m in doc["providers"]["extreme-router"]["models"]}
                       for mid in live_ids:
                           if mid not in existing:
                               existing[mid] = {"id": mid, "name": mid, "input": ["text"]}
-                      merged = list(existing.values())
-                      doc["providers"]["kong"]["models"] = merged
-                      if "nami" in doc["providers"]:
-                          doc["providers"]["nami"]["models"] = merged
+                      doc["providers"]["extreme-router"]["models"] = list(existing.values())
                       with open(p, "w") as f:
                           json.dump(doc, f, indent=2)
               PYEOF

@@ -32,6 +32,9 @@
     { config, osConfig, ... }:
     let
       pluginLabel = "oh-my-opencode-slim";
+      routerEndpoints = osConfig.layers.layer-78.llm-routers.endpoints;
+      extremeRouterUrl = routerEndpoints.extremeRouter;
+      omniRouteUrl = routerEndpoints.omniRoute;
     in
     {
       config = lib.mkIf osConfig.layers.layer-71.harness.opencode.enable {
@@ -85,7 +88,7 @@
         };
 
         programs.opencode.settings = {
-          model = "kong/Free";
+          model = "extreme-router/Free";
           mcp = {
             # ── CodeGraph: Semantic code intelligence ─────────────────
             codegraph = {
@@ -513,480 +516,299 @@
               };
             };
 
-            # ExtremeRouter Primary LLM Provider
-            kong =
-              let
-                kongUrl = "http://127.0.0.1:20128/v1";
-              in
-              {
-                npm = "@ai-sdk/openai-compatible";
-                env = [
-                  "KONG_KEY_OPENCODE"
-                  "KONG_API_KEY"
-                ];
-                baseUrl = kongUrl;
-                options = {
-                  baseURL = kongUrl;
-                  apiKey = "{env:KONG_KEY_OPENCODE}";
+            # ExtremeRouter Primary LLM Provider (combos + routed models)
+            extreme-router = {
+              npm = "@ai-sdk/openai-compatible";
+              env = [ "EXTREMEROUTER_API_KEY" ];
+              baseUrl = extremeRouterUrl;
+              options = {
+                baseURL = extremeRouterUrl;
+                apiKey = "{env:EXTREMEROUTER_API_KEY}";
+              };
+              name = "ExtremeRouter";
+              models = {
+                "Coding" = {
+                  name = "ExtremeRouter Coding Combo (Cascade)";
+                  limit = {
+                    context = 200000;
+                    output = 64000;
+                  };
                 };
-                name = "Kong AI Gateway";
-                models = {
-                  "Coding" = {
-                    name = "ExtremeRouter Coding Combo (Cascade via Kong)";
-                    limit = {
-                      context = 200000;
-                      output = 64000;
-                    };
+                "DailyDrive" = {
+                  name = "ExtremeRouter DailyDrive Combo";
+                  limit = {
+                    context = 128000;
+                    output = 16384;
                   };
-                  "DailyDrive" = {
-                    name = "ExtremeRouter DailyDrive Combo (via Kong)";
-                    limit = {
-                      context = 128000;
-                      output = 16384;
-                    };
+                };
+                "Penny-Pincher" = {
+                  name = "ExtremeRouter Penny-Pincher Combo (Voice/Fast)";
+                  limit = {
+                    context = 128000;
+                    output = 8192;
                   };
-                  "Penny-Pincher" = {
-                    name = "ExtremeRouter Penny-Pincher Combo (Voice/Fast via Kong)";
-                    limit = {
-                      context = 128000;
-                      output = 8192;
-                    };
+                };
+                "Free" = {
+                  name = "ExtremeRouter Free Swarm Combo";
+                  limit = {
+                    context = 128000;
+                    output = 16384;
                   };
-                  "Free" = {
-                    name = "ExtremeRouter Free Swarm Combo (via Kong)";
-                    limit = {
-                      context = 128000;
-                      output = 16384;
-                    };
+                };
+                "Research" = {
+                  name = "ExtremeRouter Research Combo";
+                  limit = {
+                    context = 200000;
+                    output = 32768;
                   };
-                  "Research" = {
-                    name = "ExtremeRouter Research Combo (via Kong)";
-                    limit = {
-                      context = 200000;
-                      output = 32768;
-                    };
+                };
+                "Judge" = {
+                  name = "ExtremeRouter Judge Combo (Frontier)";
+                  limit = {
+                    context = 200000;
+                    output = 64000;
                   };
-                  "Judge" = {
-                    name = "ExtremeRouter Judge Combo (Frontier via Kong)";
-                    limit = {
-                      context = 200000;
-                      output = 64000;
-                    };
+                };
+                "ag/claude-sonnet-4-6" = {
+                  name = "Claude Sonnet 4.6 (ExtremeRouter)";
+                  limit = {
+                    context = 200000;
+                    output = 64000;
                   };
-                  "ag/claude-sonnet-4-6" = {
-                    name = "Claude Sonnet 4.6 (via Kong)";
-                    limit = {
-                      context = 200000;
-                      output = 64000;
-                    };
+                };
+                "ag/claude-opus-4-6-thinking" = {
+                  name = "Claude Opus 4.6 Thinking (ExtremeRouter)";
+                  limit = {
+                    context = 200000;
+                    output = 64000;
                   };
-                  "ag/claude-opus-4-6-thinking" = {
-                    name = "Claude Opus 4.6 Thinking (via Kong)";
-                    limit = {
-                      context = 200000;
-                      output = 64000;
-                    };
+                };
+                "ocg/mimo-v2.5-pro" = {
+                  name = "MiMo V2.5 Pro (OpenCode Go via ExtremeRouter)";
+                  limit = {
+                    context = 128000;
+                    output = 16384;
                   };
-                  "ocg/mimo-v2.5-pro" = {
-                    name = "MiMo V2.5 Pro (OpenCode Go via Kong)";
-                    limit = {
-                      context = 128000;
-                      output = 16384;
-                    };
+                };
+                "xmtp/mimo-v2.5-pro" = {
+                  name = "MiMo V2.5 Pro (Xiaomi Token Plan via ExtremeRouter)";
+                  limit = {
+                    context = 128000;
+                    output = 16384;
                   };
-                  "xmtp/mimo-v2.5-pro" = {
-                    name = "MiMo V2.5 Pro (Xiaomi Token Plan via Kong)";
-                    limit = {
-                      context = 128000;
-                      output = 16384;
-                    };
+                };
+                "cx/gpt-5.3-codex" = {
+                  name = "GPT-5.3 Codex (ExtremeRouter)";
+                  limit = {
+                    context = 200000;
+                    output = 32768;
                   };
-                  "cx/gpt-5.3-codex" = {
-                    name = "GPT-5.3 Codex (via Kong)";
-                    limit = {
-                      context = 200000;
-                      output = 32768;
-                    };
+                };
+                "deepseek-v4-pro" = {
+                  name = "DeepSeek V4 Pro (ExtremeRouter)";
+                  limit = {
+                    context = 128000;
+                    output = 16384;
                   };
-                  "deepseek-v4-pro" = {
-                    name = "DeepSeek V4 Pro (via Kong)";
-                    limit = {
-                      context = 128000;
-                      output = 16384;
-                    };
+                };
+                "deepseek-v4-flash" = {
+                  name = "DeepSeek V4 Flash (ExtremeRouter)";
+                  limit = {
+                    context = 128000;
+                    output = 16384;
                   };
-                  "deepseek-v4-flash" = {
-                    name = "DeepSeek V4 Flash (via Kong)";
-                    limit = {
-                      context = 128000;
-                      output = 16384;
-                    };
+                };
+                "deepseek-r1" = {
+                  name = "DeepSeek R1 (ExtremeRouter)";
+                  limit = {
+                    context = 128000;
+                    output = 16384;
                   };
-                  "deepseek-r1" = {
-                    name = "DeepSeek R1 (via Kong)";
-                    limit = {
-                      context = 128000;
-                      output = 16384;
-                    };
+                };
+                "mimo-2.5-pro" = {
+                  name = "Mimo 2.5 Pro (ExtremeRouter — token plan)";
+                  limit = {
+                    context = 128000;
+                    output = 16384;
                   };
-                  "mimo-2.5-pro" = {
-                    name = "Mimo 2.5 Pro (via Kong — token plan)";
-                    limit = {
-                      context = 128000;
-                      output = 16384;
-                    };
+                };
+                "xiaomi-tokenplan/mimo-v2.5-pro" = {
+                  name = "MiMo V2.5 Pro (Xiaomi Token Plan via ExtremeRouter)";
+                  limit = {
+                    context = 128000;
+                    output = 16384;
                   };
-                  "xiaomi-tokenplan/mimo-v2.5-pro" = {
-                    name = "MiMo V2.5 Pro (Xiaomi Token Plan, via Kong)";
-                    limit = {
-                      context = 128000;
-                      output = 16384;
-                    };
+                };
+                "hy3" = {
+                  name = "Hunyuan 3 / HY3 (ExtremeRouter)";
+                  limit = {
+                    context = 128000;
+                    output = 8192;
                   };
-                  "hy3" = {
-                    name = "Hunyuan 3 / HY3 (via Kong)";
-                    limit = {
-                      context = 128000;
-                      output = 8192;
-                    };
+                };
+                "kimi-k3" = {
+                  name = "Kimi K3 (ExtremeRouter)";
+                  limit = {
+                    context = 200000;
+                    output = 16384;
                   };
-                  "kimi-k3" = {
-                    name = "Kimi K3 (via Kong)";
-                    limit = {
-                      context = 200000;
-                      output = 16384;
-                    };
+                };
+                "kimi-k2.7code" = {
+                  name = "Kimi K2.7 Code (ExtremeRouter)";
+                  limit = {
+                    context = 200000;
+                    output = 16384;
                   };
-                  "kimi-k2.7code" = {
-                    name = "Kimi K2.7 Code (via Kong)";
-                    limit = {
-                      context = 200000;
-                      output = 16384;
-                    };
+                };
+                "kimi-k2.6" = {
+                  name = "Kimi K2.6 (ExtremeRouter)";
+                  limit = {
+                    context = 200000;
+                    output = 8192;
                   };
-                  "kimi-k2.6" = {
-                    name = "Kimi K2.6 (via Kong)";
-                    limit = {
-                      context = 200000;
-                      output = 8192;
-                    };
+                };
+                "glm-5.3" = {
+                  name = "GLM 5.3 (ExtremeRouter)";
+                  limit = {
+                    context = 128000;
+                    output = 16384;
                   };
-                  "glm-5.3" = {
-                    name = "GLM 5.3 (via Kong)";
-                    limit = {
-                      context = 128000;
-                      output = 16384;
-                    };
+                };
+                "glm-5.2" = {
+                  name = "GLM 5.2 (ExtremeRouter)";
+                  limit = {
+                    context = 128000;
+                    output = 8192;
                   };
-                  "glm-5.2" = {
-                    name = "GLM 5.2 (via Kong)";
-                    limit = {
-                      context = 128000;
-                      output = 8192;
-                    };
+                };
+                "claude-3-7-sonnet" = {
+                  name = "Claude 3.7 Sonnet (ExtremeRouter)";
+                  limit = {
+                    context = 200000;
+                    output = 64000;
                   };
-                  "claude-3-7-sonnet" = {
-                    name = "Claude 3.7 Sonnet (via Kong)";
-                    limit = {
-                      context = 200000;
-                      output = 64000;
-                    };
+                };
+                "claude-3-5-sonnet" = {
+                  name = "Claude 3.5 Sonnet (ExtremeRouter)";
+                  limit = {
+                    context = 200000;
+                    output = 8192;
                   };
-                  "claude-3-5-sonnet" = {
-                    name = "Claude 3.5 Sonnet (via Kong)";
-                    limit = {
-                      context = 200000;
-                      output = 8192;
-                    };
+                };
+                "gpt-4o" = {
+                  name = "GPT-4o (ExtremeRouter)";
+                  limit = {
+                    context = 128000;
+                    output = 16384;
                   };
-                  "gpt-4o" = {
-                    name = "GPT-4o (via Kong)";
-                    limit = {
-                      context = 128000;
-                      output = 16384;
-                    };
+                };
+                "qwen-2.5-coder-32b" = {
+                  name = "Qwen 2.5 Coder 32B (ExtremeRouter)";
+                  limit = {
+                    context = 128000;
+                    output = 8192;
                   };
-                  "qwen-2.5-coder-32b" = {
-                    name = "Qwen 2.5 Coder 32B (via Kong)";
-                    limit = {
-                      context = 128000;
-                      output = 8192;
-                    };
+                };
+                "free-deepseek-r1" = {
+                  name = "Free DeepSeek R1 (ExtremeRouter)";
+                  limit = {
+                    context = 128000;
+                    output = 16384;
                   };
-                  "free-deepseek-r1" = {
-                    name = "Free DeepSeek R1 (via Kong)";
-                    limit = {
-                      context = 128000;
-                      output = 16384;
-                    };
+                };
+                "free-claude-3-7-sonnet" = {
+                  name = "Free Claude 3.7 Sonnet (ExtremeRouter)";
+                  limit = {
+                    context = 200000;
+                    output = 64000;
                   };
-                  "free-claude-3-7-sonnet" = {
-                    name = "Free Claude 3.7 Sonnet (via Kong)";
-                    limit = {
-                      context = 200000;
-                      output = 64000;
-                    };
+                };
+                "free-gpt-4o" = {
+                  name = "Free GPT-4o (ExtremeRouter)";
+                  limit = {
+                    context = 128000;
+                    output = 16384;
                   };
-                  "free-gpt-4o" = {
-                    name = "Free GPT-4o (via Kong)";
-                    limit = {
-                      context = 128000;
-                      output = 16384;
-                    };
+                };
+                "free-gemini-2.5-pro" = {
+                  name = "Free Gemini 2.5 Pro (ExtremeRouter)";
+                  limit = {
+                    context = 1048576;
+                    output = 65536;
                   };
-                  "free-gemini-2.5-pro" = {
-                    name = "Free Gemini 2.5 Pro (via Kong)";
-                    limit = {
-                      context = 1048576;
-                      output = 65536;
-                    };
+                };
+                "free-qwen-2.5-coder-32b" = {
+                  name = "Free Qwen 2.5 Coder 32B (ExtremeRouter)";
+                  limit = {
+                    context = 128000;
+                    output = 8192;
                   };
-                  "free-qwen-2.5-coder-32b" = {
-                    name = "Free Qwen 2.5 Coder 32B (via Kong)";
-                    limit = {
-                      context = 128000;
-                      output = 8192;
-                    };
-                  };
-                  "free-llama-3.3-70b" = {
-                    name = "Free Llama 3.3 70B (via Kong)";
-                    limit = {
-                      context = 128000;
-                      output = 8192;
-                    };
+                };
+                "free-llama-3.3-70b" = {
+                  name = "Free Llama 3.3 70B (ExtremeRouter)";
+                  limit = {
+                    context = 128000;
+                    output = 8192;
                   };
                 };
               };
-
-            # Kong AI Gateway — path-specific providers
-            kong-er = {
-              npm = "@ai-sdk/openai-compatible";
-              env = [
-                "KONG_KEY_OPENCODE"
-                "KONG_API_KEY"
-              ];
-              baseUrl = "http://sanji.nfp.nix:8090/v1";
-              options = {
-                baseURL = "http://sanji.nfp.nix:8090/v1";
-                apiKey = "{env:KONG_KEY_OPENCODE}";
-              };
-              name = "Kong ExtremeRouter";
             };
 
-            kong-omni = {
+            omniroute = {
               npm = "@ai-sdk/openai-compatible";
-              env = [
-                "KONG_KEY_OPENCODE"
-                "KONG_API_KEY"
-              ];
-              baseUrl = "http://sanji.nfp.nix:8090/omni/v1";
+              env = [ "OMNIROUTE_API_KEY" ];
+              baseUrl = omniRouteUrl;
               options = {
-                baseURL = "http://sanji.nfp.nix:8090/omni/v1";
-                apiKey = "{env:KONG_KEY_OPENCODE}";
+                baseURL = omniRouteUrl;
+                apiKey = "{env:OMNIROUTE_API_KEY}";
               };
-              name = "Kong OmniRoute";
+              name = "OmniRoute";
+              models = {
+                "Failover" = {
+                  name = "OmniRoute Failover Combo";
+                  limit = {
+                    context = 128000;
+                    output = 16384;
+                  };
+                };
+                "auto/best-coding" = {
+                  name = "OmniRoute Auto Best Coding";
+                  limit = {
+                    context = 200000;
+                    output = 64000;
+                  };
+                };
+                "auto/best-free" = {
+                  name = "OmniRoute Auto Best Free";
+                  limit = {
+                    context = 128000;
+                    output = 16384;
+                  };
+                };
+              };
             };
 
-            kong-free = {
+            jev = {
               npm = "@ai-sdk/openai-compatible";
-              env = [
-                "KONG_KEY_OPENCODE"
-                "KONG_API_KEY"
-              ];
-              baseUrl = "http://sanji.nfp.nix:8090/llm/free/v1";
+              env = [ "EXTREMEROUTER_API_KEY" ];
+              baseUrl = "http://127.0.0.1:20127/v1";
               options = {
-                baseURL = "http://sanji.nfp.nix:8090/llm/free/v1";
-                apiKey = "{env:KONG_KEY_OPENCODE}";
+                baseURL = "http://127.0.0.1:20127/v1";
+                apiKey = "{env:EXTREMEROUTER_API_KEY}";
               };
-              name = "Kong FreeLLMPool";
-            };
-
-            kong-frontier = {
-              npm = "@ai-sdk/openai-compatible";
-              env = [
-                "KONG_KEY_OPENCODE"
-                "KONG_API_KEY"
-              ];
-              baseUrl = "http://sanji.nfp.nix:8090/llm/frontier/v1";
-              options = {
-                baseURL = "http://sanji.nfp.nix:8090/llm/frontier/v1";
-                apiKey = "{env:KONG_KEY_OPENCODE}";
-              };
-              name = "Kong Frontier Manifest";
+              name = "Jev Tier Router";
             };
 
             extreme-direct = {
               npm = "@ai-sdk/openai-compatible";
               env = [ "EXTREMEROUTER_API_KEY" ];
-              baseUrl = "http://z0r0.nfp.nix:20128/v1";
+              baseUrl = routerEndpoints.extremeRouterDirect;
               options = {
-                baseURL = "http://z0r0.nfp.nix:20128/v1";
+                baseURL = routerEndpoints.extremeRouterDirect;
                 apiKey = "{env:EXTREMEROUTER_API_KEY}";
               };
               name = "ExtremeRouter Direct (Backup)";
             };
-
-            # ExtremeRouter — 154+ providers, RTK savings, smart fallback
-            extreme-router =
-              lib.mkIf
-                (osConfig.layers.layer-78.llm-routers.extreme-router.enable
-                  or osConfig.services.ai-services.extreme-router.enable or false
-                )
-                {
-                  baseUrl = "http://127.0.0.1:${
-                    toString (osConfig.layers.layer-78.llm-routers.extreme-router.port or 20128)
-                  }/v1";
-                  name = "ExtremeRouter";
-                  models = {
-                    "deepseek-v4-pro" = {
-                      name = "DeepSeek V4 Pro (ExtremeRouter)";
-                      limit = {
-                        context = 128000;
-                        output = 16384;
-                      };
-                    };
-                    "deepseek-v4-flash" = {
-                      name = "DeepSeek V4 Flash (ExtremeRouter)";
-                      limit = {
-                        context = 128000;
-                        output = 16384;
-                      };
-                    };
-                    "deepseek-r1" = {
-                      name = "DeepSeek R1 (ExtremeRouter)";
-                      limit = {
-                        context = 128000;
-                        output = 16384;
-                      };
-                    };
-                    "mimo-2.5-pro" = {
-                      name = "Mimo 2.5 Pro (ExtremeRouter — token plan)";
-                      limit = {
-                        context = 128000;
-                        output = 16384;
-                      };
-                    };
-                    "xiaomi-tokenplan/mimo-v2.5-pro" = {
-                      name = "MiMo V2.5 Pro (Xiaomi Token Plan, direct)";
-                      limit = {
-                        context = 128000;
-                        output = 16384;
-                      };
-                    };
-                    "hy3" = {
-                      name = "Hunyuan 3 / HY3 (ExtremeRouter)";
-                      limit = {
-                        context = 128000;
-                        output = 8192;
-                      };
-                    };
-                    "kimi-k3" = {
-                      name = "Kimi K3 (ExtremeRouter)";
-                      limit = {
-                        context = 200000;
-                        output = 16384;
-                      };
-                    };
-                    "kimi-k2.7code" = {
-                      name = "Kimi K2.7 Code (ExtremeRouter)";
-                      limit = {
-                        context = 200000;
-                        output = 16384;
-                      };
-                    };
-                    "kimi-k2.6" = {
-                      name = "Kimi K2.6 (ExtremeRouter)";
-                      limit = {
-                        context = 200000;
-                        output = 8192;
-                      };
-                    };
-                    "glm-5.3" = {
-                      name = "GLM 5.3 (ExtremeRouter)";
-                      limit = {
-                        context = 128000;
-                        output = 16384;
-                      };
-                    };
-                    "glm-5.2" = {
-                      name = "GLM 5.2 (ExtremeRouter)";
-                      limit = {
-                        context = 128000;
-                        output = 8192;
-                      };
-                    };
-                    "claude-3-7-sonnet" = {
-                      name = "Claude 3.7 Sonnet (ExtremeRouter)";
-                      limit = {
-                        context = 200000;
-                        output = 64000;
-                      };
-                    };
-                    "claude-3-5-sonnet" = {
-                      name = "Claude 3.5 Sonnet (ExtremeRouter)";
-                      limit = {
-                        context = 200000;
-                        output = 8192;
-                      };
-                    };
-                    "gpt-4o" = {
-                      name = "GPT-4o (ExtremeRouter)";
-                      limit = {
-                        context = 128000;
-                        output = 16384;
-                      };
-                    };
-                    "qwen-2.5-coder-32b" = {
-                      name = "Qwen 2.5 Coder 32B (ExtremeRouter)";
-                      limit = {
-                        context = 128000;
-                        output = 8192;
-                      };
-                    };
-                    "free-deepseek-r1" = {
-                      name = "Free DeepSeek R1 (ExtremeRouter)";
-                      limit = {
-                        context = 128000;
-                        output = 16384;
-                      };
-                    };
-                    "free-claude-3-7-sonnet" = {
-                      name = "Free Claude 3.7 Sonnet (ExtremeRouter)";
-                      limit = {
-                        context = 200000;
-                        output = 64000;
-                      };
-                    };
-                    "free-gpt-4o" = {
-                      name = "Free GPT-4o (ExtremeRouter)";
-                      limit = {
-                        context = 128000;
-                        output = 16384;
-                      };
-                    };
-                    "free-gemini-2.5-pro" = {
-                      name = "Free Gemini 2.5 Pro (ExtremeRouter)";
-                      limit = {
-                        context = 1048576;
-                        output = 65536;
-                      };
-                    };
-                    "free-qwen-2.5-coder-32b" = {
-                      name = "Free Qwen 2.5 Coder 32B (ExtremeRouter)";
-                      limit = {
-                        context = 128000;
-                        output = 8192;
-                      };
-                    };
-                    "free-llama-3.3-70b" = {
-                      name = "Free Llama 3.3 70B (ExtremeRouter)";
-                      limit = {
-                        context = 128000;
-                        output = 8192;
-                      };
-                    };
-                  };
-                };
           };
         };
 

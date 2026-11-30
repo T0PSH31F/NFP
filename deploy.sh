@@ -42,7 +42,7 @@ fi
 
 echo "[3/4] Waiting for activation to settle..."
 SETTLE_TIMEOUT=60
-HOSTS=("luffy" "nami" "z0r0")
+HOSTS=("luffy" "sanji" "z0r0")
 if [ -n "$TARGET_HOST" ]; then
   HOSTS=("$TARGET_HOST")
 fi
@@ -73,12 +73,12 @@ if [ "$SKIP_HEALTHCHECK" = "true" ]; then
   exit 0
 fi
 
-# Run fleet healthcheck on primary probe host (luffy / nami) or locally
+# Run fleet healthcheck on primary probe host (luffy / sanji) or locally
 if ssh -o ConnectTimeout=3 -o StrictHostKeyChecking=no "root@luffy.nfp.nix" "fleet-healthcheck-runner" 2>/dev/null; then
   echo "✅ Fleet healthcheck passed on luffy!"
   exit 0
-elif ssh -o ConnectTimeout=3 -o StrictHostKeyChecking=no "root@nami.nfp.nix" "fleet-healthcheck-runner" 2>/dev/null; then
-  echo "✅ Fleet healthcheck passed on nami!"
+elif ssh -o ConnectTimeout=3 -o StrictHostKeyChecking=no "root@sanji.nfp.nix" "fleet-healthcheck-runner" 2>/dev/null; then
+  echo "✅ Fleet healthcheck passed on sanji!"
   exit 0
 elif command -v fleet-healthcheck-runner >/dev/null 2>&1; then
   fleet-healthcheck-runner

@@ -133,17 +133,6 @@ in
       imports = [
         ./machines/z0r0/default.nix
         ./all-layers.nix
-        (
-          { inputs, ... }:
-          {
-            imports = [
-              inputs.nixarr.nixosModules.default
-              inputs.nixos-telemetry.nixosModules.default
-              inputs.nixos-passthru-cache.nixosModules.nixos-passthru-cache
-              inputs.jarvis.nixosModules.default
-            ];
-          }
-        )
       ];
     };
 
@@ -160,13 +149,6 @@ in
             ...
           }:
           {
-            imports = [
-              inputs.nixarr.nixosModules.default
-              inputs.nixos-telemetry.nixosModules.default
-              inputs.nixos-passthru-cache.nixosModules.nixos-passthru-cache
-              inputs.jarvis.nixosModules.default
-            ];
-
             # nixarr-py rebuild: nixarr/lib/nixarr-py/python-deps.nix keys a
             # Jellyfin OpenAPI-spec hash table that stops at 10.11.11, but
             # current nixpkgs ships jellyfin 12.2. Every nixarr settings-sync
@@ -202,17 +184,6 @@ in
       imports = [
         ./machines/sanji/default.nix
         ./all-layers.nix
-        (
-          { inputs, ... }:
-          {
-            imports = [
-              inputs.nixarr.nixosModules.default
-              inputs.nixos-telemetry.nixosModules.default
-              inputs.nixos-passthru-cache.nixosModules.nixos-passthru-cache
-              inputs.jarvis.nixosModules.default
-            ];
-          }
-        )
       ];
     };
   };

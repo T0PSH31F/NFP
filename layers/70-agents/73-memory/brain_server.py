@@ -18,7 +18,7 @@ from llama_index.core import StorageContext
 from llama_index.embeddings.ollama import OllamaEmbedding
 from llama_index.llms.openai import OpenAI
 
-import fitz
+import pymupdf as fitz
 import ebooklib
 from ebooklib import epub
 from bs4 import BeautifulSoup

@@ -23,7 +23,7 @@ TOOLS = [
             "type": "object",
             "properties": {
                 "task": {"type": "string", "description": "Clear, actionable coding or investigation task for Pi"},
-                "model": {"type": "string", "description": "Optional Kong model/combo ID (defaults to Free)"},
+                "model": {"type": "string", "description": "Optional ExtremeRouter model/combo ID (defaults to Free)"},
                 "session_id": {
                     "type": "string",
                     "description": "Durable session ID to preserve context across delegations (defaults to hermes-a2a)",
@@ -98,7 +98,7 @@ def run_pi_worker(
         session_id,
         "--no-mcp",
         "--provider",
-        "kong",
+        os.environ.get("PI_PROVIDER", "extreme-router"),
         "--model",
         model,
         task,

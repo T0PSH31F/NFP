@@ -22,17 +22,23 @@ let
       dpmsIgnoreAc = false;
       lockIgnoreAc = false;
     };
-  dpmsOffCmd =
-    if idleCfg.dpmsIgnoreAc or false then
-      "${pkgs.writeShellScript "hypridle-dpms-off" ''
+  mkDpmsCmd =
+    state: guardAc:
+    "${pkgs.writeShellScript "hypridle-dpms-${state}" ''
+      ${lib.optionalString guardAc ''
         # If AC power supply is online, do not shut display off
         if [ -d /sys/class/power_supply ] && ${pkgs.gnugrep}/bin/grep -q 1 /sys/class/power_supply/*/online 2>/dev/null; then
           exit 0
         fi
-        ${pkgs.hyprland}/bin/hyprctl dispatch dpms off
-      ''}"
-    else
-      "${pkgs.hyprland}/bin/hyprctl dispatch dpms off";
+      ''}
+      if ${pkgs.procps}/bin/pgrep -x umbriel >/dev/null 2>&1; then
+        umbriel msg dpms-${state}
+      else
+        ${pkgs.hyprland}/bin/hyprctl dispatch "hl.dsp.dpms('${state}')" 2>/dev/null || ${pkgs.hyprland}/bin/hyprctl dispatch dpms ${state}
+      fi
+    ''}";
+  dpmsOffCmd = mkDpmsCmd "off" (idleCfg.dpmsIgnoreAc or false);
+  dpmsOnCmd = mkDpmsCmd "on" false;
   lockCmd =
     if idleCfg.lockIgnoreAc or false then
       "${pkgs.writeShellScript "hypridle-lock" ''
@@ -64,23 +70,23 @@ in
                     # Wayland crashes on Intel Iris Xe. See layers/40-desktop/43-noctalia/hypridle.nix.
 
                     general {
-                        lock_cmd = pidof hyprlock || hyprlock;  # lock if hyprlock installed
-                        before_sleep_cmd = loginctl lock-session; # lock before system suspend
-                        after_sleep_cmd = hyprctl dispatch dpms on; # wake display after suspend
+                        lock_cmd = pidof hyprlock || hyprlock
+                        before_sleep_cmd = loginctl lock-session
+                        after_sleep_cmd = ${dpmsOnCmd}
                     }
             ${lib.optionalString (idleCfg.dpmsTimeout != null) ''
 
               listener {
-                  timeout = ${toString idleCfg.dpmsTimeout};
-                  on-timeout = ${dpmsOffCmd};
-                  on-resume = hyprctl dispatch dpms on;
+                  timeout = ${toString idleCfg.dpmsTimeout}
+                  on-timeout = ${dpmsOffCmd}
+                  on-resume = ${dpmsOnCmd}
               }
             ''}
             ${lib.optionalString (idleCfg.lockTimeout != null) ''
 
               listener {
-                  timeout = ${toString idleCfg.lockTimeout};
-                  on-timeout = ${lockCmd};
+                  timeout = ${toString idleCfg.lockTimeout}
+                  on-timeout = ${lockCmd}
               }
             ''}
           '';

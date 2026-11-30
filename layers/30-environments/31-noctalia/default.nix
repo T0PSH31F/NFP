@@ -311,6 +311,9 @@ in
 
             # Reload Hyprland config to pick up new colors from noctalia-colors.conf
             hyprctl reload 2>/dev/null || true
+            if ${pkgs.procps}/bin/pgrep -x umbriel >/dev/null 2>&1; then
+              umbriel msg config-reload 2>/dev/null || true
+            fi
 
             # Force GPU shader recompile (toggle off then on)
             hyprctl keyword decoration:screen_shader "" 2>/dev/null || true

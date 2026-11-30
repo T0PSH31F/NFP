@@ -4,7 +4,53 @@ const path = require("path");
 
 const homeDir = process.env.HOME || "/home/t0psh31f";
 const configDir = process.env.XDG_CONFIG_HOME || path.join(homeDir, ".config");
+const colorsJsonPath = path.join(configDir, "noctalia/colors.json");
 const colorIniPath = path.join(configDir, "spicetify/Themes/Comfy/color.ini");
+
+// 1. If Noctalia colors.json exists, map to Comfy palette and update color.ini
+if (fs.existsSync(colorsJsonPath)) {
+  try {
+    const c = JSON.parse(fs.readFileSync(colorsJsonPath, "utf8"));
+    const h = (k) => (c[k] || "000000").replace(/^#/, "").trim();
+
+    const iniContent = `[Comfy]
+text               = ${h("mOnSurface")}
+subtext            = ${h("mOnSurfaceVariant")}
+main               = ${h("mSurface")}
+main-elevated      = ${h("mSurfaceVariant")}
+main-transition    = ${h("mSurface")}
+highlight          = ${h("mSurfaceVariant")}
+highlight-elevated = ${h("mSurfaceVariant")}
+sidebar            = ${h("mSurface")}
+player             = ${h("mSurface")}
+card               = ${h("mSurfaceVariant")}
+shadow             = ${h("mShadow")}
+selected-row       = ${h("mPrimary")}
+button             = ${h("mPrimary")}
+button-active      = ${h("mPrimary")}
+button-disabled    = ${h("mOutline")}
+tab-active         = ${h("mSurfaceVariant")}
+notification       = ${h("mTertiary")}
+notification-error = ${h("mError")}
+misc               = ${h("mSurface")}
+play-button        = ${h("mPrimary")}
+play-button-active = ${h("mPrimary")}
+progress-fg        = ${h("mPrimary")}
+progress-bg        = ${h("mSurfaceVariant")}
+heart              = ${h("mTertiary")}
+pagelink-active    = ${h("mPrimary")}
+radio-btn-active   = ${h("mPrimary")}
+`;
+
+    const themeDir = path.dirname(colorIniPath);
+    if (!fs.existsSync(themeDir)) {
+      fs.mkdirSync(themeDir, { recursive: true });
+    }
+    fs.writeFileSync(colorIniPath, iniContent, "utf8");
+  } catch (err) {
+    // If parsing fails, fall through to reading colorIniPath directly
+  }
+}
 
 if (!fs.existsSync(colorIniPath)) {
   process.exit(0);

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Hermes + Pi 24/7 Durable Voice Agent Daemon & Golden-Path Test Runner
-- Front door: Hermes voice persona (GLaDOS) via Kong + Jev (`voice-fast` -> `Penny-Pincher`, small `max_tokens`).
+- Front door: Hermes voice persona (GLaDOS) via ExtremeRouter + Jev (`voice-fast` -> `Penny-Pincher`, small `max_tokens`).
 - Worker: Pi durable coding agent via `hermes-a2a` (`pi-a2a-mcp.py`).
 - Voice latency budget: Wake Word -> STT -> First Sentence SSE -> Piper TTS Audio < 1.5s (1500ms).
 - Exposes HTTP API on `:8880` (`/health`, `/v1/voice/turn`) and CLI modes (`--serve`, `--demo`, `--golden-test`).
@@ -33,7 +33,7 @@ from persona_manager import PersonaConfig, PersonaManager
 
 PORT = int(os.environ.get("HERMES_LIVE_PORT", "8880"))
 HOST = os.environ.get("HERMES_LIVE_HOST", "127.0.0.1")
-KONG_BASE_URL = os.environ.get("KONG_BASE_URL") or os.environ.get("ROUTER_BASE_URL") or "http://127.0.0.1:8090"
+ROUTER_BASE_URL = os.environ.get("ROUTER_BASE_URL") or "http://z0r0.nfp.nix:20128"
 JEV_BASE_URL = os.environ.get("JEV_BASE_URL", "http://127.0.0.1:20127")
 STATE_DIR = os.environ.get("HERMES_VOICE_STATE_DIR", "/var/lib/hermes-voice")
 GLADOS_ONNX = os.environ.get("GLADOS_ONNX_MODEL", "/home/t0psh31f/Projects/GLaDOS/models/TTS/glados.onnx")
@@ -46,40 +46,25 @@ TTS_ROUTER = DistributedTTSRouter(engine=TTS_ENGINE)
 
 
 def load_voice_api_key() -> Tuple[str, str]:
-    """Return (header_name, key_value) for Kong/Jev/ExtremeRouter authentication."""
+    """Return (header_name, key_value) for ExtremeRouter/Jev authentication."""
     for env_k in ("EXTREMEROUTER_API_KEY", "OPENAI_API_KEY"):
         if os.environ.get(env_k):
             return "Authorization", f"Bearer {os.environ[env_k].strip()}"
-    for env_k in ("KONG_KEY_HERMES_VOICE", "KONG_KEY_VOICE", "KONG_API_KEY"):
-        if os.environ.get(env_k):
-            return "apikey", os.environ[env_k].strip()
-    for fname in ("extremerouter_api_key",):
-        for base in (os.path.expanduser("~/.config/sops-nix/secrets"), "/run/secrets"):
-            p = os.path.join(base, fname)
-            if os.path.exists(p):
-                try:
-                    with open(p) as f:
-                        val = f.read().strip()
-                    if val:
-                        return "Authorization", f"Bearer {val}"
-                except Exception:
-                    pass
-    for fname in ("kong_key_hermes_voice", "kong_key_voice", "kong_key_hermes"):
-        for base in (os.path.expanduser("~/.config/sops-nix/secrets"), "/run/secrets"):
-            p = os.path.join(base, fname)
-            if os.path.exists(p):
-                try:
-                    with open(p) as f:
-                        val = f.read().strip()
-                    if val:
-                        return "apikey", val
-                except Exception:
-                    pass
-    return "apikey", ""
+    for base in (os.path.expanduser("~/.config/sops-nix/secrets"), "/run/secrets"):
+        p = os.path.join(base, "extremerouter_api_key")
+        if os.path.exists(p):
+            try:
+                with open(p) as f:
+                    val = f.read().strip()
+                if val:
+                    return "Authorization", f"Bearer {val}"
+            except Exception:
+                pass
+    return "Authorization", ""
 
 
 def load_auth_headers() -> Dict[str, str]:
-    """Build combined authentication headers covering both ExtremeRouter (Bearer) and Kong (apikey)."""
+    """Build authentication headers for ExtremeRouter and Jev."""
     headers: Dict[str, str] = {"X-Consumer-Username": "hermes-voice"}
     for env_k in ("EXTREMEROUTER_API_KEY", "OPENAI_API_KEY"):
         if os.environ.get(env_k):
@@ -96,10 +81,6 @@ def load_auth_headers() -> Dict[str, str]:
                         break
                 except Exception:
                     pass
-    for env_k in ("KONG_KEY_HERMES_VOICE", "KONG_KEY_VOICE", "KONG_API_KEY"):
-        if os.environ.get(env_k):
-            headers["apikey"] = os.environ[env_k].strip()
-            break
     return headers
 
 
@@ -214,7 +195,7 @@ async def stream_llm_sentences(
     system_prompt: Optional[str] = None,
 ) -> AsyncGenerator[Tuple[str, Dict[str, Any]], None]:
     """
-    Stream SSE deltas from Jev / Kong and yield individual sentences as soon as
+    Stream SSE deltas from Jev / ExtremeRouter and yield individual sentences as soon as
     a sentence boundary (`.`, `!`, `?`, `;`, `:`) is reached.
     """
     parsed = urllib.parse.urlsplit(f"{base_url.rstrip('/')}/v1/chat/completions")
@@ -379,7 +360,7 @@ async def run_voice_turn_e2e(
         if os.path.exists(in_wav):
             os.unlink(in_wav)
 
-    # Choose Jev streaming endpoint (fast local `:20127` or Kong `:8090/jev`)
+    # Choose Jev streaming endpoint (fast local `:20127` or ExtremeRouter `:20128`)
     target_base = router_url or JEV_BASE_URL
     sentences: List[str] = []
     audio_files: List[str] = []
@@ -444,10 +425,10 @@ async def run_voice_turn_e2e(
     }
 
 
-async def run_golden_path_test(jev_url: str, kong_url: str) -> Dict[str, Any]:
+async def run_golden_path_test(jev_url: str, router_url: str) -> Dict[str, Any]:
     """
     Nightly & CI Golden-Path Verification:
-    1. /v1/models > 0 via Kong
+    1. /v1/models > 0 via ExtremeRouter
     2. Streaming chat completion via Jev (`X-Jev-Decision` + SSE chunks)
     3. Tool-call round trip via Jev (`cascade-balanced` -> tool_calls)
     4. Full STT -> Streaming Jev/LLM -> Sentence-Chunked Piper TTS (< 1.5s wake-to-first-audio)
@@ -455,8 +436,8 @@ async def run_golden_path_test(jev_url: str, kong_url: str) -> Dict[str, Any]:
     headers = load_auth_headers()
     results: Dict[str, Any] = {}
 
-    # 1. Models check via Kong / ExtremeRouter
-    req = urllib.request.Request(f"{kong_url.rstrip('/')}/v1/models", headers=headers)
+    # 1. Models check via ExtremeRouter
+    req = urllib.request.Request(f"{router_url.rstrip('/')}/v1/models", headers=headers)
     with urllib.request.urlopen(req, timeout=8) as resp:
         mdata = json.loads(resp.read().decode("utf-8"))
         model_count = len(mdata.get("data", []))
@@ -475,7 +456,7 @@ async def run_golden_path_test(jev_url: str, kong_url: str) -> Dict[str, Any]:
         stream_chunks.append(sent)
         if dec:
             stream_dec = dec
-    direct_router = jev_url.rstrip("/") == kong_url.rstrip("/") or ":20128" in jev_url
+    direct_router = jev_url.rstrip("/") == router_url.rstrip("/") or ":20128" in jev_url
     results["streaming_chat"] = {
         "passed": len(stream_chunks) > 0 and (direct_router or bool(stream_dec.get("tier"))),
         "chunks": stream_chunks,
@@ -740,7 +721,7 @@ def main() -> None:
     parser.add_argument("--play", action="store_true", help="Play synthesized audio via PipeWire")
     parser.add_argument("--golden-test", action="store_true", help="Run full golden-path verification (models, streaming chat, tool call, voice E2E)")
     parser.add_argument("--jev-url", type=str, default=JEV_BASE_URL, help="Jev Tier Router URL")
-    parser.add_argument("--kong-url", "--router-url", dest="kong_url", type=str, default=KONG_BASE_URL, help="Kong / ExtremeRouter Gateway URL")
+    parser.add_argument("--router-url", dest="router_url", type=str, default=ROUTER_BASE_URL, help="ExtremeRouter Gateway URL")
     parser.add_argument("--personas-dir", type=str, default=None, help="Override configs/personas/ directory")
     parser.add_argument("--persona", type=str, default=None, help="Select persona ID or alias for session/demo")
     parser.add_argument("--switch-persona", type=str, default=None, help="Hot-swap active persona on running daemon")
@@ -790,7 +771,7 @@ def main() -> None:
             sys.exit(1)
 
     if args.golden_test:
-        res = asyncio.run(run_golden_path_test(args.jev_url, args.kong_url))
+        res = asyncio.run(run_golden_path_test(args.jev_url, args.router_url))
         print(json.dumps(res, indent=2))
         sys.exit(0 if res.get("overall_passed") else 1)
     elif args.demo:

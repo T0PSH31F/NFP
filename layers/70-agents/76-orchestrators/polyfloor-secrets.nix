@@ -23,11 +23,12 @@ with lib;
           group = "polyfloor";
           mode = "0400";
         };
-        # Kong consumer API key for Polyfloor (authenticate to Kong on 8090)
-        kong_key_polyfloor = {
+        # ExtremeRouter API key for Polyfloor (distinct secret name avoids group conflict with extreme-router.nix)
+        extremerouter_api_key_polyfloor = {
+          key = "extremerouter_api_key";
           sopsFile = secretsFile;
-          owner = "root";
-          group = "root";
+          owner = "polyfloor";
+          group = "polyfloor";
           mode = "0400";
         };
         postgres-password = {
@@ -44,7 +45,7 @@ with lib;
       # and POLYFLOOR_DATABASE_URL. We only override/extend what we need:
       #   - POLYFLOOR_DATABASE_URL → postgres DSN (overrides SQLite default)
       #   - POLYFLOOR_API_TOKEN_FILE → platform bearer token for Polyfloor's own auth
-      #   - POLYFLOOR_ROUTER_API_KEY_FILE → Kong consumer key for LLM router auth
+      #   - POLYFLOOR_ROUTER_API_KEY_FILE → ExtremeRouter API key for LLM router auth
       sops.templates."polyfloor-env" = {
         content = ''
           # Database — PostgreSQL (overrides upstream SQLite default)
@@ -53,8 +54,8 @@ with lib;
           # Polyfloor platform API token (read by config.py as api_token_file)
           POLYFLOOR_API_TOKEN_FILE=${config.sops.placeholder.polyfloor_api_token}
 
-          # Kong consumer key for LLM router auth (read by config.py as router_api_key_file)
-          POLYFLOOR_ROUTER_API_KEY_FILE=${config.sops.placeholder.kong_key_polyfloor}
+          # ExtremeRouter API key for LLM router auth (read by config.py as router_api_key_file)
+          POLYFLOOR_ROUTER_API_KEY_FILE=${config.sops.placeholder.extremerouter_api_key_polyfloor}
 
           # Policy
           POLYFLOOR_ALLOW_PAID_MODELS=false

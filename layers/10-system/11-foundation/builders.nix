@@ -21,8 +21,8 @@ let
       hostName = "luffy.${baseDomain}";
       machineId = "luffy";
       system = "x86_64-linux";
-      maxJobs = 8;
-      speedFactor = 2;
+      maxJobs = 4;
+      speedFactor = 1;
       supportedFeatures = [
         "kvm"
         "big-parallel"
@@ -36,7 +36,7 @@ let
       hostName = "z0r0.${baseDomain}";
       machineId = "z0r0";
       system = "x86_64-linux";
-      maxJobs = 8;
+      maxJobs = 4;
       speedFactor = 2;
       supportedFeatures = [
         "kvm"
@@ -47,9 +47,21 @@ let
       sshUser = "root";
       sshKey = "/etc/ssh/ssh_host_ed25519_key";
     }
-    # sanji (workstation/laptop) is explicitly excluded as a build machine
-    # per workstation resource preservation rules (GEMINI.md section 5).
-    # sanji offloads builds to z0r0/luffy; other machines must never build on sanji.
+    {
+      hostName = "sanji.${baseDomain}";
+      machineId = "sanji";
+      system = "x86_64-linux";
+      maxJobs = 4;
+      speedFactor = 4;
+      supportedFeatures = [
+        "kvm"
+        "big-parallel"
+        "nixos-test"
+        "benchmark"
+      ];
+      sshUser = "root";
+      sshKey = "/etc/ssh/ssh_host_ed25519_key";
+    }
     # RETIRED 2026-10-13: nami removed as a distributed builder. The instance
     # (47.254.90.69) went permanently unreachable on 2026-10-12, so every build
     # paid a full SSH connect-timeout before falling through to a real builder.
@@ -129,7 +141,7 @@ in
           "z0r0.${baseDomain}"
           "100.64.0.1"
         ];
-        publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDFylABIGcvVqbGUT+y8lQZRty0/BeCTGs9QHwqzdzrb";
+        publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBbma86jIAHhoKLb7xDbXqTxofk0dz3BnuZEXmQQokRo";
       };
       luffy = {
         hostNames = [
@@ -137,7 +149,7 @@ in
           "100.64.0.3"
           "192.168.1.54"
         ];
-        publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIED0hTwN/NTxlnnnFc1/3oDOOQmsG8Nw/oZin+s9mdxx";
+        publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILq2CNXMpVIOPv3byApLfUgbhSYYXWVjeYA19bpjJuMz";
       };
       sanji = {
         hostNames = [

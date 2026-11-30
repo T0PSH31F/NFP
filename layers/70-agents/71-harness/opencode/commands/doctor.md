@@ -35,7 +35,7 @@ Probes the end-to-end Tailnet communication fabric across all fleet machines:
    - Grafana Dashboard (`luffy.nfp.nix:3008`)
    - Prometheus Metrics (`luffy.nfp.nix:9090`)
    - Loki Log Ingestion (`luffy.nfp.nix:3100`)
-   - Kong Gateway (`sanji.nfp.nix:8090`)
+   - ExtremeRouter (`z0r0.nfp.nix:20128`) & OmniRoute (`luffy.nfp.nix:20129`)
    - Headplane Management (`luffy.nfp.nix:3050/admin/`)
    - OpenTelemetry Collector (`z0r0.nfp.nix:4318`)
 

@@ -1,22 +1,27 @@
 #!/usr/bin/env bash
-# nfp-llm-doctor — Fleet LLM Gateway & CLI Harness Discovery Diagnostic
+# nfp-llm-doctor — Fleet LLM Router & CLI Harness Discovery Diagnostic
 # Tests model discovery, authentication headers, and endpoint health for:
-#   1. Kong Gateway (apikey, Authorization: Bearer, x-api-key)
+#   1. ExtremeRouter (z0r0.nfp.nix:20128 or 127.0.0.1:20128) & OmniRoute (:20129)
 #   2. Pi Coding Agent (~/.pi/agent/models.json + pi auth check + live /v1/models)
-#   3. Hermes Agent (/etc/hermes/config.yaml + ~/.hermes/config.yaml + live /v1/models)
-#   4. OpenCode (~/.config/opencode/opencode.json + opencode models + live /v1/models)
+#   3. Hermes Agent (/etc/hermes/config.yaml + live /v1/models)
+#   4. OpenCode (~/.config/opencode/opencode.json + live /v1/models)
 #   5. Claude Code (~/.config/claude/settings.json + x-api-key /v1/models & /v1/messages)
-#   6. Codex CLI (~/.config/codex/config.toml + codex doctor + /v1/models & /v1/responses)
+#   6. Codex CLI (~/.config/codex/config.toml + /v1/models & /v1/responses)
 # Exits non-zero if any harness fails discovery.
 
 set -euo pipefail
 
 PATH="/run/current-system/sw/bin:/etc/profiles/per-user/${USER:-t0psh31f}/bin:$HOME/.local/bin:$PATH"
-PYTHON_BIN="$(command -v python3 || echo /nix/store/lb41b0anx1f98y9y5s9mdv97gjgsq740-python3-3.14.7/bin/python3)"
+PYTHON_BIN="$(command -v python3)"
 
-KONG_URL="${NFP_KONG_URL:-http://127.0.0.1:8090}"
-if ! curl -s --max-time 2 "${KONG_URL}/health" >/dev/null 2>&1; then
-  KONG_URL="http://sanji.nfp.nix:8090"
+ROUTER_URL="${NFP_ROUTER_URL:-http://127.0.0.1:20128}"
+if ! curl -sf --max-time 2 "${ROUTER_URL}/api/health" >/dev/null 2>&1; then
+  ROUTER_URL="http://z0r0.nfp.nix:20128"
+fi
+
+OMNI_URL="${NFP_OMNIROUTE_URL:-http://127.0.0.1:20129}"
+if ! curl -sf --max-time 2 "${OMNI_URL}/api/health" >/dev/null 2>&1; then
+  OMNI_URL="http://luffy.nfp.nix:20129"
 fi
 
 SECRETS_DIR="${HOME}/.config/sops-nix/secrets"
@@ -49,7 +54,7 @@ fail() {
 probe_models() {
   local header_name="$1"
   local header_val="$2"
-  local url="${3:-${KONG_URL}/v1/models}"
+  local url="${3:-${ROUTER_URL}/v1/models}"
   "$PYTHON_BIN" - "$url" "$header_name" "$header_val" <<'PYEOF'
 import json, sys, urllib.request, urllib.error
 url, hname, hval = sys.argv[1], sys.argv[2], sys.argv[3]
@@ -78,119 +83,115 @@ try:
     with urllib.request.urlopen(req, timeout=8) as r:
         print(r.status)
 except urllib.error.HTTPError as e:
-    body = e.read().decode("utf-8", "replace")
-    if e.code == 404 and "no Route matched" in body:
-        print("404_KONG")
-    else:
-        print(e.code)
+    print(e.code)
 except Exception as e:
     print(f"ERR:{e}")
 PYEOF
 }
 
 echo "========================================================================"
-echo " NFP LLM Doctor — Gateway & Harness Discovery Verification"
-echo " Gateway: ${KONG_URL}"
+echo " NFP LLM Doctor — Router & Harness Discovery Verification"
+echo " ExtremeRouter: ${ROUTER_URL} | OmniRoute: ${OMNI_URL}"
 echo "========================================================================"
 
-# ── 0. Kong Header Normalization Check ─────────────────────────────────
-KEY_HERMES="$(read_secret kong_key_hermes)"
-if [ -z "$KEY_HERMES" ]; then
-  fail "kong-secrets" "Missing kong_key_hermes in ${SECRETS_DIR} or ${SYSTEM_SECRETS_DIR}"
+# ── 0. ExtremeRouter & OmniRoute Health ────────────────────────────────
+KEY_ER="$(read_secret extremerouter_api_key)"
+KEY_OMNI="$(read_secret omniroute_api_key)"
+if [ -z "$KEY_ER" ]; then
+  fail "router-secrets" "Missing extremerouter_api_key in ${SECRETS_DIR} or ${SYSTEM_SECRETS_DIR}"
 else
-  RES_APIKEY="$(probe_models "apikey" "$KEY_HERMES")"
-  RES_BEARER="$(probe_models "Authorization" "Bearer $KEY_HERMES")"
-  RES_XAPI="$(probe_models "x-api-key" "$KEY_HERMES")"
-  C_APIKEY="${RES_APIKEY#*:}"
+  RES_BEARER="$(probe_models "Authorization" "Bearer $KEY_ER")"
   C_BEARER="${RES_BEARER#*:}"
-  C_XAPI="${RES_XAPI#*:}"
-  if [[ $RES_APIKEY == 200:* && ${C_APIKEY%%:*} -gt 0 && $RES_BEARER == 200:* && ${C_BEARER%%:*} -gt 0 && $RES_XAPI == 200:* && ${C_XAPI%%:*} -gt 0 ]]; then
-    pass "kong-gateway" "apikey=${C_APIKEY} models, Bearer=${C_BEARER} models, x-api-key=${C_XAPI} models"
+  if [[ $RES_BEARER == 200:* && ${C_BEARER%%:*} -gt 0 ]]; then
+    pass "extreme-router" "Bearer=${C_BEARER} models (${ROUTER_URL})"
   else
-    fail "kong-gateway" "Header matrix failed: apikey=${RES_APIKEY}, Bearer=${RES_BEARER}, x-api-key=${RES_XAPI}"
+    fail "extreme-router" "Probe failed: ${RES_BEARER}"
+  fi
+fi
+
+if [ -n "$KEY_OMNI" ]; then
+  RES_OMNI="$(probe_models "Authorization" "Bearer $KEY_OMNI" "${OMNI_URL}/v1/models")"
+  C_OMNI="${RES_OMNI#*:}"
+  if [[ $RES_OMNI == 200:* && ${C_OMNI%%:*} -gt 0 ]]; then
+    pass "omniroute" "Bearer=${C_OMNI} models (${OMNI_URL})"
+  else
+    fail "omniroute" "Probe failed: ${RES_OMNI}"
   fi
 fi
 
 # ── 1. Pi Coding Agent ─────────────────────────────────────────────────
-KEY_PI="$(read_secret kong_key_pi)"
 PI_MODELS_FILE="${HOME}/.pi/agent/models.json"
 if [ ! -f "$PI_MODELS_FILE" ]; then
   fail "pi" "Missing ${PI_MODELS_FILE}"
-elif [ -z "$KEY_PI" ]; then
-  fail "pi" "Missing kong_key_pi secret"
+elif [ -z "$KEY_ER" ]; then
+  fail "pi" "Missing extremerouter_api_key secret"
 else
   PI_CFG_COUNT="$(
     "$PYTHON_BIN" - "$PI_MODELS_FILE" <<'PYEOF'
 import json, sys
 with open(sys.argv[1]) as f:
     d = json.load(f)
-p = d.get("providers", {}).get("kong", {})
+p = d.get("providers", {}).get("extreme-router", {})
 print(len(p.get("models", [])) if p.get("api") == "openai-completions" else 0)
 PYEOF
   )"
-  PI_AUTH_OUT="$(pi auth check --provider kong --json 2>/dev/null || echo '{}')"
-  PI_LIVE="$(probe_models "Authorization" "Bearer $KEY_PI")"
+  PI_LIVE="$(probe_models "Authorization" "Bearer $KEY_ER")"
   PI_LIVE_COUNT="${PI_LIVE#*:}"
-  if [[ $PI_CFG_COUNT -gt 0 && $PI_AUTH_OUT == *'"status":"ready"'* && $PI_LIVE == 200:* && ${PI_LIVE_COUNT%%:*} -gt 0 ]]; then
-    pass "pi" "models.json=${PI_CFG_COUNT} models, auth=ready, Kong /v1/models=${PI_LIVE_COUNT} models"
+  if [[ $PI_CFG_COUNT -gt 0 && $PI_LIVE == 200:* && ${PI_LIVE_COUNT%%:*} -gt 0 ]]; then
+    pass "pi" "models.json=${PI_CFG_COUNT} models, /v1/models=${PI_LIVE_COUNT} models"
   else
-    fail "pi" "cfg_models=${PI_CFG_COUNT}, auth=${PI_AUTH_OUT}, live=${PI_LIVE}"
+    fail "pi" "cfg_models=${PI_CFG_COUNT}, live=${PI_LIVE}"
   fi
 fi
 
 # ── 2. Hermes Agent ────────────────────────────────────────────────────
-KEY_HERMES_VOICE="$(read_secret kong_key_hermes_voice)"
 HERMES_CFG="/etc/hermes/config.yaml"
 if [ -f "${HOME}/.hermes/config.yaml" ]; then
   HERMES_CFG="${HOME}/.hermes/config.yaml"
 fi
-if [ -z "$KEY_HERMES" ] || [ -z "$KEY_HERMES_VOICE" ]; then
-  fail "hermes" "Missing kong_key_hermes or kong_key_hermes_voice"
+if [ -z "$KEY_ER" ]; then
+  fail "hermes" "Missing extremerouter_api_key"
 else
-  H_LIVE="$(probe_models "Authorization" "Bearer $KEY_HERMES")"
-  HV_LIVE="$(probe_models "Authorization" "Bearer $KEY_HERMES_VOICE")"
+  H_LIVE="$(probe_models "Authorization" "Bearer $KEY_ER")"
   H_COUNT="${H_LIVE#*:}"
-  HV_COUNT="${HV_LIVE#*:}"
-  if [[ $H_LIVE == 200:* && ${H_COUNT%%:*} -gt 0 && $HV_LIVE == 200:* && ${HV_COUNT%%:*} -gt 0 ]]; then
-    pass "hermes" "config=${HERMES_CFG}, hermes=${H_COUNT} models, hermes-voice=${HV_COUNT} models"
+  if [[ $H_LIVE == 200:* && ${H_COUNT%%:*} -gt 0 ]]; then
+    pass "hermes" "config=${HERMES_CFG}, /v1/models=${H_COUNT} models"
   else
-    fail "hermes" "hermes=${H_LIVE}, hermes-voice=${HV_LIVE}"
+    fail "hermes" "hermes=${H_LIVE}"
   fi
 fi
 
 # ── 3. OpenCode ────────────────────────────────────────────────────────
-KEY_OPENCODE="$(read_secret kong_key_opencode)"
 OPENCODE_CFG="${HOME}/.config/opencode/opencode.json"
 if [ ! -f "$OPENCODE_CFG" ]; then
   fail "opencode" "Missing ${OPENCODE_CFG}"
-elif [ -z "$KEY_OPENCODE" ]; then
-  fail "opencode" "Missing kong_key_opencode"
+elif [ -z "$KEY_ER" ]; then
+  fail "opencode" "Missing extremerouter_api_key"
 else
   OC_CFG_COUNT="$(
     "$PYTHON_BIN" - "$OPENCODE_CFG" <<'PYEOF'
 import json, sys
 with open(sys.argv[1]) as f:
     d = json.load(f)
-p = d.get("provider", {}).get("kong", {})
+p = d.get("provider", {}).get("extreme-router", {})
 print(len(p.get("models", {})))
 PYEOF
   )"
-  OC_LIVE="$(probe_models "Authorization" "Bearer $KEY_OPENCODE")"
+  OC_LIVE="$(probe_models "Authorization" "Bearer $KEY_ER")"
   OC_LIVE_COUNT="${OC_LIVE#*:}"
   if [[ $OC_CFG_COUNT -gt 0 && $OC_LIVE == 200:* && ${OC_LIVE_COUNT%%:*} -gt 0 ]]; then
-    pass "opencode" "opencode.json kong=${OC_CFG_COUNT} models, Kong /v1/models=${OC_LIVE_COUNT} models"
+    pass "opencode" "opencode.json extreme-router=${OC_CFG_COUNT} models, /v1/models=${OC_LIVE_COUNT} models"
   else
     fail "opencode" "cfg=${OC_CFG_COUNT}, live=${OC_LIVE}"
   fi
 fi
 
 # ── 4. Claude Code ─────────────────────────────────────────────────────
-KEY_CLAUDE="$(read_secret kong_key_claude_code)"
 CLAUDE_CFG="${HOME}/.config/claude/settings.json"
 if [ ! -f "$CLAUDE_CFG" ]; then
   fail "claude-code" "Missing ${CLAUDE_CFG}"
-elif [ -z "$KEY_CLAUDE" ]; then
-  fail "claude-code" "Missing kong_key_claude_code"
+elif [ -z "$KEY_ER" ]; then
+  fail "claude-code" "Missing extremerouter_api_key"
 else
   CC_DISCOVERY="$(
     "$PYTHON_BIN" - "$CLAUDE_CFG" <<'PYEOF'
@@ -201,29 +202,28 @@ env = d.get("env", {})
 print("1" if env.get("CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY") == "1" and env.get("ANTHROPIC_BASE_URL") else "0")
 PYEOF
   )"
-  CC_MODELS="$(probe_models "x-api-key" "$KEY_CLAUDE")"
+  CC_MODELS="$(probe_models "Authorization" "Bearer $KEY_ER")"
   CC_MODELS_COUNT="${CC_MODELS#*:}"
-  CC_MSG_ROUTE="$(probe_route_exists "${KONG_URL}/v1/messages" "x-api-key" "$KEY_CLAUDE")"
-  if [[ $CC_DISCOVERY == "1" && $CC_MODELS == 200:* && ${CC_MODELS_COUNT%%:*} -gt 0 && $CC_MSG_ROUTE != "404_KONG" && $CC_MSG_ROUTE != "401" && $CC_MSG_ROUTE != ERR* ]]; then
-    pass "claude-code" "gateway_discovery=1, x-api-key /v1/models=${CC_MODELS_COUNT} models, /v1/messages route=${CC_MSG_ROUTE}"
+  CC_MSG_ROUTE="$(probe_route_exists "${ROUTER_URL}/v1/messages" "x-api-key" "$KEY_ER")"
+  if [[ $CC_DISCOVERY == "1" && $CC_MODELS == 200:* && ${CC_MODELS_COUNT%%:*} -gt 0 && $CC_MSG_ROUTE != "404" && $CC_MSG_ROUTE != "401" && $CC_MSG_ROUTE != ERR* ]]; then
+    pass "claude-code" "gateway_discovery=1, /v1/models=${CC_MODELS_COUNT} models, /v1/messages route=${CC_MSG_ROUTE}"
   else
     fail "claude-code" "discovery=${CC_DISCOVERY}, models=${CC_MODELS}, /v1/messages=${CC_MSG_ROUTE}"
   fi
 fi
 
 # ── 5. Codex CLI ───────────────────────────────────────────────────────
-KEY_CODEX="$(read_secret kong_key_codex)"
 CODEX_CFG="${HOME}/.config/codex/config.toml"
 if [ ! -f "$CODEX_CFG" ]; then
   fail "codex" "Missing ${CODEX_CFG}"
-elif [ -z "$KEY_CODEX" ]; then
-  fail "codex" "Missing kong_key_codex"
+elif [ -z "$KEY_ER" ]; then
+  fail "codex" "Missing extremerouter_api_key"
 else
   HAS_RESPONSES="$(grep -c 'wire_api = "responses"' "$CODEX_CFG" || true)"
-  CX_MODELS="$(probe_models "Authorization" "Bearer $KEY_CODEX")"
+  CX_MODELS="$(probe_models "Authorization" "Bearer $KEY_ER")"
   CX_MODELS_COUNT="${CX_MODELS#*:}"
-  CX_RESP_ROUTE="$(probe_route_exists "${KONG_URL}/v1/responses" "Authorization" "Bearer $KEY_CODEX")"
-  if [[ $HAS_RESPONSES -gt 0 && $CX_MODELS == 200:* && ${CX_MODELS_COUNT%%:*} -gt 0 && $CX_RESP_ROUTE != "404_KONG" && $CX_RESP_ROUTE != "401" && $CX_RESP_ROUTE != ERR* ]]; then
+  CX_RESP_ROUTE="$(probe_route_exists "${ROUTER_URL}/v1/responses" "Authorization" "Bearer $KEY_ER")"
+  if [[ $HAS_RESPONSES -gt 0 && $CX_MODELS == 200:* && ${CX_MODELS_COUNT%%:*} -gt 0 && $CX_RESP_ROUTE != "404" && $CX_RESP_ROUTE != "401" && $CX_RESP_ROUTE != ERR* ]]; then
     pass "codex" "wire_api=responses, Bearer /v1/models=${CX_MODELS_COUNT} models, /v1/responses route=${CX_RESP_ROUTE}"
   else
     fail "codex" "wire_api_responses=${HAS_RESPONSES}, models=${CX_MODELS}, /v1/responses=${CX_RESP_ROUTE}"

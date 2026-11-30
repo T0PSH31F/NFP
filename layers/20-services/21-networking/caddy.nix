@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }:
 with lib;
@@ -128,6 +129,53 @@ with lib;
         443
       ];
       networking.firewall.allowedUDPPorts = [ 443 ]; # For QUIC
+
+      # Trust Caddy's internal PKI root CA in local NSS/browser stores so *.tailnet HTTPS sites validate cleanly
+      systemd.services.caddy-trust-local-ca = {
+        description = "Export and trust Caddy local root CA for browser NSS databases";
+        wantedBy = [ "multi-user.target" ];
+        after = [ "caddy.service" ];
+        wants = [ "caddy.service" ];
+        serviceConfig = {
+          Type = "oneshot";
+          RemainAfterExit = true;
+        };
+        script =
+          let
+            primaryUser = config.layers.meta.primaryUser or "t0psh31f";
+            caSrc = "/var/lib/caddy/.local/share/caddy/pki/authorities/local/root.crt";
+            caDst = "/etc/ssl/caddy-local-ca.crt";
+          in
+          ''
+            for _ in $(seq 1 20); do
+              [ -s "${caSrc}" ] && break
+              sleep 1
+            done
+            if [ ! -s "${caSrc}" ]; then
+              echo "Caddy local root CA not found at ${caSrc}; skipping trust sync"
+              exit 0
+            fi
+            install -m 0644 "${caSrc}" "${caDst}"
+
+            trust_nss_db() {
+              local dbdir="$1"
+              [ -d "$dbdir" ] || return 0
+              ${pkgs.nssTools}/bin/certutil -d "sql:$dbdir" -D -n "NFP Caddy Local Authority" >/dev/null 2>&1 || true
+              ${pkgs.nssTools}/bin/certutil -d "sql:$dbdir" -A -n "NFP Caddy Local Authority" -t "C,," -i "${caDst}" || true
+            }
+
+            user_home="/home/${primaryUser}"
+            if [ -d "$user_home" ]; then
+              trust_nss_db "$user_home/.pki/nssdb"
+              for prof in "$user_home"/.librewolf/*.default* "$user_home"/.mozilla/firefox/*.default*; do
+                trust_nss_db "$prof"
+              done
+              if [ -d "$user_home/.pki/nssdb" ]; then
+                chown -R "${primaryUser}" "$user_home/.pki/nssdb" || true
+              fi
+            fi
+          '';
+      };
 
       # Ensure data is persisted
       environment.persistence."/persist" = mkIf config.layers.layer-10.system.config.impermanence.enable {

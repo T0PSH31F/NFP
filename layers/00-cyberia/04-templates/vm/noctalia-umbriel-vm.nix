@@ -10,11 +10,19 @@
     "${modulesPath}/virtualisation/qemu-vm.nix"
     inputs.home-manager.nixosModules.home-manager
     inputs.nixos-passthru-cache.nixosModules.nixos-passthru-cache
-    ../../../10-system/13-users/hm-catalog.nix
     ../../../10-system/11-foundation
     ../../../30-environments
     ../../../40-desktop
   ];
+
+  home-manager.users.t0psh31f = {
+    home.stateVersion = "25.05";
+    home.enableNixpkgsReleaseCheck = false;
+    imports = [
+      inputs.sops-nix.homeManagerModules.sops
+      inputs.vicinae.homeManagerModules.default
+    ];
+  };
 
   networking.hostName = "noctalia-umbriel-vm";
 

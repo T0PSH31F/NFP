@@ -3,10 +3,45 @@
   pkgs,
   lib,
   ...
-}:
+}@args:
 with lib;
 let
+  inputs = args.inputs or { };
   cfg = config.services.headscale-server;
+  tailnetDomain = config.layers.meta.tailnetDomain;
+  fleetAddresses = config.layers.meta.fleetAddresses or { };
+  localHost = config.networking.hostName;
+
+  localContractServices = filterAttrs (_: s: s.enable && s.tailnetName != localHost) (
+    config.nfp.services or { }
+  );
+  remoteFleetConfigs =
+    if (inputs ? self && inputs.self ? nixosConfigurations) then
+      filterAttrs (name: _cfg: name != localHost) inputs.self.nixosConfigurations
+    else
+      { };
+  remoteContractServices = foldl' (
+    acc: remoteName:
+    let
+      remoteCfg = remoteFleetConfigs.${remoteName}.config;
+      remoteServices = filterAttrs (_: s: s.enable && s.tailnetName != remoteName) (
+        remoteCfg.nfp.services or { }
+      );
+    in
+    acc // remoteServices
+  ) { } (attrNames remoteFleetConfigs);
+
+  allServices = localContractServices // remoteContractServices;
+  serviceExtraRecords = lib.unique (
+    lib.concatMap (
+      svc:
+      lib.optional (fleetAddresses ? ${svc.host}) {
+        name = "${svc.tailnetName}.${tailnetDomain}";
+        type = "A";
+        value = fleetAddresses.${svc.host};
+      }
+    ) (attrValues allServices)
+  );
 in
 {
   options.services.headscale-server = {
@@ -77,6 +112,7 @@ in
           # AdGuard fleet-wide. Documented behavior: MagicDNS records always win
           # over global; global used for public Internet names via AdGuard.
           override_local_dns = true;
+          extra_records = serviceExtraRecords;
         };
         server_url = cfg.serverUrl;
         # Bootstrap resolver path: Headscale itself must resolve DERP map hostnames
@@ -95,8 +131,6 @@ in
         };
       };
     };
-
-    layers.layer-20.services.config.reverseProxy.routes.headscale = cfg.port;
 
     networking.firewall.allowedTCPPorts = [ cfg.port ];
 

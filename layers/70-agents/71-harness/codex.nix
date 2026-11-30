@@ -1,12 +1,10 @@
 # Tier: 71-harness
 # Module: codex.nix
 # Purpose: OpenAI Codex CLI terminal harness tool.
-# Provider endpoints (Kong path multiplexer + ExtremeRouter backup):
-#   kong:          http://sanji.nfp.nix:8090/v1 (ExtremeRouter via Kong, /v1/responses profile)
-#   kong-omni:     http://sanji.nfp.nix:8090/omni/v1 (OmniRoute via Kong)
-#   kong-free:     http://sanji.nfp.nix:8090/llm/free/v1 (FreeLLMPool via Kong)
-#   kong-frontier: http://sanji.nfp.nix:8090/llm/frontier/v1 (Manifest via Kong)
-#   extreme-direct: http://z0r0.nfp.nix:20128/v1 (ER direct backup)
+# Provider endpoints (ExtremeRouter primary + Jev):
+#   extreme-router: http://z0r0.nfp.nix:20128/v1 (or http://127.0.0.1:20128/v1 on z0r0/sanji, /v1/responses profile)
+#   jev:            http://127.0.0.1:20127/v1 (Jev tier router)
+#   omniroute:      http://luffy.nfp.nix:20129/v1 (or http://127.0.0.1:20129/v1 on luffy)
 # Option Path: layers.layer-70.agent.codex
 # Enabling Host Tags: ai-agent, development
 # RAM Footprint: light (<300MB)
@@ -31,13 +29,13 @@
   nixos =
     let
       cfg = config.layers.layer-71.harness.codex;
-      routerBase = "http://127.0.0.1:20128";
+      routerEndpoints = config.layers.layer-78.llm-routers.endpoints;
     in
     lib.mkIf cfg.enable {
       environment.systemPackages = lib.optional (pkgs ? codex) pkgs.codex;
       environment.sessionVariables = {
-        OPENAI_BASE_URL = lib.mkDefault "${routerBase}/v1";
-        OPENAI_BASE_URL_EXTREME_DIRECT = lib.mkDefault "http://127.0.0.1:20128/v1";
+        OPENAI_BASE_URL = lib.mkDefault routerEndpoints.extremeRouter;
+        OPENAI_BASE_URL_EXTREME_DIRECT = lib.mkDefault routerEndpoints.extremeRouterDirect;
       };
     };
 
@@ -45,7 +43,7 @@
     { osConfig, ... }:
     let
       cfg = osConfig.layers.layer-71.harness.codex;
-      routerBase = "http://127.0.0.1:20128";
+      routerEndpoints = osConfig.layers.layer-78.llm-routers.endpoints;
       codexConfigToml = ''
         model_provider = "extreme-router"
         model = "cascade/agent"
@@ -56,7 +54,7 @@
 
         [model_providers.extreme-router]
         name = "ExtremeRouter"
-        base_url = "${routerBase}/v1"
+        base_url = "${routerEndpoints.extremeRouter}"
         env_key = "EXTREMEROUTER_API_KEY"
         wire_api = "responses"
 
@@ -68,7 +66,7 @@
 
         [model_providers.extreme-direct]
         name = "ExtremeRouter Direct"
-        base_url = "http://127.0.0.1:20128/v1"
+        base_url = "${routerEndpoints.extremeRouterDirect}"
         env_key = "EXTREMEROUTER_API_KEY"
         wire_api = "responses"
       '';

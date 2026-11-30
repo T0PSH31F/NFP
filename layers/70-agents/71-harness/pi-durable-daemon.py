@@ -5,10 +5,10 @@ Pi & Hermes Durable 24/7 Autonomous Task Decomposition & Worker Daemon (NFP Laye
 Provides:
 1. Durable session management backed by /persist/var/lib/pi-agent/sessions
 2. HTTP A2A Worker API on 127.0.0.1:8089 (/healthz, /v1/delegate, /v1/decompose)
-3. Token-Optimized Kong + Jev Tier Routing:
-   - Tier 1 (`jev/free-first` / `kong/Free`): Used for task decomposition, triage, and status summaries
-   - Tier 2 (`jev/cascade-balanced` / `kong/Coding`): Used for executing `[SAFE-AUTO]` code/config preparation & tests using free + subscription quota models
-   - Tier 3 (`jev/frontier` / `kong/Judge`): Reserved for complex escalations or explicit frontier requests
+3. Token-Optimized ExtremeRouter + Jev Tier Routing:
+   - Tier 1 (`jev/free-first` / `extreme-router/Free`): Used for task decomposition, triage, and status summaries
+   - Tier 2 (`jev/cascade-balanced` / `extreme-router/Coding`): Used for executing `[SAFE-AUTO]` code/config preparation & tests using free + subscription quota models
+   - Tier 3 (`jev/frontier` / `extreme-router/Judge`): Reserved for complex escalations or explicit frontier requests
 4. Autonomous Shared Todo Watcher (`~/Notes/EverOS/todo.md`) for both `## Pi` and `## Hermes`:
    - Auto-claims `@pi` tasks from `## Erik` into `## Pi`, and `@hermes` tasks into `## Hermes`
    - Breaks open tasks down into actionable `[SAFE-AUTO]` vs `[APPROVAL-GATE]` steps
@@ -471,7 +471,7 @@ async def poll_shared_todo_loop() -> None:
                         is_seed_placeholder = any(
                             seed in txt
                             for seed in (
-                                "Monitor Kong gateway & Jev router health",
+                                "Monitor ExtremeRouter & Jev router health",
                                 "Maintain ~/.pi/agent/models.json sync",
                             )
                         )

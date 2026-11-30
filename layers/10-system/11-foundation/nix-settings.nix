@@ -16,9 +16,10 @@
   # Nix daemon core settings
   nix = {
     settings = {
-      # CRITICAL: Build resource limits for 16GB RAM system
-      max-jobs = lib.mkDefault 4; # Limit parallel jobs to 4
-      cores = lib.mkDefault 2; # Max 2 cores per job
+      # Build resource limits: use all cores per job (cores = 0) so kernels/Rust compile fast,
+      # while limiting parallel jobs to 2 for 16-24GB RAM safety.
+      max-jobs = lib.mkDefault 2;
+      cores = lib.mkDefault 0;
 
       # Trusted users allowed to manage store
       trusted-users = lib.mkDefault [

@@ -1035,9 +1035,12 @@ let
 
       [input.keyboard]
       numlock_toggle = true
+      # Strip Mod1 (Alt) from Right Alt so it acts exclusively as voxtype's evdev
+      # push-to-talk transcribe key without triggering Alt shortcuts in apps.
+      options = "lv3:ralt_switch"
 
       [input.focus]
-      follows_mouse = true
+      follows_mouse = "sloppy"
 
       [input.cursor]
       size = 24
@@ -1047,27 +1050,27 @@ let
       # Keybinds
       # ==============================================================================
       [keybinds]
-      "Mod+Return" = { action = "spawn:ghostty", repeat = false }
+      "Mod+Return" = { action = "spawn ghostty", repeat = false }
       "Mod" = { action = "overview-toggle", repeat = false }
-      "Mod+Space" = { action = "spawn:vicinae toggle", repeat = false }
-      "Mod+A" = "spawn:noctalia msg panel-toggle launcher"
-      "Mod+X" = "spawn:noctalia msg panel-toggle control-center"
-      "Mod+E" = { action = "spawn:dolphin", repeat = false }
-      "Mod+G" = { action = "spawn:gedit --new-window", repeat = false }
-      "Mod+Alt+Y" = { action = "spawn:yazi", repeat = false }
-      "Mod+N" = { action = "spawn:noctalia msg panel-toggle noctalia/notes:panel", repeat = false }
-      "Mod+Shift+N" = { action = "spawn:noctalia msg panel-toggle noctalia/notes:panel", repeat = false }
-      "Mod+period" = { action = "spawn:rofi-todo", repeat = false }
-      "Mod+Shift+period" = { action = "spawn:rofi-todo --quick-add", repeat = false }
-      "Mod+Comma" = "spawn:noctalia msg settings-toggle"
-      "Mod+Shift+Comma" = { action = "spawn:umbriel-config gui", repeat = false }
-      "Mod+Shift+G" = { action = "spawn:umbriel-theme next", repeat = false }
-      "Mod+Alt+G" = { action = "spawn:umbriel-theme prev", repeat = false }
-      "Mod+Tab" = "spawn:noctalia msg window-switcher"
+      "Mod+Space" = { action = "spawn vicinae toggle", repeat = false }
+      "Mod+A" = { action = "spawn noctalia msg panel-toggle launcher", repeat = false }
+      "Mod+X" = "spawn noctalia msg panel-toggle control-center"
+      "Mod+E" = { action = "spawn dolphin", repeat = false }
+      "Mod+G" = { action = "spawn gedit --new-window", repeat = false }
+      "Mod+Alt+Y" = { action = "spawn yazi", repeat = false }
+      "Mod+N" = { action = "spawn noctalia msg panel-toggle noctalia/notes:panel", repeat = false }
+      "Mod+Shift+N" = { action = "spawn noctalia msg panel-toggle noctalia/notes:panel", repeat = false }
+      "Mod+period" = { action = "spawn rofi-todo", repeat = false }
+      "Mod+Shift+period" = { action = "spawn rofi-todo --quick-add", repeat = false }
+      "Mod+Comma" = "spawn noctalia msg settings-toggle"
+      "Mod+Shift+Comma" = { action = "spawn umbriel-config gui", repeat = false }
+      "Mod+Shift+G" = { action = "spawn umbriel-theme next", repeat = false }
+      "Mod+Alt+G" = { action = "spawn umbriel-theme prev", repeat = false }
+      "Mod+Tab" = "spawn noctalia msg window-switcher"
       "Mod+Q" = { action = "window-close", repeat = false }
       "Mod+Escape" = "session-quit"
       "Mod+Shift+Escape" = { action = "shortcuts-inhibit-toggle", allow_when_inhibited = true, repeat = false }
-      "Ctrl+Alt+Delete" = "spawn:noctalia msg panel-toggle session"
+      "Ctrl+Alt+Delete" = "spawn noctalia msg panel-toggle session"
 
       # Window navigation & focus (Hyprland arrows + Vim keys)
       "Mod+Left" = "window-focus-left"
@@ -1092,72 +1095,72 @@ let
       "Mod+Shift+L" = "window-move-right"
 
       # Voice Assistant & Window states
-      "Mod+V" = { action = "spawn:/home/t0psh31f/.local/bin/glados-ptt", repeat = false }
-      "Mod+Shift+V" = { action = "spawn:uwsm app -- ghostty -e /home/t0psh31f/.local/bin/glados-voice --tui", repeat = false }
+      "Mod+V" = { action = "spawn /home/t0psh31f/.local/bin/glados-ptt", repeat = false }
+      "Mod+Shift+V" = { action = "spawn uwsm app -- ghostty -e /home/t0psh31f/.local/bin/glados-voice --tui", repeat = false }
       "Mod+Shift+F" = { action = "window-toggle-floating", repeat = false }
 
       # Screenshots (Region by default, Fullscreen with Shift, quick copy, annotate menu)
-      "Print" = { action = "spawn:/home/t0psh31f/.local/bin/hypr-screenshot region", repeat = false }
-      "Shift+Print" = { action = "spawn:/home/t0psh31f/.local/bin/hypr-screenshot full", repeat = false }
-      "Ctrl+Print" = { action = "spawn:/home/t0psh31f/.local/bin/hypr-screenshot copy-region", repeat = false }
-      "Ctrl+Shift+Print" = { action = "spawn:/home/t0psh31f/.local/bin/hypr-screenshot copy-full", repeat = false }
-      "Mod+Print" = { action = "spawn:/home/t0psh31f/.local/bin/hypr-screenshot menu", repeat = false }
-      "Mod+Ctrl+S" = { action = "spawn:/home/t0psh31f/.local/bin/hypr-screenshot region", repeat = false }
-      "Mod+T" = { action = "scratchpad-toggle:terminal", repeat = false }
-      "Mod+Y" = { action = "scratchpad-toggle:yazi", repeat = false }
-      "Mod+Shift+Y" = { action = "scratchpad-toggle:yazelix", repeat = false }
+      "Print" = { action = "spawn /home/t0psh31f/.local/bin/hypr-screenshot region", repeat = false }
+      "Shift+Print" = { action = "spawn /home/t0psh31f/.local/bin/hypr-screenshot full", repeat = false }
+      "Ctrl+Print" = { action = "spawn /home/t0psh31f/.local/bin/hypr-screenshot copy-region", repeat = false }
+      "Ctrl+Shift+Print" = { action = "spawn /home/t0psh31f/.local/bin/hypr-screenshot copy-full", repeat = false }
+      "Mod+Print" = { action = "spawn /home/t0psh31f/.local/bin/hypr-screenshot menu", repeat = false }
+      "Mod+Ctrl+S" = { action = "spawn /home/t0psh31f/.local/bin/hypr-screenshot region", repeat = false }
+      "Mod+T" = { action = "scratchpad-toggle terminal", repeat = false }
+      "Mod+Y" = { action = "scratchpad-toggle yazi", repeat = false }
+      "Mod+Shift+Y" = { action = "scratchpad-toggle yazelix", repeat = false }
       "Mod+F" = { action = "window-toggle-fullscreen", repeat = false }
       "Mod+M" = { action = "window-toggle-maximize-to-edges", repeat = false }
       "Mod+O" = { action = "overview-toggle", repeat = false }
-      "Mod+Ctrl+L" = "workspace-set-layout:toggle:scrolling,dwindle,master"
+      "Mod+Ctrl+L" = "workspace-set-layout toggle scrolling dwindle master"
 
       # Extent resizing & tab groups
-      "Mod+equal" = "window-modify-primary-extent:0.05"
-      "Mod+minus" = "window-modify-primary-extent:-0.05"
+      "Mod+equal" = "window-modify-primary-extent 0.05"
+      "Mod+minus" = "window-modify-primary-extent -0.05"
       "Mod+Shift+equal" = "window-cycle-primary-extent"
       "Mod+Shift+minus" = "window-cycle-primary-extent-back"
-      "Mod+Ctrl+equal" = "window-modify-secondary-extent:0.05"
-      "Mod+Ctrl+minus" = "window-modify-secondary-extent:-0.05"
+      "Mod+Ctrl+equal" = "window-modify-secondary-extent 0.05"
+      "Mod+Ctrl+minus" = "window-modify-secondary-extent -0.05"
       "Mod+R" = "window-cycle-primary-extent"
       "Mod+Shift+R" = "window-cycle-primary-extent-back"
       "Mod+W" = "column-toggle-tabbed"
 
       # Scratchpad / Special Workspace
-      "Mod+Shift+S" = "scratchpad-toggle:terminal"
-      "Mod+Alt+S" = "window-move-to-scratchpad:terminal"
+      "Mod+Shift+S" = "scratchpad-toggle terminal"
+      "Mod+Alt+S" = "window-move-to-scratchpad terminal"
 
       # Workspaces 1-9
-      "Mod+1" = "workspace-switch:1"
-      "Mod+2" = "workspace-switch:2"
-      "Mod+3" = "workspace-switch:3"
-      "Mod+4" = "workspace-switch:4"
-      "Mod+5" = "workspace-switch:5"
-      "Mod+6" = "workspace-switch:6"
-      "Mod+7" = "workspace-switch:7"
-      "Mod+8" = "workspace-switch:8"
-      "Mod+9" = "workspace-switch:9"
+      "Mod+1" = "workspace-switch 1"
+      "Mod+2" = "workspace-switch 2"
+      "Mod+3" = "workspace-switch 3"
+      "Mod+4" = "workspace-switch 4"
+      "Mod+5" = "workspace-switch 5"
+      "Mod+6" = "workspace-switch 6"
+      "Mod+7" = "workspace-switch 7"
+      "Mod+8" = "workspace-switch 8"
+      "Mod+9" = "workspace-switch 9"
 
       # Move window to workspace
-      "Mod+Shift+1" = "window-move-to-workspace:1"
-      "Mod+Shift+2" = "window-move-to-workspace:2"
-      "Mod+Shift+3" = "window-move-to-workspace:3"
-      "Mod+Shift+4" = "window-move-to-workspace:4"
-      "Mod+Shift+5" = "window-move-to-workspace:5"
-      "Mod+Shift+6" = "window-move-to-workspace:6"
-      "Mod+Shift+7" = "window-move-to-workspace:7"
-      "Mod+Shift+8" = "window-move-to-workspace:8"
-      "Mod+Shift+9" = "window-move-to-workspace:9"
+      "Mod+Shift+1" = "window-move-to-workspace 1"
+      "Mod+Shift+2" = "window-move-to-workspace 2"
+      "Mod+Shift+3" = "window-move-to-workspace 3"
+      "Mod+Shift+4" = "window-move-to-workspace 4"
+      "Mod+Shift+5" = "window-move-to-workspace 5"
+      "Mod+Shift+6" = "window-move-to-workspace 6"
+      "Mod+Shift+7" = "window-move-to-workspace 7"
+      "Mod+Shift+8" = "window-move-to-workspace 8"
+      "Mod+Shift+9" = "window-move-to-workspace 9"
 
       # Move window to workspace (silent)
-      "Mod+Alt+1" = "window-move-to-workspace-silent:1"
-      "Mod+Alt+2" = "window-move-to-workspace-silent:2"
-      "Mod+Alt+3" = "window-move-to-workspace-silent:3"
-      "Mod+Alt+4" = "window-move-to-workspace-silent:4"
-      "Mod+Alt+5" = "window-move-to-workspace-silent:5"
-      "Mod+Alt+6" = "window-move-to-workspace-silent:6"
-      "Mod+Alt+7" = "window-move-to-workspace-silent:7"
-      "Mod+Alt+8" = "window-move-to-workspace-silent:8"
-      "Mod+Alt+9" = "window-move-to-workspace-silent:9"
+      "Mod+Alt+1" = "window-move-to-workspace-silent 1"
+      "Mod+Alt+2" = "window-move-to-workspace-silent 2"
+      "Mod+Alt+3" = "window-move-to-workspace-silent 3"
+      "Mod+Alt+4" = "window-move-to-workspace-silent 4"
+      "Mod+Alt+5" = "window-move-to-workspace-silent 5"
+      "Mod+Alt+6" = "window-move-to-workspace-silent 6"
+      "Mod+Alt+7" = "window-move-to-workspace-silent 7"
+      "Mod+Alt+8" = "window-move-to-workspace-silent 8"
+      "Mod+Alt+9" = "window-move-to-workspace-silent 9"
 
       # Relative workspace navigation (bracket, page up/down, ctrl+arrows)
       "Mod+BracketRight" = "workspace-next"
@@ -1167,6 +1170,7 @@ let
       "Mod+Page_Down" = "workspace-next"
       "Mod+Page_Up" = "workspace-previous"
 
+      # Move window relative
       "Mod+Shift+BracketRight" = "window-move-to-workspace-next"
       "Mod+Shift+BracketLeft" = "window-move-to-workspace-previous"
       "Mod+Shift+Page_Down" = "window-move-to-workspace-next"
@@ -1181,14 +1185,16 @@ let
       "Mod+Shift+WheelUp" = "window-move-to-workspace-previous"
 
       # Media & hardware keys
-      "XF86AudioRaiseVolume" = { action = "spawn:noctalia msg volume-up", allow_when_locked = true }
-      "XF86AudioLowerVolume" = { action = "spawn:noctalia msg volume-down", allow_when_locked = true }
-      "XF86AudioMute" = { action = "spawn:noctalia msg volume-mute", allow_when_locked = true, repeat = false }
-      "XF86AudioPlay" = { action = "spawn:noctalia msg media toggle", allow_when_locked = true, repeat = false }
-      "XF86AudioNext" = { action = "spawn:noctalia msg media next", allow_when_locked = true }
-      "XF86AudioPrev" = { action = "spawn:noctalia msg media previous", allow_when_locked = true }
-      "XF86MonBrightnessUp" = { action = "spawn:noctalia msg brightness-up", allow_when_locked = true }
-      "XF86MonBrightnessDown" = { action = "spawn:noctalia msg brightness-down", allow_when_locked = true }
+      "XF86AudioRaiseVolume" = { action = "spawn noctalia msg volume-up", allow_when_locked = true }
+      "XF86AudioLowerVolume" = { action = "spawn noctalia msg volume-down", allow_when_locked = true }
+      "XF86AudioMute" = { action = "spawn noctalia msg volume-mute", allow_when_locked = true, repeat = false }
+      "XF86AudioPlay" = { action = "spawn noctalia msg media toggle", allow_when_locked = true, repeat = false }
+      "XF86AudioPause" = { action = "spawn noctalia msg media toggle", allow_when_locked = true, repeat = false }
+      "XF86AudioStop" = { action = "spawn noctalia msg media stop", allow_when_locked = true, repeat = false }
+      "XF86AudioNext" = { action = "spawn noctalia msg media next", allow_when_locked = true }
+      "XF86AudioPrev" = { action = "spawn noctalia msg media previous", allow_when_locked = true }
+      "XF86MonBrightnessUp" = { action = "spawn noctalia msg brightness-up", allow_when_locked = true }
+      "XF86MonBrightnessDown" = { action = "spawn noctalia msg brightness-down", allow_when_locked = true }
 
       # ==============================================================================
       # Overview

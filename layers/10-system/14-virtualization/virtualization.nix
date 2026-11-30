@@ -108,7 +108,7 @@ with lib;
         quickgui
 
         # VM management
-        virt-viewer
+        # virt-viewer # Pagure upstream sunset / 404; virt-manager provides graphical console
         spice
         spice-gtk
         spice-protocol

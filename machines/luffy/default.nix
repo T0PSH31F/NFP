@@ -62,6 +62,7 @@ in
     "pkb-node"
     "network-router" # Headscale control server + homepage-dashboard (moved from nami 2026-09-15)
     "desktop"
+    "development"
   ];
 
   # Headscale: migrated DB from nami; reachable via LAN + tailnet.
@@ -93,7 +94,6 @@ in
       # Options: "latest" | "cachyos" | "zen"
       hardware.kernel = "cachyos"; # Maximum performance for desktop
       config.impermanence.enable = true;
-      config.nas-mount.enable = false;
       config.nas-mounts = {
         enable = true;
         enableLitestream = false;
@@ -103,11 +103,32 @@ in
       peripherals.razer.enable = lib.mkForce false; # Disabled: openrazer driver incompatible with linux 7.0.10
     };
     layer-40.desktop.noctalia.idle = {
-      dpmsTimeout = 120; # 2 minutes screen off (like Sanji was)
-      lockTimeout = 180; # 3 minutes session lock
+      dpmsTimeout = 300; # 5 minutes screen dim/off
+      lockTimeout = 360; # 6 minutes session lock
       dpmsIgnoreAc = false;
     };
   };
+  layers.desktop.compositors.umbriel.extraConfig = ''
+    [output.DP-4]
+    enabled = true
+    scale = 1.0
+    position = [0, 0]
+
+    [output.DP-3]
+    enabled = true
+    scale = 1.0
+    position = [0, 1080]
+
+    [output.DP-1]
+    enabled = true
+    scale = 1.0
+    position = [1920, 0]
+
+    [output.DP-2]
+    enabled = true
+    scale = 1.0
+    position = [1920, 1080]
+  '';
   layers.layer-20.services.config.your-spotify.enable = true;
   layers.layer-20.services.auth.authentik.enable = true;
   layers.layer-76.hermes-live-voice.enable = true;
@@ -461,6 +482,14 @@ in
             handle @headscale { reverse_proxy localhost:8086 }
           '';
         };
+        "headscale.lovelain.lol" = {
+          useACMEHost = "lovelain.lol";
+          extraConfig = ''
+            encode zstd gzip
+            header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+            reverse_proxy localhost:8086
+          '';
+        };
         "element.local" = {
           extraConfig = ''
             root * ${elementWebPkg}
@@ -674,11 +703,16 @@ in
     certs."lovelain.duckdns.org" = {
       domain = "*.lovelain.duckdns.org";
       dnsProvider = "duckdns";
+      # Bypass local AdGuardHome wildcard rewrites (127.0.0.1:53) for DNS-01 TXT checks
+      dnsResolver = "1.1.1.1:53";
       environmentFile = config.sops.templates."duckdns-env".path;
+      group = "caddy";
     };
     certs."lovelain.lol" = {
       domain = "*.lovelain.lol";
       extraDomainNames = [ "lovelain.lol" ];
+      # Separate ACME account so DuckDNS failures never dependency-block lovelain.lol renewals
+      email = "admin@lovelain.lol";
       dnsProvider = "cloudflare";
       dnsResolver = "1.1.1.1:53";
       environmentFile = config.sops.templates."cloudflare-acme-env".path;

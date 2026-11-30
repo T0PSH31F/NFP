@@ -61,10 +61,10 @@ in
         exec ${pkgs.python3}/bin/python3 ${voiceDaemon} --serve --port ${toString cfg.port} "$@"
       '')
       (pkgs.writeShellScriptBin "nfp-voice-demo" ''
-        exec ${pkgs.python3}/bin/python3 ${voiceDaemon} --demo --jev-url "${jevBaseUrl}" --kong-url "${routerBaseUrl}" "$@"
+        exec ${pkgs.python3}/bin/python3 ${voiceDaemon} --demo --jev-url "${jevBaseUrl}" --router-url "${routerBaseUrl}" "$@"
       '')
       (pkgs.writeShellScriptBin "nfp-voice-golden-test" ''
-        exec ${pkgs.python3}/bin/python3 ${voiceDaemon} --golden-test --jev-url "${jevBaseUrl}" --kong-url "${routerBaseUrl}" "$@"
+        exec ${pkgs.python3}/bin/python3 ${voiceDaemon} --golden-test --jev-url "${jevBaseUrl}" --router-url "${routerBaseUrl}" "$@"
       '')
     ];
 
@@ -108,7 +108,6 @@ in
               "HERMES_HOME=/var/lib/hermes/.hermes"
               "HERMES_LIVE_PORT=${toString cfg.port}"
               "HERMES_VOICE_STATE_DIR=/var/lib/hermes-voice"
-              "KONG_BASE_URL=${routerBaseUrl}"
               "ROUTER_BASE_URL=${routerBaseUrl}"
               "JEV_BASE_URL=${jevBaseUrl}"
             ];
@@ -191,7 +190,7 @@ in
             EnvironmentFile = optional (
               config.sops ? templates && config.sops.templates ? "hermes-env"
             ) config.sops.templates."hermes-env".path;
-            ExecStart = "${pkgs.python3}/bin/python3 ${voiceDaemon} --golden-test --jev-url ${jevBaseUrl} --kong-url ${routerBaseUrl}";
+            ExecStart = "${pkgs.python3}/bin/python3 ${voiceDaemon} --golden-test --jev-url ${jevBaseUrl} --router-url ${routerBaseUrl}";
           };
         };
       };
