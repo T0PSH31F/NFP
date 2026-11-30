@@ -8,15 +8,16 @@
 }:
 with lib;
 let
-  jarvisEnabled = config.services.jarvis.enable or false;
+  jarvisEnabled = (config.jarvis.enable or false) || (config.services.jarvis.enable or false);
+  productName = config.jarvis.branding.productName or "Jarvis Command Center";
 in
 {
   config = mkIf jarvisEnabled {
     nfp.services = {
       jarvis-pwa = {
-        enable = config.services.jarvis.pwa.enable or false;
+        enable = (config.jarvis.pwa.enable or false) || (config.services.jarvis.pwa.enable or false);
         host = config.networking.hostName;
-        port = config.services.jarvis.pwa.port or 8096;
+        port = config.jarvis.pwa.port or config.services.jarvis.pwa.port or 8096;
         healthcheck = {
           enable = true;
           path = "/";
@@ -26,7 +27,7 @@ in
           enable = true;
           category = "luffy";
           order = 1;
-          title = "Jarvis Command Center";
+          title = productName;
           subtitle = "Autonomous Executive AI Appliance & A2UI Cards";
           icon = "terminal";
           metric = {
@@ -36,12 +37,12 @@ in
       };
 
       jarvis-jev = {
-        enable = config.services.jarvis.core.enable or false;
+        enable = (config.jarvis.core.enable or false) || (config.services.jarvis.core.enable or false);
         host = config.networking.hostName;
-        port = config.services.jarvis.core.port or 20127;
+        port = config.jarvis.core.port or config.services.jarvis.core.port or 20127;
         healthcheck = {
           enable = true;
-          path = "/healthz";
+          path = "/health";
           expectedStatus = 200;
         };
         homepage = {
@@ -58,12 +59,13 @@ in
       };
 
       jarvis-durable = {
-        enable = config.services.jarvis.harness.enable or false;
+        enable =
+          (config.jarvis.harness.enable or false) || (config.services.jarvis.harness.enable or false);
         host = config.networking.hostName;
-        port = config.services.jarvis.harness.port or 8089;
+        port = config.jarvis.harness.port or config.services.jarvis.harness.port or 8089;
         healthcheck = {
           enable = true;
-          path = "/healthz";
+          path = "/health";
           expectedStatus = 200;
         };
         homepage = {

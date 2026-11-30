@@ -13,5 +13,6 @@
     ./overlays.nix
     ./base-packages.nix
     ./meta.nix
+    ./jarvis-core.nix
   ];
 }
