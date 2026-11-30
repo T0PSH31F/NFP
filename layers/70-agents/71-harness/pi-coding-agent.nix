@@ -71,7 +71,7 @@ in
 
     defaultModel = mkOption {
       type = types.str;
-      default = "Free";
+      default = "DailyDrive";
       description = "Default model or router combo for Pi coding agent";
     };
 
@@ -145,6 +145,7 @@ in
         PI_DAEMON_PORT = toString cfg.daemonPort;
         PI_PROVIDER = "extreme-router";
         PI_DEFAULT_MODEL = cfg.defaultModel;
+        PI_FREE_MODEL = cfg.defaultModel;
         OPENAI_BASE_URL = cfg.routerEndpoint;
         XDG_RUNTIME_DIR = "/run/user/1000";
       };
