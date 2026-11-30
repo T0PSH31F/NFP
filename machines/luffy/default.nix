@@ -247,6 +247,11 @@ in
       port = 3007;
       environmentFile = config.sops.templates."homepage-api-env".path;
     };
+
+    homarr = {
+      enable = true;
+      port = 7575;
+    };
     adguard = {
       enable = true;
       port = 3002;
