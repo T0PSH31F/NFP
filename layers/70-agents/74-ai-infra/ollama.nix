@@ -74,6 +74,11 @@ with lib;
           host = cfg.host;
           package = pkgs.ollama-vulkan;
           loadModels = cfg.models;
+          environmentVariables = {
+            OLLAMA_CONTEXT_LENGTH = "8192";
+            OLLAMA_MAX_LOADED_MODELS = "1";
+            OLLAMA_FLASH_ATTENTION = "1";
+          };
         };
 
         systemd.services.ollama.serviceConfig = {

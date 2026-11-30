@@ -26,9 +26,10 @@ in
         sliceConfig = {
           CPUWeight = 20; # Lower priority (Default is 100)
           IOWeight = 20;
-          # Prevent background services from eating all memory
+          # Prevent background services from eating all memory or thrashing disk swap
           MemoryHigh = "8G";
           MemoryMax = "10G";
+          MemorySwapMax = "2G";
         };
       };
 
@@ -76,6 +77,7 @@ in
             Slice = lib.mkForce "background.slice";
             MemoryHigh = "6G";
             MemoryMax = "7500M";
+            MemorySwapMax = "1G";
           };
         };
 
