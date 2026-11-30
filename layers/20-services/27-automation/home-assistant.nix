@@ -59,6 +59,7 @@ with lib;
 
         http = {
           server_port = config.services.home-assistant-server.port;
+          use_x_forwarded_for = true;
           trusted_proxies = [
             "127.0.0.1"
             "::1"

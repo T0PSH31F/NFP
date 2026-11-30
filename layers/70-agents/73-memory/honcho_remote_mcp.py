@@ -101,18 +101,18 @@ def main() -> None:
             ws = urllib.parse.quote(str(args.get("workspace") or HONCHO_WORKSPACE), safe="")
             try:
                 if name == "honcho_health":
-                    out = _call_api("/v2/workspaces")
+                    out = _call_api("/v3/workspaces/list", {}, "POST")
                 elif name == "honcho_list_peers":
-                    out = _call_api(f"/v2/workspaces/{ws}/peers")
+                    out = _call_api(f"/v3/workspaces/{ws}/peers/list", {}, "POST")
                 elif name == "honcho_list_sessions":
-                    out = _call_api(f"/v2/workspaces/{ws}/sessions")
+                    out = _call_api(f"/v3/workspaces/{ws}/sessions/list", {}, "POST")
                 elif name == "honcho_chat":
                     pid = urllib.parse.quote(str(args.get("peer_id", "")), safe="")
-                    out = _call_api(f"/v2/workspaces/{ws}/peers/{pid}/chat", {"query": str(args.get("query", ""))}, "POST")
+                    out = _call_api(f"/v3/workspaces/{ws}/peers/{pid}/chat", {"query": str(args.get("query", ""))}, "POST")
                 elif name == "honcho_add_message":
                     sid = urllib.parse.quote(str(args.get("session_id", "")), safe="")
                     out = _call_api(
-                        f"/v2/workspaces/{ws}/sessions/{sid}/messages",
+                        f"/v3/workspaces/{ws}/sessions/{sid}/messages",
                         {"messages": [{"peer_id": str(args.get("peer_id", "")), "content": str(args.get("content", ""))}]},
                         "POST",
                     )
