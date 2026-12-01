@@ -179,7 +179,7 @@ in
               let
                 triggerScript = pkgs.writeScript "pi-crypto-cycle" ''
                   #!${pkgs.python3}/bin/python3
-                  import json, pathlib, urllib.request
+                  import datetime, json, pathlib, sys, urllib.request
                   mission = pathlib.Path("/home/${user}/Notes/EverOS/pi-crypto-mission.md")
                   if not mission.exists():
                       raise SystemExit(0)
@@ -190,20 +190,31 @@ in
                       "execute any [SAFE-AUTO] non-gated research/prep, and append a concise timestamped entry to "
                       "/home/${user}/Notes/EverOS/crypto-ledger.md."
                   )
-                  req = urllib.request.Request(
-                      "http://127.0.0.1:${toString cfg.daemonPort}/v1/delegate",
-                      data=json.dumps({
-                          "task": prompt,
-                          "session_id": "pi-crypto-mission",
-                          "model": "${cfg.defaultModel}",
-                          "timeout": 240,
-                          "notify_voice": False,
-                      }).encode("utf-8"),
-                      headers={"Content-Type": "application/json"},
-                      method="POST",
-                  )
-                  with urllib.request.urlopen(req, timeout=260) as resp:
-                      print(resp.read().decode("utf-8", errors="replace"))
+                  sid = f"pi-crypto-{datetime.date.today().isoformat()}"
+                  for mdl in ("Free", "${cfg.defaultModel}", "Coding"):
+                      req = urllib.request.Request(
+                          "http://127.0.0.1:${toString cfg.daemonPort}/v1/delegate",
+                          data=json.dumps({
+                              "task": prompt,
+                              "session_id": sid,
+                              "model": mdl,
+                              "timeout": 240,
+                              "notify_voice": False,
+                          }).encode("utf-8"),
+                          headers={"Content-Type": "application/json"},
+                          method="POST",
+                      )
+                      with urllib.request.urlopen(req, timeout=260) as resp:
+                          raw = resp.read().decode("utf-8", errors="replace")
+                      print(raw, flush=True)
+                      try:
+                          if json.loads(raw).get("status") == "completed":
+                              raise SystemExit(0)
+                      except SystemExit:
+                          raise
+                      except Exception:
+                          pass
+                  sys.exit(1)
                 '';
               in
               "${triggerScript}";
