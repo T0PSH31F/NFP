@@ -464,7 +464,8 @@ async def poll_shared_todo_loop() -> None:
                 # 1. Auto-claim @pi and @hermes tasks from ## Erik
                 for item in sections.get("erik", []):
                     txt = item.get("text", "")
-                    if item.get("done"):
+                    status_ch = item.get("status", " ")
+                    if item.get("done") or status_ch in ("x", "X", ">") or "(claimed by" in txt:
                         continue
                     for target_agent in ("pi", "hermes"):
                         if re.search(rf"(?:^|\s)@{target_agent}\b", txt, re.I):
@@ -477,8 +478,14 @@ async def poll_shared_todo_loop() -> None:
                                 stdout=asyncio.subprocess.PIPE,
                                 stderr=asyncio.subprocess.PIPE,
                             )
-                            await claim_proc.communicate()
-                            speak_glados(f"{target_agent.capitalize()} claimed task from your list and is decomposing it into actionable steps.")
+                            c_out, _ = await claim_proc.communicate()
+                            if claim_proc.returncode == 0:
+                                try:
+                                    c_res = json.loads(c_out.decode("utf-8", errors="replace"))
+                                except Exception:
+                                    c_res = {}
+                                if c_res.get("action") == "claimed":
+                                    speak_glados(f"{target_agent.capitalize()} claimed task from your list and is decomposing it into actionable steps.")
 
                 # 2. Decompose & advance any open task in ## Pi or ## Hermes that does not yet have a ([Report](...))
                 for agent_slug in ("pi", "hermes"):
