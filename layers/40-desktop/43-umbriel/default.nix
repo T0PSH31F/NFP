@@ -1602,12 +1602,41 @@ in
     environment = {
       etc = {
         "xdg/umbriel/config.toml".text = mkConfigFile {
-          includePath = "shaders/all-shaders.toml";
+          includePath = "shaders/prometheaus/effects.toml";
           noctaliaPath = "noctalia.toml";
           defaultEffectsInclude = "presets/default-effects.toml";
         };
 
-        "xdg/umbriel/presets/default-effects.toml".text = presets.${cfg.themePreset}.effects;
+        "xdg/umbriel/presets/default-effects.toml".text = ''
+          [effects]
+          max_fps = 120
+
+          [animation]
+          enabled = true
+
+          [animation.windows_in]
+          enabled = true
+          effect = "glitch-open"
+          duration_ms = 240
+          curve = "ease-out"
+
+          [animation.windows_out]
+          enabled = true
+          effect = "glitch-close"
+          duration_ms = 220
+          curve = "ease-out"
+
+          [animation.windows_move]
+          enabled = true
+          curve = "ease-out"
+          duration_ms = 200
+
+          [animation.dim_unfocused]
+          enabled = true
+          dim = 0.12
+          duration_ms = 200
+          curve = "ease-out"
+        '';
 
         "xdg/uwsm/env-umbriel".text = ''
           export XDG_CURRENT_DESKTOP=Umbriel
