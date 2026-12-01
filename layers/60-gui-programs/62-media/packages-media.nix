@@ -20,6 +20,7 @@ in
       pkgs.ffmpeg
       pkgs.jellyfin-desktop
       pkgs.orca
+      pkgs.qbittorrent
       pkgs.webtorrent_desktop
       pkgs.torrentstream
       pkgs.vlc-bittorrent
