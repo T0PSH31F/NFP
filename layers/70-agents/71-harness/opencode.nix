@@ -89,98 +89,72 @@
 
         programs.opencode.settings = {
           model = "extreme-router/Free";
-          mcp = {
-            # ── CodeGraph: Semantic code intelligence ─────────────────
-            codegraph = {
-              command = [
-                "codegraph"
-                "serve"
-                "--mcp"
-              ];
-              enabled = true;
-              type = "local";
-            };
-            himalaya = {
-              command = [
-                "node"
-                "/home/t0psh31f/Projects/AI/Hermes-Agent/himalaya-mcp/dist/index.js"
-              ];
-              enabled = true;
-              type = "local";
-              env = {
-                HIMALAYA_ACCOUNT = "wrighterik77";
-                HIMALAYA_FOLDER = "INBOX";
-                HIMALAYA_BINARY = "${pkgs.himalaya}/bin/himalaya";
+          mcp =
+            if
+              (osConfig.layers.layer-75.mcp.enable or false)
+              && (osConfig.layers.layer-75.mcp.mcptoon.enable or false)
+            then
+              {
+                mcptoon = {
+                  type = "local";
+                  command = [
+                    "${lib.getExe osConfig.layers.layer-75.mcp.mcptoon.package}"
+                    "serve"
+                    "--format"
+                    osConfig.layers.layer-75.mcp.mcptoon.format
+                  ];
+                  enabled = true;
+                  environment = osConfig.layers.layer-75.mcp.mcptoon.gatewayEnv;
+                };
+              }
+            else
+              {
+                codegraph = {
+                  command = [
+                    "codegraph"
+                    "serve"
+                    "--mcp"
+                  ];
+                  enabled = true;
+                  type = "local";
+                };
+                himalaya = {
+                  command = [
+                    "node"
+                    "/home/t0psh31f/Projects/AI/Hermes-Agent/himalaya-mcp/dist/index.js"
+                  ];
+                  enabled = true;
+                  type = "local";
+                  env = {
+                    HIMALAYA_ACCOUNT = "wrighterik77";
+                    HIMALAYA_FOLDER = "INBOX";
+                    HIMALAYA_BINARY = "${pkgs.himalaya}/bin/himalaya";
+                  };
+                };
+                headroom = {
+                  command = [
+                    "headroom"
+                    "mcp"
+                    "serve"
+                  ];
+                  enabled = true;
+                  type = "local";
+                };
+                nfp-todo = {
+                  command = [
+                    "${pkgs.python3}/bin/python3"
+                    "${../75-mcp/nfp-todo-mcp.py}"
+                    "--mcp"
+                    "--agent"
+                    "opencode"
+                  ];
+                  enabled = true;
+                  type = "local";
+                  env = {
+                    NFP_AGENT_ID = "opencode";
+                  };
+                };
               };
-            };
-            # ── Tool Discovery & Orchestration ───────────────────────
-            # NCP — semantic MCP gateway: reduces 50+ tools to 2 unified tools
-            # (find + code). Saves ~97% of context token overhead.
-            ncp = {
-              command = [
-                "npx"
-                "-y"
-                "@portel/ncp"
-              ];
-              enabled = true;
-              type = "local";
-            };
-            # Forage — self-improving tool discovery: agents can search,
-            # install, and learn new MCP servers autonomously.
-            forage = {
-              command = [
-                "npx"
-                "-y"
-                "forage-mcp"
-              ];
-              enabled = true;
-              type = "local";
-            };
-            # Mistral MCP — full Mistral AI surface (chat, OCR, Codestral, etc.)
-            # Also available via systemd HTTP service on :3333 for Hermes.
-            mistral = {
-              command = [
-                "npx"
-                "-y"
-                "mistral-mcp"
-              ];
-              enabled = true;
-              type = "local";
-              env.MISTRAL_API_KEY = ""; # Set via environmentFile or sops
-            };
-            # Headroom MCP — context compression (20-95% token savings)
-            # Tools: headroom_compress, headroom_retrieve, headroom_stats
-            headroom = {
-              command = [
-                "headroom"
-                "mcp"
-                "serve"
-              ];
-              enabled = true;
-              type = "local";
-            };
-            nfp-todo = {
-              command = [
-                "${pkgs.python3}/bin/python3"
-                "${../75-mcp/nfp-todo-mcp.py}"
-                "--mcp"
-                "--agent"
-                "opencode"
-              ];
-              enabled = true;
-              type = "local";
-              env = {
-                NFP_AGENT_ID = "opencode";
-              };
-            };
-
-            # ── Disabled ───────────────────────────────────────────
-            browser-use.enabled = false; # 100% error rate, not needed
-            file-manager.enabled = false; # not useful
-            ha-mcp.enabled = false; # not needed
-            mcp-registry.enabled = false; # never worked
-            # sequential-thinking.enabled = false;  # available if wanted
-          };
           plugin = [
             pluginLabel
             "@pantheon-ai/opencode-warcraft-notifications"

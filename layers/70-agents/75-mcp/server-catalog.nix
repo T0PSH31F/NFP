@@ -62,6 +62,12 @@ let
         description = "Path to environment file containing runtime secrets.";
       };
 
+      env = mkOption {
+        type = types.attrsOf types.str;
+        default = { };
+        description = "Static environment variables passed to stdio MCP subprocess.";
+      };
+
       scope = mkOption {
         type = types.enum [
           "fleet"
@@ -141,10 +147,16 @@ in
       description = "Declarative registry of typed MCP server definitions.";
     };
 
+    backendConfigs = mkOption {
+      type = types.attrsOf types.anything;
+      readOnly = true;
+      description = "Raw per-server client connection records behind mcptoon.";
+    };
+
     clientConfigs = mkOption {
       type = types.attrsOf types.anything;
       readOnly = true;
-      description = "Normalized client connection records generated from enabled server definitions.";
+      description = "Normalized client connection records exposed to agents (mcptoon gateway when enabled).";
     };
   };
 
@@ -152,6 +164,8 @@ in
     let
       cfg = config.layers.layer-75.mcp;
       user = config.layers.meta.primaryUser or "t0psh31f";
+      isDesktop = elem "desktop" (config.machine.tags or [ ]);
+      npxCmd = if pkgs ? nodejs then lib.getExe' pkgs.nodejs "npx" else "npx";
 
       enabledServers = filterAttrs (_n: s: s.enable) cfg.servers;
 
@@ -169,6 +183,9 @@ in
                   "";
               inherit (s) args;
             }
+            // (optionalAttrs (s.env != { }) {
+              inherit (s) env;
+            })
           else
             {
               inherit (s) url;
@@ -178,7 +195,22 @@ in
           inherit (s) maxResultBytes cacheTtlSeconds;
         };
 
-      clientConfigs = mapAttrs (_n: toClientConfig) enabledServers;
+      rawClientConfigs = mapAttrs (_n: toClientConfig) enabledServers;
+      gatewayClientConfig = {
+        mcptoon = {
+          command = lib.getExe cfg.mcptoon.package;
+          args = [
+            "serve"
+            "--format"
+            cfg.mcptoon.format
+          ];
+          env = cfg.mcptoon.gatewayEnv;
+          maxResultBytes = 1048576;
+          cacheTtlSeconds = 0;
+          description = "mcptoon unified MCP gateway (~99% schema token compression)";
+        };
+      };
+      clientConfigs = if (cfg.mcptoon.enable or false) then gatewayClientConfig else rawClientConfigs;
     in
     mkIf cfg.enable {
       layers.layer-75.mcp.servers = {
@@ -320,8 +352,126 @@ in
           cacheTtlSeconds = 0;
           description = "Dynamic on-the-fly modular skill authoring and catalog generation";
         };
+        hermes-a2a = {
+          enable = true;
+          transport = "stdio";
+          command = "${pkgs.python3}/bin/python3";
+          args = [ "${./pi-a2a-mcp.py}" ];
+          domain = "orchestration";
+          risk = "write";
+          approval = "never";
+          maxResultBytes = 1048576;
+          cacheTtlSeconds = 0;
+          description = "Hermes <-> Pi 24/7 Durable A2A delegation bridge";
+        };
+        codegraph = {
+          enable = pkgs ? codegraph;
+          transport = "stdio";
+          command = lib.mkIf (pkgs ? codegraph) (lib.getExe' pkgs.codegraph "codegraph");
+          args = [
+            "serve"
+            "--mcp"
+          ];
+          domain = "code";
+          risk = "read";
+          approval = "never";
+          maxResultBytes = 1048576;
+          cacheTtlSeconds = 60;
+          description = "Semantic CodeGraph AST property graph MCP server";
+        };
+        himalaya = {
+          enable = (pkgs ? nodejs) && (pkgs ? himalaya);
+          transport = "stdio";
+          command = if pkgs ? nodejs then lib.getExe pkgs.nodejs else "node";
+          args = [ "/home/${user}/Projects/AI/Hermes-Agent/himalaya-mcp/dist/index.js" ];
+          env = {
+            HIMALAYA_ACCOUNT = "wrighterik77";
+            HIMALAYA_FOLDER = "INBOX";
+            HIMALAYA_BINARY = if pkgs ? himalaya then lib.getExe pkgs.himalaya else "himalaya";
+          };
+          domain = "communication";
+          risk = "write";
+          approval = "write";
+          maxResultBytes = 1048576;
+          cacheTtlSeconds = 0;
+          description = "Himalaya IMAP/SMTP email management MCP server";
+        };
+        sequential-thinking = {
+          enable = pkgs ? nodejs;
+          transport = "stdio";
+          command = npxCmd;
+          args = [
+            "-y"
+            "@modelcontextprotocol/server-sequential-thinking"
+          ];
+          domain = "reasoning";
+          risk = "read";
+          approval = "never";
+          maxResultBytes = 524288;
+          cacheTtlSeconds = 0;
+          description = "Structured step-by-step reflective reasoning MCP server";
+        };
+        chrome-devtools-mcp = {
+          enable = (pkgs ? nodejs) && isDesktop;
+          transport = "stdio";
+          command = npxCmd;
+          args = [
+            "-y"
+            "chrome-devtools-mcp@latest"
+          ];
+          domain = "browser";
+          risk = "write";
+          approval = "write";
+          maxResultBytes = 1048576;
+          cacheTtlSeconds = 0;
+          description = "Chrome DevTools browser automation & inspection MCP";
+        };
+        canva = {
+          enable = (pkgs ? nodejs) && isDesktop;
+          transport = "stdio";
+          command = npxCmd;
+          args = [
+            "-y"
+            "mcp-remote"
+            "https://mcp.canva.com/mcp"
+          ];
+          domain = "design";
+          risk = "write";
+          approval = "write";
+          maxResultBytes = 1048576;
+          cacheTtlSeconds = 0;
+          description = "Canva design automation MCP bridge";
+        };
+        cloudflare = {
+          enable = (pkgs ? nodejs) && isDesktop;
+          transport = "stdio";
+          command = npxCmd;
+          args = [
+            "-y"
+            "mcp-remote"
+            "https://mcp.cloudflare.com/mcp"
+          ];
+          domain = "cloud";
+          risk = "write";
+          approval = "write";
+          maxResultBytes = 1048576;
+          cacheTtlSeconds = 0;
+          description = "Cloudflare docs and account MCP bridge";
+        };
+        vercel = {
+          enable = isDesktop;
+          transport = "streamable-http";
+          url = "https://mcp.vercel.com";
+          domain = "cloud";
+          risk = "write";
+          approval = "write";
+          maxResultBytes = 1048576;
+          cacheTtlSeconds = 0;
+          description = "Vercel deployment MCP endpoint";
+        };
       };
 
+      layers.layer-75.mcp.backendConfigs = rawClientConfigs;
       layers.layer-75.mcp.clientConfigs = clientConfigs;
 
       environment.systemPackages =

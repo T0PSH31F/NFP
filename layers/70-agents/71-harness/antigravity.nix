@@ -83,42 +83,47 @@
         package = pkgs.antigravity-ide-fhs;
       };
 
-      # Antigravity MCP & A2A Inter-Agent Gateway Configuration
+      # Antigravity MCP & A2A Inter-Agent Gateway Configuration (routed via mcptoon when layer-75.mcp is enabled)
       xdg.configFile."antigravity/mcp_config.json".text = builtins.toJSON {
-        mcpServers = lib.optionalAttrs cfg.enableA2A {
-          brain-service = {
-            command = "${pkgs.python3}/bin/python3";
-            args = [ "${../73-memory/brain_remote_mcp.py}" ];
-            description = "PKB Brain RAG Search & Calibre AI Books Vector Index (luffy.nfp.nix:8010)";
-          };
-          honcho = {
-            command = "${pkgs.python3}/bin/python3";
-            args = [ "${../73-memory/honcho_remote_mcp.py}" ];
-            description = "Honcho Longitudinal User & Session Memory API (luffy.nfp.nix:8000)";
-          };
-          headroom = {
-            command = "${lib.getExe pkgs.headroom-ai}";
-            args = [
-              "mcp"
-              "serve"
-            ];
-            maxResultBytes = 524288;
-            cacheTtlSeconds = 0;
-            description = "Headroom Context Token Compressor";
-          };
-          mcp-nixos = {
-            command = "${lib.getExe pkgs.mcp-nixos}";
-            args = [ ];
-          };
-          github = {
-            command = "${lib.getExe pkgs.github-mcp-server}";
-            args = [ ];
-          };
-          beeper = {
-            url = "http://127.0.0.1:23373/v0/mcp";
-            description = "Beeper Desktop Universal Chat MCP Tool Suite (WhatsApp, Signal, Telegram, Discord, Google Messages, Voice, LinkedIn)";
-          };
-        };
+        mcpServers = lib.optionalAttrs cfg.enableA2A (
+          if config.layers.layer-75.mcp.enable or false then
+            config.layers.layer-75.mcp.clientConfigs
+          else
+            {
+              brain-service = {
+                command = "${pkgs.python3}/bin/python3";
+                args = [ "${../73-memory/brain_remote_mcp.py}" ];
+                description = "PKB Brain RAG Search & Calibre AI Books Vector Index (luffy.nfp.nix:8010)";
+              };
+              honcho = {
+                command = "${pkgs.python3}/bin/python3";
+                args = [ "${../73-memory/honcho_remote_mcp.py}" ];
+                description = "Honcho Longitudinal User & Session Memory API (luffy.nfp.nix:8000)";
+              };
+              headroom = {
+                command = "${lib.getExe pkgs.headroom-ai}";
+                args = [
+                  "mcp"
+                  "serve"
+                ];
+                maxResultBytes = 524288;
+                cacheTtlSeconds = 0;
+                description = "Headroom Context Token Compressor";
+              };
+              mcp-nixos = {
+                command = "${lib.getExe pkgs.mcp-nixos}";
+                args = [ ];
+              };
+              github = {
+                command = "${lib.getExe pkgs.github-mcp-server}";
+                args = [ ];
+              };
+              beeper = {
+                url = "http://127.0.0.1:23373/v0/mcp";
+                description = "Beeper Desktop Universal Chat MCP Tool Suite (WhatsApp, Signal, Telegram, Discord, Google Messages, Voice, LinkedIn)";
+              };
+            }
+        );
       };
 
       xdg.configFile."antigravity/config.json".text = builtins.toJSON {

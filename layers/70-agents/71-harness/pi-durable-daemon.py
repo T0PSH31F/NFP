@@ -39,7 +39,7 @@ DEFAULT_PROVIDER = os.environ.get("PI_PROVIDER", "jev")
 FREE_MODEL = os.environ.get("PI_FREE_MODEL", "DailyDrive")
 BALANCED_MODEL = os.environ.get("PI_DEFAULT_MODEL", "DailyDrive")
 FRONTIER_MODEL = os.environ.get("PI_FRONTIER_MODEL", "frontier")
-NFP_TODO_BIN = os.environ.get("NFP_TODO_BIN", "/home/t0psh31f/.local/bin/nfp-todo")
+NFP_TODO_BIN = os.environ.get("NFP_TODO_BIN", "/run/current-system/sw/bin/nfp-todo")
 GLADOS_TTS_BIN = os.environ.get("GLADOS_TTS_BIN", "/home/t0psh31f/.local/bin/glados-tts-cli")
 POLL_INTERVAL_SECONDS = int(os.environ.get("PI_TODO_POLL_SECONDS", "45"))
 
@@ -86,9 +86,22 @@ def get_session_dir() -> Path:
     return fallback
 
 
+def _has_valid_interpreter(path: str) -> bool:
+    try:
+        with open(path, "rb") as fh:
+            first = fh.readline(256)
+        if first.startswith(b"#!"):
+            interp = first[2:].decode("utf-8", errors="replace").strip().split()[0]
+            return os.path.exists(interp) and os.access(interp, os.X_OK)
+        return True
+    except Exception:
+        return False
+
+
 def get_todo_cmd() -> List[str]:
-    if os.path.exists(NFP_TODO_BIN) and os.access(NFP_TODO_BIN, os.X_OK):
-        return [NFP_TODO_BIN]
+    for cand in (NFP_TODO_BIN, "/run/current-system/sw/bin/nfp-todo", "/home/t0psh31f/.local/bin/nfp-todo"):
+        if os.path.exists(cand) and os.access(cand, os.X_OK) and _has_valid_interpreter(cand):
+            return [cand]
     todo_script = Path("/home/t0psh31f/Clan/NFP/layers/70-agents/75-mcp/nfp-todo-mcp.py")
     return [sys.executable, str(todo_script)]
 
@@ -491,8 +504,8 @@ async def poll_shared_todo_loop() -> None:
                             continue
                         PROCESSED_TASKS.add(task_key)
                         await decompose_and_advance_task(agent_slug, txt)
-        except Exception:
-            pass
+        except Exception as exc:
+            print(f"[pi-durable-daemon] poll_shared_todo_loop error: {exc}", file=sys.stderr, flush=True)
         await asyncio.sleep(POLL_INTERVAL_SECONDS)
 
 

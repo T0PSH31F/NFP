@@ -92,6 +92,8 @@
 
   # Prevent display power-off / blanking when plugged in
   boot.kernelParams = [ "consoleblank=0" ];
+  # Avoid aggressive disk/zram swapping when free RAM is plentiful (sanji has /persist/swapfile beneath zram0)
+  boot.kernel.sysctl."vm.swappiness" = 15;
 
   # ============================================================================
   # 03 - HARDWARE & GRAPHICS (Dell Precision 7680)

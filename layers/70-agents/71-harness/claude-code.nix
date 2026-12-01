@@ -65,6 +65,8 @@
            - Read the shared multi-agent todo board via `nfp-todo list` (or MCP tool `todo_list`).
            - Update only your fenced section (`## Claude`) via `nfp-todo --agent claude add|toggle` and claim `@claude` tasks from `## Erik` via `nfp-todo --agent claude claim`.
            - Delegate durable background tasks to Pi (`127.0.0.1:8089/v1/delegate` or `@pi` tag) or Hermes (`127.0.0.1:8085`).
+        3. **Unified `mcptoon` MCP & Skills Gateway**:
+           - All MCP servers and skills are routed behind `mcptoon`. Use `mcptoon_manifest`/`mcptoon_inspect`/`mcptoon_call` for tools and `mcptoon_resolve_skills` (`k=5`) before loading any `SKILL.md`.
       '';
     in
     lib.mkIf cfg.enable {

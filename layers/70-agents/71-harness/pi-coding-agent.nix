@@ -147,8 +147,12 @@ in
         PI_DEFAULT_MODEL = cfg.defaultModel;
         PI_FREE_MODEL = cfg.defaultModel;
         OPENAI_BASE_URL = cfg.routerEndpoint;
+        NFP_TODO_BIN = "/run/current-system/sw/bin/nfp-todo";
         XDG_RUNTIME_DIR = "/run/user/1000";
-      };
+      }
+      // lib.optionalAttrs (
+        (config.layers.layer-75.mcp.mcptoon.enable or false)
+      ) config.layers.layer-75.mcp.mcptoon.gatewayEnv;
       serviceConfig = {
         Type = "simple";
         User = user;
@@ -452,36 +456,41 @@ in
         piModelsBaseFile = pkgs.writeText "pi-models-base.json" (builtins.toJSON piModels);
 
         piMcp = {
-          mcpServers = optionalAttrs cfg.enableMcp {
-            mcp-nixos = {
-              command = "${lib.getExe pkgs.mcp-nixos}";
-              args = [ ];
-              description = "NixOS package and option query";
-            };
-            jev-decision = {
-              command = "${pkgs.python3}/bin/python3";
-              args = [ "${../75-mcp/jev-mcp.py}" ];
-              description = "Jev System-1 Decision Engine, Telemetry & Triage Oversight";
-            };
-            nfp-todo = {
-              command = "${pkgs.python3}/bin/python3";
-              args = [
-                "${../75-mcp/nfp-todo-mcp.py}"
-                "--mcp"
-                "--agent"
-                "pi"
-              ];
-              description = "Shared Multi-Agent Todo List (Pi fenced section + @pi claim)";
-            };
-            skill-author = {
-              command = "${pkgs.python3}/bin/python3";
-              args = [
-                "${../79-skills/skill_generator.py}"
-                "--mcp"
-              ];
-              description = "Dynamic on-the-fly modular skill authoring and catalog generation";
-            };
-          };
+          mcpServers = optionalAttrs cfg.enableMcp (
+            if osConfig.layers.layer-75.mcp.enable or false then
+              osConfig.layers.layer-75.mcp.clientConfigs
+            else
+              {
+                mcp-nixos = {
+                  command = "${lib.getExe pkgs.mcp-nixos}";
+                  args = [ ];
+                  description = "NixOS package and option query";
+                };
+                jev-decision = {
+                  command = "${pkgs.python3}/bin/python3";
+                  args = [ "${../75-mcp/jev-mcp.py}" ];
+                  description = "Jev System-1 Decision Engine, Telemetry & Triage Oversight";
+                };
+                nfp-todo = {
+                  command = "${pkgs.python3}/bin/python3";
+                  args = [
+                    "${../75-mcp/nfp-todo-mcp.py}"
+                    "--mcp"
+                    "--agent"
+                    "pi"
+                  ];
+                  description = "Shared Multi-Agent Todo List (Pi fenced section + @pi claim)";
+                };
+                skill-author = {
+                  command = "${pkgs.python3}/bin/python3";
+                  args = [
+                    "${../79-skills/skill_generator.py}"
+                    "--mcp"
+                  ];
+                  description = "Dynamic on-the-fly modular skill authoring and catalog generation";
+                };
+              }
+          );
         };
 
         piGlobalInstructions = ''
@@ -497,6 +506,8 @@ in
              - Hand off tasks to other agents by tagging `@hermes`, `@opencode`, `@claude`, or `@gemini`.
           3. **ExtremeRouter & Jev Tier Routing**:
              - Default provider is `extreme-router` (`${cfg.routerEndpoint}`) with OmniRoute (`${omniRouteEndpoint}`) and Jev decision router (`http://127.0.0.1:20127/v1`).
+          4. **Unified `mcptoon` MCP & Skills Gateway**:
+             - All MCP servers and skills are routed behind `mcptoon`. Use `mcptoon_manifest`/`mcptoon_inspect`/`mcptoon_call` for tools and `mcptoon_resolve_skills` (`k=5`) before loading any `SKILL.md`.
         '';
       in
       {

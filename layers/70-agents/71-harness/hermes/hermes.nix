@@ -474,8 +474,28 @@
                       }
                   mcps = doc.get("mcp_servers")
                   if isinstance(mcps, dict):
-                      for dead in ("forage", "mistral", "ncp", "sqlite", "git", "fetch", "brave-search", "paypal", "github"):
+                      for dead in (
+                          "forage", "mistral", "ncp", "sqlite", "git", "fetch", "brave-search",
+                          "paypal", "github", "himalaya", "hermes-a2a", "jev-decision",
+                          "nfp-todo", "mcp-nixos",
+                      ):
                           mcps.pop(dead, None)
+                      ${lib.optionalString
+                        (
+                          (config.layers.layer-75.mcp.enable or false) && (config.layers.layer-75.mcp.mcptoon.enable or false)
+                        )
+                        ''
+                          mcps["mcptoon"] = {
+                              "command": "${lib.getExe config.layers.layer-75.mcp.mcptoon.package}",
+                              "args": ["serve", "--format", "${config.layers.layer-75.mcp.mcptoon.format}"],
+                              "env": {
+                                  "MCPTOON_CONFIG_FILE": "${config.layers.layer-75.mcp.mcptoon.configPath}",
+                                  "MCPTOON_SKILLS_ROOTS": "${config.layers.layer-75.mcp.mcptoon.gatewayEnv.MCPTOON_SKILLS_ROOTS}",
+                                  "MCPTOON_SKILLS_VIEWS": "${config.layers.layer-75.mcp.mcptoon.gatewayEnv.MCPTOON_SKILLS_VIEWS}",
+                              },
+                          }
+                        ''
+                      }
                   with open(cfg_path, "w", encoding="utf-8") as fh:
                       yaml.safe_dump(doc, fh, sort_keys=False)
           PYEOF
@@ -785,36 +805,53 @@
                   host: "0.0.0.0"
 
             mcp_servers:
-              himalaya:
-                command: node
-                args:
-                  - /home/t0psh31f/Projects/AI/Hermes-Agent/himalaya-mcp/dist/index.js
-                env:
-                  HIMALAYA_ACCOUNT: wrighterik77
-                  HIMALAYA_BINARY: ${pkgs.himalaya}/bin/himalaya
-              hermes-a2a:
-                command: ${pkgs.python3}/bin/python3
-                args:
-                  - ${../../75-mcp/pi-a2a-mcp.py}
-                env: {}
-              jev-decision:
-                command: ${pkgs.python3}/bin/python3
-                args:
-                  - ${../../75-mcp/jev-mcp.py}
-                env: {}
-              nfp-todo:
-                command: ${pkgs.python3}/bin/python3
-                args:
-                  - ${../../75-mcp/nfp-todo-mcp.py}
-                  - --mcp
-                  - --agent
-                  - hermes
-                env:
-                  NFP_AGENT_ID: hermes
-              mcp-nixos:
-                command: ${lib.getExe pkgs.mcp-nixos}
-                args: []
-                env: {}
+              ${
+                if
+                  (config.layers.layer-75.mcp.enable or false) && (config.layers.layer-75.mcp.mcptoon.enable or false)
+                then
+                  "mcptoon:\n"
+                  + "    command: ${lib.getExe config.layers.layer-75.mcp.mcptoon.package}\n"
+                  + "    args:\n"
+                  + "      - serve\n"
+                  + "      - --format\n"
+                  + "      - ${config.layers.layer-75.mcp.mcptoon.format}\n"
+                  + "    env:\n"
+                  + "      MCPTOON_CONFIG_FILE: ${config.layers.layer-75.mcp.mcptoon.configPath}\n"
+                  + "      MCPTOON_SKILLS_ROOTS: ${config.layers.layer-75.mcp.mcptoon.gatewayEnv.MCPTOON_SKILLS_ROOTS}\n"
+                  + "      MCPTOON_SKILLS_VIEWS: ${config.layers.layer-75.mcp.mcptoon.gatewayEnv.MCPTOON_SKILLS_VIEWS}"
+                else
+                  ''
+                    himalaya:
+                      command: node
+                      args:
+                        - /home/t0psh31f/Projects/AI/Hermes-Agent/himalaya-mcp/dist/index.js
+                      env:
+                        HIMALAYA_ACCOUNT: wrighterik77
+                        HIMALAYA_BINARY: ${pkgs.himalaya}/bin/himalaya
+                    hermes-a2a:
+                      command: ${pkgs.python3}/bin/python3
+                      args:
+                        - ${../../75-mcp/pi-a2a-mcp.py}
+                      env: {}
+                    jev-decision:
+                      command: ${pkgs.python3}/bin/python3
+                      args:
+                        - ${../../75-mcp/jev-mcp.py}
+                      env: {}
+                    nfp-todo:
+                      command: ${pkgs.python3}/bin/python3
+                      args:
+                        - ${../../75-mcp/nfp-todo-mcp.py}
+                        - --mcp
+                        - --agent
+                        - hermes
+                      env:
+                        NFP_AGENT_ID: hermes
+                    mcp-nixos:
+                      command: ${lib.getExe pkgs.mcp-nixos}
+                      args: []
+                      env: {}''
+              }
           '';
         };
       };

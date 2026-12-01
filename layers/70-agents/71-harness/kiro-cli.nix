@@ -55,14 +55,19 @@ with lib;
 
       home-manager.users.${user} = { pkgs, ... }: {
         config = {
-          # Kiro CLI MCP & A2A Inter-Agent Gateway Configuration
+          # Kiro CLI MCP & A2A Inter-Agent Gateway Configuration (routed via mcptoon when enabled)
           xdg.configFile."kiro/mcp.json".text = builtins.toJSON {
-            mcpServers = optionalAttrs cfg.enableA2A {
-              mcp-nixos = {
-                command = "${lib.getExe pkgs.mcp-nixos}";
-                args = [ ];
-              };
-            };
+            mcpServers = optionalAttrs cfg.enableA2A (
+              if osConfig.layers.layer-75.mcp.enable or false then
+                osConfig.layers.layer-75.mcp.clientConfigs
+              else
+                {
+                  mcp-nixos = {
+                    command = "${lib.getExe pkgs.mcp-nixos}";
+                    args = [ ];
+                  };
+                }
+            );
           };
         };
       };

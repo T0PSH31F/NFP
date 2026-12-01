@@ -69,7 +69,24 @@
         base_url = "${routerEndpoints.extremeRouterDirect}"
         env_key = "EXTREMEROUTER_API_KEY"
         wire_api = "responses"
-      '';
+      ''
+      +
+        lib.optionalString
+          (
+            (osConfig.layers.layer-75.mcp.enable or false)
+            && (osConfig.layers.layer-75.mcp.mcptoon.enable or false)
+          )
+          ''
+
+            [mcp_servers.mcptoon]
+            command = "${lib.getExe osConfig.layers.layer-75.mcp.mcptoon.package}"
+            args = ["serve", "--format", "${osConfig.layers.layer-75.mcp.mcptoon.format}"]
+
+            [mcp_servers.mcptoon.env]
+            MCPTOON_CONFIG_FILE = "${osConfig.layers.layer-75.mcp.mcptoon.configPath}"
+            MCPTOON_SKILLS_ROOTS = "${osConfig.layers.layer-75.mcp.mcptoon.gatewayEnv.MCPTOON_SKILLS_ROOTS}"
+            MCPTOON_SKILLS_VIEWS = "${osConfig.layers.layer-75.mcp.mcptoon.gatewayEnv.MCPTOON_SKILLS_VIEWS}"
+          '';
       codexInstructions = ''
         # NFP Codex — Mandatory Operating & Voice Notification Directives
 
@@ -78,6 +95,8 @@
              `/home/t0psh31f/.local/bin/glados-tts-cli "<concise update in GLaDOS voice>" >/dev/null 2>&1 &`
         2. **Multi-Agent Communication (`~/Notes/EverOS/todo.md`)**:
            - Coordinate with other agents via `nfp-todo` (`~/Notes/EverOS/todo.md`) and the 24/7 Pi Durable Worker (`http://127.0.0.1:8089/v1/delegate`).
+        3. **Unified `mcptoon` MCP & Skills Gateway**:
+           - All MCP tools and NFP skills are behind `mcptoon`. Use `mcptoon_manifest`/`mcptoon_inspect`/`mcptoon_call` for tools and `mcptoon_resolve_skills` (`k=5`) for skills.
       '';
     in
     lib.mkIf cfg.enable {
