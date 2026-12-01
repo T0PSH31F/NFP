@@ -976,7 +976,8 @@ let
     {
       includePath,
       noctaliaPath,
-      presetEffects,
+      presetEffects ? "",
+      defaultEffectsInclude ? null,
     }:
     ''
       # ==============================================================================
@@ -995,7 +996,11 @@ let
       [include]
       files = [
         "${includePath}",
-        "${noctaliaPath}"
+        "${noctaliaPath}"${
+          lib.optionalString (defaultEffectsInclude != null) ''
+            ,
+                    "${defaultEffectsInclude}"''
+        }
       ]
 
       [include.optional]
@@ -1599,8 +1604,10 @@ in
         "xdg/umbriel/config.toml".text = mkConfigFile {
           includePath = "shaders/all-shaders.toml";
           noctaliaPath = "noctalia.toml";
-          presetEffects = presets.${cfg.themePreset}.effects;
+          defaultEffectsInclude = "presets/default-effects.toml";
         };
+
+        "xdg/umbriel/presets/default-effects.toml".text = presets.${cfg.themePreset}.effects;
 
         "xdg/uwsm/env-umbriel".text = ''
           export XDG_CURRENT_DESKTOP=Umbriel
