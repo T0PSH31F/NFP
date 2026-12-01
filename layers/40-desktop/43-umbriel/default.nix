@@ -1121,12 +1121,12 @@ let
       "Mod+Shift+F" = { action = "window-toggle-floating", repeat = false }
 
       # Screenshots (Region by default, Fullscreen with Shift, quick copy, annotate menu)
-      "Print" = { action = "spawn /home/t0psh31f/.local/bin/hypr-screenshot region", repeat = false }
-      "Shift+Print" = { action = "spawn /home/t0psh31f/.local/bin/hypr-screenshot full", repeat = false }
-      "Ctrl+Print" = { action = "spawn /home/t0psh31f/.local/bin/hypr-screenshot copy-region", repeat = false }
-      "Ctrl+Shift+Print" = { action = "spawn /home/t0psh31f/.local/bin/hypr-screenshot copy-full", repeat = false }
-      "Mod+Print" = { action = "spawn /home/t0psh31f/.local/bin/hypr-screenshot menu", repeat = false }
-      "Mod+Ctrl+S" = { action = "spawn /home/t0psh31f/.local/bin/hypr-screenshot region", repeat = false }
+      "Print" = { action = "spawn /run/current-system/sw/bin/umbriel-screenshot region", repeat = false }
+      "Shift+Print" = { action = "spawn /run/current-system/sw/bin/umbriel-screenshot full", repeat = false }
+      "Ctrl+Print" = { action = "spawn /run/current-system/sw/bin/umbriel-screenshot copy-region", repeat = false }
+      "Ctrl+Shift+Print" = { action = "spawn /run/current-system/sw/bin/umbriel-screenshot copy-full", repeat = false }
+      "Mod+Print" = { action = "spawn /run/current-system/sw/bin/umbriel-screenshot menu", repeat = false }
+      "Mod+Ctrl+S" = { action = "spawn /run/current-system/sw/bin/umbriel-screenshot region", repeat = false }
       "Mod+T" = { action = "scratchpad-toggle terminal", repeat = false }
       "Mod+Y" = { action = "scratchpad-toggle yazi", repeat = false }
       "Mod+Shift+Y" = { action = "scratchpad-toggle yazelix", repeat = false }
@@ -1632,6 +1632,86 @@ in
       systemPackages = [
         cfg.package
         umbrielThemeSwitcher
+        pkgs.grim
+        pkgs.slurp
+        pkgs.swappy
+        pkgs.libnotify
+        (pkgs.writeShellApplication {
+          name = "umbriel-screenshot";
+          runtimeInputs = with pkgs; [
+            coreutils
+            grim
+            slurp
+            swappy
+            libnotify
+            wl-clipboard
+            xdg-utils
+            rofi
+          ];
+          text = ''
+            MODE="''${1:-region}"
+            SAVE_DIR="''${HOME}/Pictures/Screenshots"
+            TIMESTAMP=$(date +%Y-%m-%d-%H%M%S)
+            FILENAME="screenshot-$TIMESTAMP.png"
+            FILEPATH="$SAVE_DIR/$FILENAME"
+            mkdir -p "$SAVE_DIR"
+
+            case "$MODE" in
+              edit|region)
+                GEOM=$(slurp 2>/dev/null) || exit 0
+                [ -z "$GEOM" ] && exit 0
+                grim -g "$GEOM" "$FILEPATH"
+                wl-copy --type image/png < "$FILEPATH"
+                ACTION=$(notify-send -t 8000 -u low -i "$FILEPATH" \
+                  -a "Screenshot" "Screenshot Captured" "Copied to clipboard. Click to annotate." \
+                  -A "annotate=Annotate" \
+                  -A "open=Open" 2>/dev/null || true)
+                if [ "$ACTION" = "annotate" ]; then
+                  exec swappy -f "$FILEPATH"
+                elif [ "$ACTION" = "open" ]; then
+                  exec xdg-open "$SAVE_DIR"
+                fi
+                ;;
+              edit-full|full)
+                grim "$FILEPATH"
+                wl-copy --type image/png < "$FILEPATH"
+                ACTION=$(notify-send -t 8000 -u low -i "$FILEPATH" \
+                  -a "Screenshot" "Full Screen Captured" "Copied to clipboard. Click to annotate." \
+                  -A "annotate=Annotate" \
+                  -A "open=Open" 2>/dev/null || true)
+                if [ "$ACTION" = "annotate" ]; then
+                  exec swappy -f "$FILEPATH"
+                elif [ "$ACTION" = "open" ]; then
+                  exec xdg-open "$SAVE_DIR"
+                fi
+                ;;
+              copy-region)
+                GEOM=$(slurp 2>/dev/null) || exit 0
+                [ -z "$GEOM" ] && exit 0
+                grim -g "$GEOM" - | wl-copy --type image/png
+                notify-send -t 2000 -u low -i camera-photo "Screenshot Copied" "Region copied to clipboard" 2>/dev/null || true
+                ;;
+              copy-full)
+                grim - | wl-copy --type image/png
+                notify-send -t 2000 -u low -i camera-photo "Screenshot Copied" "Full screen copied to clipboard" 2>/dev/null || true
+                ;;
+              menu)
+                CHOICE=$(printf "1. Region (Save + Copy)\n2. Full Screen (Save + Copy)\n3. Quick Copy Region\n4. Quick Copy Screen" | rofi -dmenu -p "Screenshot" -i 2>/dev/null) || exit 0
+                case "$CHOICE" in
+                  *Region*Save*) exec "$0" region ;;
+                  *Full*Save*) exec "$0" full ;;
+                  *Copy*Region*) exec "$0" copy-region ;;
+                  *Copy*Screen*) exec "$0" copy-full ;;
+                  *) exit 0 ;;
+                esac
+                ;;
+              *)
+                echo "Usage: umbriel-screenshot {region|full|copy-region|copy-full|menu}" >&2
+                exit 1
+                ;;
+            esac
+          '';
+        })
         (pkgs.writeShellScriptBin "umbriel-switch-theme" ''exec ${umbrielThemeSwitcher}/bin/umbriel-theme "$@"'')
         (pkgs.writeTextFile {
           name = "umbriel-uwsm-wayland-session";
