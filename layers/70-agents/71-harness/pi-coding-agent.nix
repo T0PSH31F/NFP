@@ -164,6 +164,62 @@ in
       };
     };
 
+    systemd.services.pi-crypto-cycle =
+      mkIf (cfg.enableDaemon && config.networking.hostName == "luffy")
+        {
+          description = "Recurring 24/7 Pi Zero-Capital Crypto Strategy Cycle";
+          after = [ "pi-durable-daemon.service" ];
+          wants = [ "pi-durable-daemon.service" ];
+          serviceConfig = {
+            Type = "oneshot";
+            User = user;
+            Group = "users";
+            WorkingDirectory = "/home/${user}";
+            ExecStart =
+              let
+                triggerScript = pkgs.writeScript "pi-crypto-cycle" ''
+                  #!${pkgs.python3}/bin/python3
+                  import json, pathlib, urllib.request
+                  mission = pathlib.Path("/home/${user}/Notes/EverOS/pi-crypto-mission.md")
+                  if not mission.exists():
+                      raise SystemExit(0)
+                  prompt = (
+                      "Run one scheduled cycle of /home/${user}/Notes/EverOS/pi-crypto-mission.md. "
+                      "Read /home/${user}/Notes/EverOS/crypto-intel.md and /home/${user}/Notes/EverOS/hermes-crypto-feed.md "
+                      "(if present), vet ROI/safety cleanly with ZERO capital and NO CAPTCHA/anti-bot bypassing, "
+                      "execute any [SAFE-AUTO] non-gated research/prep, and append a concise timestamped entry to "
+                      "/home/${user}/Notes/EverOS/crypto-ledger.md."
+                  )
+                  req = urllib.request.Request(
+                      "http://127.0.0.1:${toString cfg.daemonPort}/v1/delegate",
+                      data=json.dumps({
+                          "task": prompt,
+                          "session_id": "pi-crypto-mission",
+                          "model": "${cfg.defaultModel}",
+                          "timeout": 240,
+                          "notify_voice": False,
+                      }).encode("utf-8"),
+                      headers={"Content-Type": "application/json"},
+                      method="POST",
+                  )
+                  with urllib.request.urlopen(req, timeout=260) as resp:
+                      print(resp.read().decode("utf-8", errors="replace"))
+                '';
+              in
+              "${triggerScript}";
+          };
+        };
+
+    systemd.timers.pi-crypto-cycle = mkIf (cfg.enableDaemon && config.networking.hostName == "luffy") {
+      description = "Schedule 24/7 Pi Zero-Capital Crypto Strategy Cycle every 2 hours";
+      wantedBy = [ "timers.target" ];
+      timerConfig = {
+        OnCalendar = "0/2:30:00";
+        RandomizedDelaySec = "2m";
+        Persistent = true;
+      };
+    };
+
     environment.systemPackages = optional (cfg.package != null) cfg.package ++ [
       (pkgs.writeShellScriptBin "nfp-llm-doctor" (
         builtins.readFile ../../00-cyberia/06-scripts/nfp-llm-doctor.sh
