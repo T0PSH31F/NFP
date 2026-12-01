@@ -69,4 +69,15 @@
 
 | Date | Incident Type | Context / Root Cause | Applied Countermeasure / Mutation | Gatekeeper Status |
 | :--- | :--- | :--- | :--- | :--- |
+| 2026-11-30 | Failed Tool: pi-task | Error: Process exited with code 1: Warning: Model "free-f (Count: 2) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-11-30 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[cere (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-11-30 | Failed Tool: pi-task | Error: Process exited with code 1: Warning: No project se (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-11-30 | Failed Tool: pi-task | Error: Process exited with code 1: Warning: No project se (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-11-30 | Failed Tool: pi-task | Error: Process exited with code 1: Warning: No project se (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-11-30 | Failed Tool: pi-task | Error: Process exited with code 1: Warning: No project se (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-11-30 | Failed Tool: pi-task | Error: Process exited with code 1: Warning: No project se (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-11-30 | Failed Tool: pi-task | Error: Process exited with code 1: Warning: No project se (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-11-30 | Failed Tool: pi-task | Error: Process exited with code 1: Warning: No project se (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-11-30 | Failed Tool: pi-task | Error: Process exited with code 1: Warning: No project se (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-11-30 | Failed Tool: pi-task | Error: Process exited with code 1: Warning: No project se (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
 | 2026-10-28 | Initial Calibration | Baseline playbook synthesis | Established 4-tier weakness taxonomy and SQLite schemas | PASSED (`./init.sh`) |

@@ -111,6 +111,13 @@ in
           ../../00-cyberia/02-assets/sddm_background/thousand-sunny.mp4
         else
           cfg.sddm-astronaut.videoBackground;
+      # SDDM's upstream wayland-session ends with unquoted `exec $@`, which
+      # word-splits desktop Exec= args containing spaces (e.g. uwsm -C "...").
+      sddmWaylandSession = pkgs.runCommand "sddm-wayland-session" { } ''
+        sed 's|^exec \$@$|if [ "$#" -eq 1 ]; then eval "exec $1"; else exec "$@"; fi|' \
+          ${pkgs.kdePackages.sddm}/share/sddm/scripts/wayland-session > $out
+        chmod +x $out
+      '';
     in
     lib.mkMerge [
       # ── Noctalia Greeter ──────────────────────────────────────────────
@@ -231,7 +238,10 @@ in
             gst_all_1.gst-plugins-bad
             gst_all_1.gst-libav
           ];
-          settings.General.GreeterEnvironment = "QT_ENABLE_HIGHDPI_SCALING=1,QT_SCALE_FACTOR_ROUNDING_POLICY=PassThrough";
+          settings = {
+            General.GreeterEnvironment = "QT_ENABLE_HIGHDPI_SCALING=1,QT_SCALE_FACTOR_ROUNDING_POLICY=PassThrough";
+            Wayland.SessionCommand = "${sddmWaylandSession}";
+          };
           theme = "sddm-astronaut-theme";
         };
 
@@ -273,6 +283,7 @@ in
         services.displayManager.sddm = {
           enable = true;
           wayland.enable = true;
+          settings.Wayland.SessionCommand = "${sddmWaylandSession}";
         };
       })
 
