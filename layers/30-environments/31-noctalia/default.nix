@@ -95,7 +95,11 @@ in
   };
 
   home =
-    { lib, ... }:
+    {
+      lib,
+      osConfig ? { },
+      ...
+    }:
     let
       communityPluginsSrc =
         inputs.noctalia-community-plugins or (pkgs.fetchFromGitHub {
@@ -239,7 +243,30 @@ in
           evtest
           gpu-screen-recorder
           ffmpeg
-          inputs.gslapper.packages.${pkgs.stdenv.hostPlatform.system}.default
+          (
+            let
+              rawGslapper = inputs.gslapper.packages.${pkgs.stdenv.hostPlatform.system}.default;
+            in
+            if (osConfig.hardware.nvidia.prime.offload.enable or false) then
+              pkgs.symlinkJoin {
+                name = "gslapper-igpu";
+                paths = [ rawGslapper ];
+                nativeBuildInputs = [ pkgs.makeWrapper ];
+                postBuild = ''
+                  rm -f $out/bin/gslapper
+                  makeWrapper ${rawGslapper}/bin/gslapper $out/bin/gslapper \
+                    --set __EGL_VENDOR_LIBRARY_FILENAMES /run/opengl-driver/share/glvnd/egl_vendor.d/50_mesa.json \
+                    --set __GLX_VENDOR_LIBRARY_NAME mesa \
+                    --set VK_ICD_FILENAMES /run/opengl-driver/share/vulkan/icd.d/intel_icd.x86_64.json \
+                    --set LIBVA_DRIVER_NAME iHD \
+                    --set GST_VAAPI_ALL_DRIVERS 1 \
+                    --set CUDA_VISIBLE_DEVICES "" \
+                    --set GST_PLUGIN_FEATURE_RANK "nvh264dec:NONE,nvh265dec:NONE,nvh264sldec:NONE,nvh265sldec:NONE"
+                '';
+              }
+            else
+              rawGslapper
+          )
           socat
           libsecret
           python3
