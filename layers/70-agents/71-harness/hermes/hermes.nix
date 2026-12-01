@@ -485,14 +485,16 @@
                           (config.layers.layer-75.mcp.enable or false) && (config.layers.layer-75.mcp.mcptoon.enable or false)
                         )
                         ''
-                          mcps["mcptoon"] = {
-                              "command": "${lib.getExe config.layers.layer-75.mcp.mcptoon.package}",
-                              "args": ["serve", "--format", "${config.layers.layer-75.mcp.mcptoon.format}"],
-                              "env": {
-                                  "MCPTOON_CONFIG_FILE": "${config.layers.layer-75.mcp.mcptoon.configPath}",
-                                  "MCPTOON_SKILLS_ROOTS": "${config.layers.layer-75.mcp.mcptoon.gatewayEnv.MCPTOON_SKILLS_ROOTS}",
-                                  "MCPTOON_SKILLS_VIEWS": "${config.layers.layer-75.mcp.mcptoon.gatewayEnv.MCPTOON_SKILLS_VIEWS}",
-                              },
+                          doc["mcp_servers"] = {
+                              "mcptoon": {
+                                  "command": "${lib.getExe config.layers.layer-75.mcp.mcptoon.package}",
+                                  "args": ["serve", "--format", "${config.layers.layer-75.mcp.mcptoon.format}"],
+                                  "env": {
+                                      "MCPTOON_CONFIG_FILE": "${config.layers.layer-75.mcp.mcptoon.configPath}",
+                                      "MCPTOON_SKILLS_ROOTS": "${config.layers.layer-75.mcp.mcptoon.gatewayEnv.MCPTOON_SKILLS_ROOTS}",
+                                      "MCPTOON_SKILLS_VIEWS": "${config.layers.layer-75.mcp.mcptoon.gatewayEnv.MCPTOON_SKILLS_VIEWS}",
+                                  },
+                              }
                           }
                         ''
                       }
