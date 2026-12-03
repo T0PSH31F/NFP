@@ -32,14 +32,33 @@ with lib;
       default = null;
       description = "Optional backup destination directory for consolidated Calibre library snapshots";
     };
+
+    automated = mkOption {
+      type = types.bool;
+      default = true;
+      description = "Use Calibre-Web-Automated (crocodilestick/calibre-web-automated) OCI container instead of upstream calibre-web";
+    };
+
+    ingestPath = mkOption {
+      type = types.str;
+      default = "/storage/Calibre/cwa-ingest";
+      description = "Watch/ingest directory mounted to /cwa-book-ingest (files dropped here are imported and deleted)";
+    };
+
+    image = mkOption {
+      type = types.str;
+      default = "ghcr.io/crocodilestick/calibre-web-automated:latest";
+      description = "OCI image for Calibre-Web-Automated";
+    };
   };
 
   config = mkIf config.services.calibre-web-app.enable (
     let
+      cfg = config.services.calibre-web-app;
       isExternalPath =
-        hasPrefix "/mnt/" config.services.calibre-web-app.libraryPath
-        || hasPrefix "/storage/" config.services.calibre-web-app.libraryPath
-        || hasPrefix "/data/" config.services.calibre-web-app.libraryPath;
+        hasPrefix "/mnt/" cfg.libraryPath
+        || hasPrefix "/storage/" cfg.libraryPath
+        || hasPrefix "/data/" cfg.libraryPath;
     in
     {
       nfp.services.calibre-web = {
@@ -61,7 +80,7 @@ with lib;
           enable = true;
           category = "robin";
           order = 15;
-          title = "Calibre-Web";
+          title = if cfg.automated then "Calibre-Web Automated" else "Calibre-Web";
           subtitle = "Ancient Poneglyphs Library";
           icon = "calibre-web";
           metric = {
@@ -75,15 +94,15 @@ with lib;
         };
       };
 
-      # Native NixOS Calibre-Web service
-      services.calibre-web = {
+      # Native NixOS Calibre-Web service (disabled when using Calibre-Web-Automated)
+      services.calibre-web = mkIf (!cfg.automated) {
         enable = true;
-        listen.port = config.services.calibre-web-app.port;
+        listen.port = cfg.port;
         listen.ip = "0.0.0.0";
-        dataDir = config.services.calibre-web-app.dataDir;
+        dataDir = cfg.dataDir;
 
         options = {
-          calibreLibrary = config.services.calibre-web-app.libraryPath;
+          calibreLibrary = cfg.libraryPath;
           enableBookUploading = true;
           enableBookConversion = true;
           reverseProxyAuth = mkIf (config.layers.layer-20.services.auth.authentik.enable or false) {
@@ -93,26 +112,75 @@ with lib;
         };
       };
 
+      # Preserve calibre-web system user/group when running CWA container
+      users.users.calibre-web = mkIf cfg.automated {
+        isSystemUser = true;
+        group = "calibre-web";
+        home = cfg.dataDir;
+      };
+      users.groups.calibre-web = mkIf cfg.automated { };
+
+      virtualisation.oci-containers.containers.calibre-web-automated = mkIf cfg.automated {
+        image = cfg.image;
+        autoStart = true;
+        ports = [ "${toString cfg.port}:8083" ];
+        environment = {
+          PUID = "990";
+          PGID = "946";
+          TZ = config.time.timeZone or "America/Los_Angeles";
+          TRUSTED_PROXY_COUNT = "2";
+        };
+        volumes = [
+          "${cfg.dataDir}:/config"
+          "${cfg.ingestPath}:/cwa-book-ingest"
+          "${cfg.libraryPath}:/calibre-library"
+        ];
+      };
+
       # Create necessary directories (0775 calibre-web:media allows both calibre-web and human/media access)
       users.groups.media = { };
 
       systemd.tmpfiles.rules = [
-        "d ${config.services.calibre-web-app.dataDir} 0755 calibre-web calibre-web -"
-        "d ${config.services.calibre-web-app.libraryPath} 0775 calibre-web media -"
+        "d ${cfg.dataDir} 0755 calibre-web calibre-web -"
+        "d ${cfg.libraryPath} 0775 calibre-web media -"
+      ]
+      ++ optionals cfg.automated [
+        "d ${cfg.ingestPath} 0775 calibre-web media -"
       ];
 
       # Auto-initialize empty metadata.db if missing so service does not crash on pre-start check
-      systemd.services.calibre-web.unitConfig = mkIf isExternalPath {
-        RequiresMountsFor = [ config.services.calibre-web-app.libraryPath ];
+      systemd.services.calibre-web.unitConfig = mkIf ((!cfg.automated) && isExternalPath) {
+        RequiresMountsFor = [ cfg.libraryPath ];
       };
 
-      systemd.services.calibre-web.preStart = lib.mkBefore ''
-        if [ -n "${toString config.services.calibre-web-app.libraryPath}" ] && [ ! -f "${config.services.calibre-web-app.libraryPath}/metadata.db" ]; then
-          mkdir -p "${config.services.calibre-web-app.libraryPath}"
-          ${pkgs.calibre}/bin/calibredb list --library-path "${config.services.calibre-web-app.libraryPath}" >/dev/null 2>&1 || true
-          chown -R calibre-web:media "${config.services.calibre-web-app.libraryPath}" || true
-        fi
-      '';
+      systemd.services.calibre-web.preStart = mkIf (!cfg.automated) (
+        lib.mkBefore ''
+          if [ -n "${toString cfg.libraryPath}" ] && [ ! -f "${cfg.libraryPath}/metadata.db" ]; then
+            mkdir -p "${cfg.libraryPath}"
+            ${pkgs.calibre}/bin/calibredb list --library-path "${cfg.libraryPath}" >/dev/null 2>&1 || true
+            chown -R calibre-web:media "${cfg.libraryPath}" || true
+          fi
+        ''
+      );
+
+      systemd.services.podman-calibre-web-automated = mkIf cfg.automated {
+        unitConfig = mkIf isExternalPath {
+          RequiresMountsFor = [
+            cfg.libraryPath
+            cfg.ingestPath
+          ];
+        };
+        preStart = ''
+          if [ -f "${cfg.dataDir}/app.db" ] && [ ! -f "${cfg.dataDir}/app.db.pre-cwa.bak" ]; then
+            cp -a "${cfg.dataDir}/app.db" "${cfg.dataDir}/app.db.pre-cwa.bak"
+          fi
+          if [ -n "${toString cfg.libraryPath}" ] && [ ! -f "${cfg.libraryPath}/metadata.db" ]; then
+            mkdir -p "${cfg.libraryPath}"
+            ${pkgs.calibre}/bin/calibredb list --library-path "${cfg.libraryPath}" >/dev/null 2>&1 || true
+            chown -R calibre-web:media "${cfg.libraryPath}" || true
+          fi
+        '';
+      };
 
       # Periodic non-destructive backup of consolidated Calibre Library (metadata.db via sqlite3 + rsync)
       systemd.services.calibre-library-backup = mkIf (config.services.calibre-web-app.backupDir != null) {
@@ -165,7 +233,7 @@ with lib;
           {
             description = "Sync Authentik VIP/Family/Friend/Admin users & dark theme into Calibre-Web";
             after = [
-              "calibre-web.service"
+              (if cfg.automated then "podman-calibre-web-automated.service" else "calibre-web.service")
               "postgresql.service"
             ];
             wantedBy = [ "multi-user.target" ];
