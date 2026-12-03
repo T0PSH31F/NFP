@@ -166,7 +166,9 @@ in
       user = config.layers.meta.primaryUser or "t0psh31f";
       isDesktop = elem "desktop" (config.machine.tags or [ ]);
       npxCmd = if pkgs ? nodejs then lib.getExe' pkgs.nodejs "npx" else "npx";
-      posthogSecretPath = config.sops.secrets.posthog_api_key.path or "/run/secrets/posthog_api_key";
+      posthogSecretPath =
+        config.home-manager.users.${user}.sops.secrets.posthog_api_key.path
+          or "/home/${user}/.config/sops-nix/secrets/posthog_api_key";
       posthogMcpBridge = pkgs.writeShellScriptBin "posthog-mcp-bridge" ''
         set -euo pipefail
         TOKEN="''${POSTHOG_PERSONAL_API_KEY:-}"
