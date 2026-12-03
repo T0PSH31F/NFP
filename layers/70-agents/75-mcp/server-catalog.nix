@@ -166,6 +166,18 @@ in
       user = config.layers.meta.primaryUser or "t0psh31f";
       isDesktop = elem "desktop" (config.machine.tags or [ ]);
       npxCmd = if pkgs ? nodejs then lib.getExe' pkgs.nodejs "npx" else "npx";
+      posthogSecretPath = config.sops.secrets.posthog_api_key.path or "/run/secrets/posthog_api_key";
+      posthogMcpBridge = pkgs.writeShellScriptBin "posthog-mcp-bridge" ''
+        set -euo pipefail
+        TOKEN="''${POSTHOG_PERSONAL_API_KEY:-}"
+        if [ -z "$TOKEN" ] && [ -r "${posthogSecretPath}" ]; then
+          TOKEN="$(< "${posthogSecretPath}")"
+        fi
+        if [ -n "$TOKEN" ]; then
+          exec ${npxCmd} -y mcp-remote@latest https://mcp.posthog.com/mcp --header "Authorization:Bearer $TOKEN"
+        fi
+        exec ${npxCmd} -y mcp-remote@latest https://mcp.posthog.com/mcp
+      '';
 
       enabledServers = filterAttrs (_n: s: s.enable) cfg.servers;
 
@@ -468,6 +480,17 @@ in
           maxResultBytes = 1048576;
           cacheTtlSeconds = 0;
           description = "Vercel deployment MCP endpoint";
+        };
+        posthog = {
+          enable = pkgs ? nodejs;
+          transport = "stdio";
+          command = lib.getExe posthogMcpBridge;
+          domain = "monitoring";
+          risk = "write";
+          approval = "write";
+          maxResultBytes = 1048576;
+          cacheTtlSeconds = 0;
+          description = "PostHog analytics, feature flags, and product telemetry MCP bridge";
         };
       };
 

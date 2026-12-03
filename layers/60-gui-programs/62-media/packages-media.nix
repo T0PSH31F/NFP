@@ -16,9 +16,11 @@ in
   config = lib.mkIf config.layers.layer-60.gui.media-packages.enable {
     environment.systemPackages = [
       pkgs.davinci-resolve
-      pkgs.deluge
+      # pkgs.deluge
       pkgs.ffmpeg
       pkgs.jellyfin-desktop
+      pkgs.megabasterd
+      pkgs.motrix
       pkgs.orca
       pkgs.qbittorrent
       pkgs.webtorrent_desktop
