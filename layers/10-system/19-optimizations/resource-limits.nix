@@ -53,14 +53,20 @@ in
           };
         };
 
-        # Calibre-Web
-        calibre-web = {
-          serviceConfig = {
-            Slice = lib.mkForce "background.slice";
-            MemoryHigh = "512M";
-            MemoryMax = "1G";
+        # Calibre-Web (native or CWA container)
+        ${
+          if (config.services.calibre-web-app.automated or false) then
+            "podman-calibre-web-automated"
+          else
+            "calibre-web"
+        } =
+          lib.mkIf (config.services.calibre-web-app.enable or false) {
+            serviceConfig = {
+              Slice = lib.mkForce "background.slice";
+              MemoryHigh = "512M";
+              MemoryMax = "1G";
+            };
           };
-        };
 
         # AI Services (Common ones)
         localai = {
