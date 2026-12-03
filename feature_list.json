@@ -238,6 +238,20 @@
           "at": "2026-11-08T14:12:00Z"
         }
       ]
+    },
+    {
+      "id": "affiliate-mission-maximization",
+      "priority": 25,
+      "name": "Maximize affiliate link opportunities for Streaming Liberation Suite 2026",
+      "behavior": "Act as Erik Wright under lovelainautomations@gmail.com to maximize affiliate link opportunities for the Streaming Liberation Suite 2026. Use Himalaya for email and Camoufox for browser operations. Follow mission spec in ~/Notes/EverOS/hermes-affiliate-mission.md.",
+      "verification": [
+        "./layers/00-cyberia/06-scripts/nfp-check.sh static",
+        "./layers/00-cyberia/06-scripts/nfp-check.sh eval"
+      ],
+      "state": "in-progress",
+      "claimedBy": "hermes",
+      "blockedReason": null,
+      "evidence": []
     }
   ]
 }
