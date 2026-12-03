@@ -259,6 +259,12 @@
           sops.secrets.browser_use_api = {
             sopsFile = ../../../layers/00-cyberia/03-treasure/secrets/external_services.yaml;
           };
+          sops.secrets.posthog_api_key = {
+            sopsFile = ../../../layers/00-cyberia/03-treasure/secrets/external_services.yaml;
+            owner = "t0psh31f";
+            group = "users";
+            mode = "0440";
+          };
           sops.secrets.context7_api_we77 = {
             sopsFile = ../../../layers/00-cyberia/03-treasure/secrets/external_services.yaml;
           };
