@@ -921,7 +921,7 @@ let
         disk_used_gb = 0.0
         disk_total_gb = 0.0
         disk_pct = 0.0
-        for chart in ["disk_space./nix", "disk_space./", "disk_space./persist", "disk_space./storage", "disk_space./var/log"]:
+        for chart in ["disk_space./nix", "disk_space./", "disk_space./persist", "disk_space./Vegapunk_Records", "disk_space./storage", "disk_space./var/log"]:
             try:
                 with make_http_request(f"{used_ep}/api/v1/data?chart={chart}&points=1&after=-10", timeout=timeout) as resp:
                     data = json.loads(resp.read().decode("utf-8"))
@@ -1170,8 +1170,7 @@ let
             cur_host = socket.gethostname()
 
             hosts_to_query = [
-                ("z0r0", "z0r0 (Workstation/AI)", ["http://127.0.0.1:19999", "http://z0r0.nfp.nix:19999", "http://100.64.0.1:19999", "http://100.80.146.121:19999"]),
-                ("luffy", "luffy (Homelab Server)", ["http://127.0.0.1:19999", "http://luffy.nfp.nix:19999", "http://100.64.0.3:19999", "http://100.80.146.120:19999"]),
+                ("luffy", "luffy (Homelab / AI Server)", ["http://127.0.0.1:19999", "http://luffy.nfp.nix:19999", "http://100.64.0.3:19999", "http://100.80.146.120:19999"]),
                 ("sanji", "sanji (Workstation / Precision 7680)", ["http://127.0.0.1:19999", "http://sanji.nfp.nix:19999", "http://100.64.0.6:19999", "http://192.168.1.68:19999"]),
             ]
 

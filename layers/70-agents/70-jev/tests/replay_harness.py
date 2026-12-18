@@ -197,7 +197,7 @@ GOLDEN_SET: List[Dict[str, Any]] = [
         "id": "G14",
         "category": "simple_qa",
         "headers": {"X-Consumer-Username": "pi"},
-        "payload": {"messages": [{"role": "user", "content": "Format this list of three hostnames as a JSON array: z0r0, luffy, sanji."}]},
+        "payload": {"messages": [{"role": "user", "content": "Format this list of three hostnames as a JSON array: chopper, luffy, sanji."}]},
         "expected_tier": "free-first",
         "est_tokens": 600,
     },

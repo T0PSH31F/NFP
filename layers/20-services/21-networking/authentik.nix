@@ -1539,7 +1539,7 @@ in
           '';
         };
 
-        # Navidrome (hosted on z0r0 via encrypted Tailnet; forward_auth on web UI, preserve Subsonic /rest/*)
+        # Navidrome (hosted locally on luffy; forward_auth on web UI, preserve Subsonic /rest/*)
         "navidrome.${publicDomain}" = {
           useACMEHost = publicDomain;
           extraConfig = ''
@@ -1555,10 +1555,10 @@ in
                 copy_headers X-Authentik-Username X-Authentik-Groups X-Authentik-Entitlements X-Authentik-Email X-Authentik-Name X-Authentik-Uid
                 trusted_proxies private_ranges
               }
-              reverse_proxy http://100.64.0.1:4533
+              reverse_proxy http://127.0.0.1:4533
             }
             handle {
-              reverse_proxy http://100.64.0.1:4533
+              reverse_proxy http://127.0.0.1:4533
             }
           '';
         };

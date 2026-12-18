@@ -17,7 +17,7 @@ let
   cfg = config.layers.layer-50.cli;
 
   # Image Assets
-  z0r0Asset = ../../../layers/00-cyberia/02-assets/png-ico/roronoa-zoro-monkey-d-luffy-one-piece-vinsmoke-sanji-one-piece-f28baea931e3d454307ef781771688d6.png;
+  sanjiAsset = ../../../layers/00-cyberia/02-assets/png-ico/Sanjivinsmoke.png;
   luffyAsset = ../../../layers/00-cyberia/02-assets/png-ico/Luffyrave.png;
   namiAsset = ../../../layers/00-cyberia/02-assets/png-ico/Nami2.png;
 
@@ -28,7 +28,7 @@ let
     HOST="$(hostname 2>/dev/null || echo "unknown")"
 
     case "$HOST" in
-      z0r0*) TITLE="Z0R0"; SUBTITLE="RORONOA ZORO // DAILY-DRIVER WORKSTATION" ;;
+      sanji*) TITLE="SANJI"; SUBTITLE="VINSMOKE SANJI // MOBILE WORKSTATION" ;;
       luffy*) TITLE="LUFFY"; SUBTITLE="MONKEY D. LUFFY // HOMELAB" ;;
       nami*) TITLE="NAMI"; SUBTITLE="CAT BURGLAR NAMI // CONTROL PLANE" ;;
       *) TITLE="NFP"; SUBTITLE="NIX FLAKE PIRATES" ;;
@@ -171,9 +171,9 @@ let
     HOST_LABEL=""
 
     case "$HOST" in
-      z0r0*)
-        IMAGE_PATH="${z0r0Asset}"
-        HOST_LABEL="Z0R0 // RORONOA ZORO // DAILY-DRIVER WORKSTATION"
+      sanji*)
+        IMAGE_PATH="${sanjiAsset}"
+        HOST_LABEL="SANJI // VINSMOKE SANJI // MOBILE WORKSTATION"
         ;;
       luffy*)
         IMAGE_PATH="${luffyAsset}"

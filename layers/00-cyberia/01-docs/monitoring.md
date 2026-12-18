@@ -1,6 +1,6 @@
 # NFP Monitoring & Observability Architecture
 
-This document describes the observability stack deployed in NFP across `z0r0` and `luffy`.
+This document describes the observability stack deployed in NFP across `luffy` and `sanji`.
 
 ## Architecture Overview
 

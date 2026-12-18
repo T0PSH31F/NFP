@@ -2,6 +2,7 @@
 {
   imports = [
     (mkDendriticModule "alertmanager-ntfy" ./alertmanager-ntfy.nix)
+    (mkDendriticModule "disk-health" ./disk-health.nix)
     (mkDendriticModule "fleet-healthcheck" ./fleet-healthcheck.nix)
     (mkDendriticModule "glances" ./glances.nix)
     (mkDendriticModule "homarr" ./homarr.nix)

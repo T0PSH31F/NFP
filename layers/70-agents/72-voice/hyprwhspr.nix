@@ -19,19 +19,60 @@ let
     if [ "${if cfg.useDiscreteGpu && hasNvidia then "1" else "0"}" = "1" ]; then
       export VOXTYPE_VULKAN_DEVICE=nvidia
       export VK_DRIVER_FILES=/run/opengl-driver/share/vulkan/icd.d/nvidia_icd.json
-    elif [ -f /run/opengl-driver/share/vulkan/icd.d/intel_icd.x86_64.json ]; then
+    elif [ "${
+      if cfg.engine == "whisper" then "1" else "0"
+    }" = "1" ] && [ -f /run/opengl-driver/share/vulkan/icd.d/intel_icd.x86_64.json ]; then
       export VK_DRIVER_FILES=/run/opengl-driver/share/vulkan/icd.d/intel_icd.x86_64.json
     fi
-    exec /run/current-system/sw/bin/voxtype --flash-attention --eager-processing --threads 16 daemon
+    exec /run/current-system/sw/bin/voxtype \
+      ${optionalString (cfg.engine != null) "--engine ${cfg.engine}"} \
+      ${optionalString (cfg.engine == "whisper") "--flash-attention"} \
+      ${optionalString cfg.gpuIsolation "--gpu-isolation"} \
+      ${optionalString cfg.eagerProcessing "--eager-processing"} \
+      ${optionalString cfg.onDemandLoading "--on-demand-loading"} \
+      --threads ${toString cfg.threads} \
+      daemon
   '';
 in
 {
   options.layers.layer-72.voice.hyprwhspr = {
     enable = mkEnableOption "Wayland global push-to-talk speech-to-text service (voxtype)";
+    engine = mkOption {
+      type = types.nullOr (
+        types.enum [
+          "whisper"
+          "parakeet"
+          "moonshine"
+          "sensevoice"
+        ]
+      );
+      default = "parakeet";
+      description = "Transcription engine override (defaults to parakeet via voxtype-onnx; set to null to defer to ~/.config/voxtype/config.toml).";
+    };
     useDiscreteGpu = mkOption {
       type = types.bool;
       default = false;
       description = "Pin voxtype Vulkan inference to discrete NVIDIA GPU instead of Intel iGPU (uses ~1.46 GB VRAM).";
+    };
+    gpuIsolation = mkOption {
+      type = types.bool;
+      default = true;
+      description = "Run transcription in a subprocess so GPU/UMA buffers are released after each recording.";
+    };
+    eagerProcessing = mkOption {
+      type = types.bool;
+      default = false;
+      description = "Transcribe chunks while recording continues (allocates duplicate GPU inference states; disabled to prevent UMA RAM spikes).";
+    };
+    onDemandLoading = mkOption {
+      type = types.bool;
+      default = false;
+      description = "Load the speech model only during recording instead of keeping it resident.";
+    };
+    threads = mkOption {
+      type = types.int;
+      default = 8;
+      description = "Number of CPU threads passed to voxtype.";
     };
   };
 
@@ -58,6 +99,10 @@ in
         ExecStart = "${voxtypeLaunch}";
         Restart = "on-failure";
         RestartSec = 3;
+        # Always sacrifice voxtype before the Wayland compositor under memory pressure.
+        OOMScoreAdjust = 500;
+        MemoryHigh = "2500M";
+        MemoryMax = "3500M";
       };
     };
   };

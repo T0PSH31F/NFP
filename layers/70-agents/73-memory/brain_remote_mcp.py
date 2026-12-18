@@ -37,7 +37,7 @@ TOOLS = [
         "description": "Ingest a single PDF/EPUB/Markdown/HTML book or file path on luffy into the Brain RAG index.",
         "inputSchema": {
             "type": "object",
-            "properties": {"path": {"type": "string", "description": "Absolute path on luffy (e.g. inside /storage/CalibreLibrary)"}},
+            "properties": {"path": {"type": "string", "description": "Absolute path on luffy (e.g. inside /Vegapunk_Records/CalibreLibrary)"}},
             "required": ["path"],
         },
     },

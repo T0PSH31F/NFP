@@ -24,6 +24,7 @@ system_packages.txt
 /scratch
 .opencode/
 .kilocode/
+.kiro/
 .ignore/
 agent-progress.md
 .cursorrules/

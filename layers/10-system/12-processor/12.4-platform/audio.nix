@@ -17,7 +17,6 @@ with lib;
       alsa.enable = true;
       alsa.support32Bit = true;
       pulse.enable = true;
-      jack.enable = true;
       wireplumber.enable = true;
     };
 
@@ -30,6 +29,7 @@ with lib;
 
       # Audio tools
       audacity
+      pipewire.jack # pw-jack wrapper (replaces deprecated global services.pipewire.jack.enable)
       pulseaudio
 
       # Bluetooth audio

@@ -5,7 +5,7 @@
 MACHINE=$1
 
 if [[ -z $MACHINE ]]; then
-  echo "Usage: $0 <luffy|z0r0>"
+  echo "Usage: $0 <luffy|sanji>"
   exit 1
 fi
 
@@ -14,9 +14,10 @@ luffy)
   UUID="c62695ca-f48c-4296-8e27-62f27a32c7e1"
   BOOT_UUID="8F18-74D6"
   ;;
-z0r0)
-  UUID="458b615c-3ac2-4cff-98a2-c8e266bae90f"
-  BOOT_UUID="3824-3E8C"
+# Retired 2026-12-11: z0r0 hardware merged into luffy (archived in archive/machines/z0r0)
+sanji)
+  echo "Inspect lsblk -f on sanji and pass LUKS/ESP UUIDs (not yet automated in mount-nfp.sh)."
+  exit 1
   ;;
 *)
   echo "Unknown machine: $MACHINE"

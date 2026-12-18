@@ -13,7 +13,6 @@ let
     config.layers.meta.tailnetDomain or config.services.headscale-server.baseDomain or "nfp.nix";
   fleetHosts = [
     "luffy"
-    "z0r0"
     "sanji"
   ];
 in
@@ -103,6 +102,7 @@ in
     # Journal shipping (agents push to the server's Loki, the server pushes locally).
     (mkIf cfg.enable {
       layers.layer-20.services.config.telemetry.enable = lib.mkDefault true;
+      layers.layer-20.services.config.disk-health.enable = lib.mkDefault true;
       services.alloy = {
         enable = true;
         configPath = "/etc/alloy";
@@ -187,7 +187,7 @@ in
             module = "http_alive";
           };
           extreme-router = {
-            host = "z0r0";
+            host = "luffy";
             port = 20128;
             path = "/v1/models";
             module = "http_alive";
@@ -353,6 +353,59 @@ in
                 annotations = {
                   summary = "Security alert from Jev email triage";
                   description = "Jev email triage flagged security or action-required email.";
+                };
+              }
+            ];
+          }
+          {
+            name = "disk-alerts";
+            rules = [
+              {
+                alert = "DiskSmartFailed";
+                expr = "nfp_disk_smart_healthy == 0";
+                for = "1m";
+                labels = {
+                  severity = "critical";
+                };
+                annotations = {
+                  summary = "SMART failure on {{ $labels.device }} ({{ $labels.instance }})";
+                  description = "Drive {{ $labels.model }} ({{ $labels.serial }}) on {{ $labels.instance }} failed SMART health.";
+                };
+              }
+              {
+                alert = "DiskPendingSectors";
+                expr = "nfp_disk_smart_pending_sectors > 0 or nfp_disk_smart_uncorrectable_sectors > 0";
+                for = "5m";
+                labels = {
+                  severity = "warning";
+                };
+                annotations = {
+                  summary = "Unstable sectors detected on {{ $labels.device }} ({{ $labels.instance }})";
+                  description = "Drive {{ $labels.model }} ({{ $labels.serial }}) has pending or uncorrectable sectors.";
+                };
+              }
+              {
+                alert = "DiskTemperatureCritical";
+                expr = "nfp_disk_temperature_celsius >= 55";
+                for = "5m";
+                labels = {
+                  severity = "critical";
+                };
+                annotations = {
+                  summary = "Disk overheating on {{ $labels.device }} ({{ $labels.instance }})";
+                  description = "Drive {{ $labels.model }} reached {{ $value }}C.";
+                };
+              }
+              {
+                alert = "BtrfsDeviceErrorsIncreasing";
+                expr = "nfp_btrfs_device_errors_delta > 0";
+                for = "1m";
+                labels = {
+                  severity = "critical";
+                };
+                annotations = {
+                  summary = "Btrfs device errors increased on {{ $labels.mount }} ({{ $labels.instance }})";
+                  description = "Device {{ $labels.device }} reported new {{ $labels.kind }} errors on {{ $labels.mount }}.";
                 };
               }
             ];

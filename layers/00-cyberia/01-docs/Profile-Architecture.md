@@ -8,13 +8,13 @@ The entire configuration flow is strictly layered from 00 to 90.
 
 ```mermaid
 graph TD
-    A[Clan Core - flake.nix] -->|Imports Machine| B[machines/z0r0/default.nix]
+    A[Clan Core - clan.nix] -->|Imports Machine| B[machines/sanji/default.nix]
     
     B --> C[00 - Cyberia: Assets, Docs, Secrets]
     B --> D[10 - System: Boot, Kernel, Hardware]
     B --> E[20 - Services: Nextcloud, Media, AI]
-    B --> F[30 - Identity: Users, Themes]
-    B --> G[40 - Desktop: Hyprland, Wayland]
+    B --> F[30 - Environments: Noctalia, Quickshell]
+    B --> G[40 - Desktop: Umbriel, Hyprland, Niri]
     B --> H[50 - CLI/TUI: Shell, Utils]
     B --> I[60 - GUI Programs: Browsers, Gaming]
     B --> J[70 - Agents: AI CLIs, Coding Assistants]
@@ -56,7 +56,7 @@ Tags are explicitly matched via `clan.nix`. Ensure your tags in `clan.nix` perfe
 ## How to Customize / Tweak
 
 1. **Tag-Level Defaults:** If you want ALL machines with the `homelab` tag to get a new service, edit `layers/90-profiles/tags/homelab.nix` and add it using `lib.mkDefault true`.
-2. **Machine-Level Additions:** If ONLY `z0r0` needs a specific hardware flag (like Corsair drivers), add it directly to `features` in `machines/z0r0/default.nix` as `enable = true;`.
+2. **Machine-Level Additions:** If ONLY `sanji` needs a specific hardware flag or service override, add it directly to `machines/sanji/default.nix`.
 3. **Machine-Level Overrides:** If `luffy` has the `homelab` tag but you DO NOT want it to run `searxng`, add `services.searxng.enable = false;` explicitly in `machines/luffy/default.nix`. This overrides the `mkDefault true` injected by the tag.
 
 ## How to Deploy a New Machine

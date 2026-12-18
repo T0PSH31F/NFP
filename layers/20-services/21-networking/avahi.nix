@@ -19,38 +19,30 @@ with lib;
       nssmdns4 = true;
       nssmdns6 = true;
 
-      # Publish machine information
-      publish = {
-        enable = true;
-        addresses = true;
-        domain = true;
-        hinfo = true;
-        userServices = true;
-        workstation = true;
+      settings = {
+        server = {
+          allow-interfaces = [
+            "wlp0s20f3" # WiFi
+            "enp0s31f6" # Ethernet
+            "tailscale0" # Tailscale VPN
+          ];
+          use-ipv4 = true;
+          use-ipv6 = true;
+          check-response-ttl = false;
+          use-iff-running = false;
+        };
+
+        publish = {
+          disable-publishing = false;
+          disable-user-service-publishing = false;
+          publish-addresses = true;
+          publish-domain = true;
+          publish-hinfo = true;
+          publish-workstation = true;
+          publish-aaaa-on-ipv4 = true;
+          publish-a-on-ipv6 = true;
+        };
       };
-
-      # Allow interfaces
-      allowInterfaces = [
-        "wlp0s20f3" # WiFi
-        "enp0s31f6" # Ethernet
-        "tailscale0" # Tailscale VPN
-      ];
-
-      # Extra configuration
-      extraConfig = ''
-        [server]
-        use-ipv4=yes
-        use-ipv6=yes
-        check-response-ttl=no
-        use-iff-running=no
-
-        [wide-area]
-        enable-wide-area=yes
-
-        [publish]
-        publish-aaaa-on-ipv4=yes
-        publish-a-on-ipv6=yes
-      '';
     };
 
     # Open firewall for mDNS

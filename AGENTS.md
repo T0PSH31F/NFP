@@ -34,8 +34,7 @@ The `layers/00-cyberia/01-docs/` directory is the canonical knowledge base.
 ```bash
 clan machines update          # update all machines
 clan machines update sanji     # update local machine (Dell Precision 7680)
-clan machines update z0r0      # update remote workstation / builder
-clan machines update luffy     # update homelab server
+clan machines update luffy     # update homelab server & AI control plane
 ```
 *Why*: Clan manages remote deployment, sops secret distribution, and machine inventory.
 
@@ -51,11 +50,12 @@ clan machines update luffy     # update homelab server
 
 ## 4. System Architecture Summary
 
-- **sanji**: Dell Precision 7680 Workstation (`root@100.64.0.6` / `192.168.1.68`)
-- **z0r0**: Remote Workstation / AI Builder (`root@100.64.0.1`)
-- **luffy**: Homelab server / AI control plane (`root@100.64.0.3` / `192.168.1.54`)
-- **Dendritic Layers**: `10-system`, `20-services`, `30-theming`, `40-desktop`, `50-cli-tui`, `60-gui`, `70-agents`, `80-lib`, `90-profiles/tags`.
-- See `layers/00-cyberia/01-docs/AGENT_ONBOARDING.md` for full architecture.
+- **sanji**: Dell Precision 7680 Mobile Workstation (`root@100.64.0.6` / `192.168.1.68`)
+- **luffy**: Upgraded X299 Homelab Server / AI Router & PKB Hub (`root@100.64.0.3` / `192.168.1.54`)
+- **chopper**: Pixel 10 Pro XL mobile agent node (`100.64.0.2`)
+- **Archived**: `z0r0` (retired 2026-12-11, hardware merged into `luffy`; `archive/machines/z0r0`), `nami` (retired 2026-10-14; `archive/machines/nami`)
+- **Dendritic Layers**: `10-system`, `20-services`, `30-environments`, `40-desktop`, `50-cli-tui-programs`, `60-gui-programs`, `70-agents`, `80-lib`, `90-profiles`.
+- See `layers/00-cyberia/01-docs/agent-onboarding.md` for full architecture.
 
 ---
 
@@ -63,7 +63,7 @@ clan machines update luffy     # update homelab server
 
 - **Never run `nix-store --gc`**: Use `nix-safe-gc` or `nix-collect-garbage --delete-older-than 14d`.
 - **Atomic Commits & Pushes**: All changes must be committed with proper layer/module reference and cross-machine impact.
-- **Workstation Resource Preservation (`sanji`)**: Heavy Nix evaluations (`nix eval`, `nfp-check eval`) and flake checks must be offloaded to `z0r0` (`100.64.0.1`) or `luffy` (`100.64.0.3`) via `nfp-check eval`. Never run heavy multi-host evaluations unconstrained on `sanji`.
+- **Workstation Resource Preservation (`sanji`)**: Heavy Nix evaluations (`nix eval`, `nfp-check eval`) and flake checks must be offloaded to `luffy` (`100.64.0.3`) via `nfp-check eval`. Never run heavy multi-host evaluations unconstrained on `sanji`.
 
 ---
 
@@ -78,7 +78,7 @@ clan machines update luffy     # update homelab server
 ## 7. Git Identity & Conventions
 
 - **Git Identity**: Ensure git commits use proper user email/name (`t0psh31f <wrighterik77@gmail.com>`) instead of placeholder defaults (`t0psh31f@example.com`).
-- **Cross-Machine Impact**: Note cross-machine impact in commit footers (shared layers affect both z0r0 and luffy).
+- **Cross-Machine Impact**: Note cross-machine impact in commit footers (shared layers affect both `luffy` and `sanji`).
 
 ---
 

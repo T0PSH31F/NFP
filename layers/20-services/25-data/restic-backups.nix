@@ -163,7 +163,7 @@ in
         inherit (cfg) timerConfig;
         inherit (cfg) paths;
         inherit (cfg) pruneOpts;
-        extraBackupArgs = [ "--exclude-cache" ];
+        extraBackupArgs = [ "--exclude-caches" ];
 
         backupPrepareCommand = ''
           # Pre-backup PostgreSQL dump hook
@@ -185,7 +185,7 @@ in
         };
         inherit (cfg) paths;
         inherit (cfg) pruneOpts;
-        extraBackupArgs = [ "--exclude-cache" ];
+        extraBackupArgs = [ "--exclude-caches" ];
 
         backupPrepareCommand = ''
           if ${pkgs.systemd}/bin/systemctl is-active --quiet postgresql.service 2>/dev/null; then

@@ -40,11 +40,11 @@ pkgs.runCommand "check-nfp-motd"
 
     # 2. Verify asset paths exist in repository
     echo "Checking per-host image asset paths..."
-    Z0R0_IMG="${../../../layers/00-cyberia/02-assets/png-ico/roronoa-zoro-monkey-d-luffy-one-piece-vinsmoke-sanji-one-piece-f28baea931e3d454307ef781771688d6.png}"
+    SANJI_IMG="${../../../layers/00-cyberia/02-assets/png-ico/Sanjivinsmoke.png}"
     LUFFY_IMG="${../../../layers/00-cyberia/02-assets/png-ico/Luffyrave.png}"
     NAMI_IMG="${../../../layers/00-cyberia/02-assets/png-ico/Nami2.png}"
 
-    test -f "$Z0R0_IMG" || { echo "ERROR: z0r0 image asset missing"; exit 1; }
+    test -f "$SANJI_IMG" || { echo "ERROR: sanji image asset missing"; exit 1; }
     test -f "$LUFFY_IMG" || { echo "ERROR: luffy image asset missing"; exit 1; }
     test -f "$NAMI_IMG" || { echo "ERROR: nami image asset missing"; exit 1; }
     echo "  ✅ All host image assets exist in Nix store."

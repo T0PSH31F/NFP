@@ -188,7 +188,7 @@ with lib;
               "AIONUI_DATA_DIR=${cfg.dataDir}"
               "DATA_DIR=${cfg.dataDir}"
               "AIONUI_OPEN_BROWSER=false"
-              "OPENAI_BASE_URL=http://z0r0.nfp.nix:20128/v1"
+              "OPENAI_BASE_URL=http://luffy.nfp.nix:20128/v1"
               "HERMES_GATEWAY_URL=${config.layers.layer-20.endpoints.hermes-gateway.baseUrl}"
               "PAPERCLIP_URL=${config.layers.layer-20.endpoints.paperclip.baseUrl}"
               "MISSION_CONTROL_URL=${config.layers.layer-20.endpoints.mission-control.baseUrl}"

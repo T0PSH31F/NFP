@@ -24,17 +24,8 @@ let
   rofiBin = "${pkgs.rofi}/bin/rofi";
   jqBin = "${pkgs.jq}/bin/jq";
 
-  # Rofi multi-agent to-do launcher & quick-add popup
+  # Rofi multi-repo & multi-agent to-do launcher, chat bridge & quick-add popup
   rofi-todo = pkgs.writeShellScriptBin "rofi-todo" ''
-    # rofi-todo — Interactive Shared Multi-Agent Todo List via Rofi
-    # Keybinds:
-    #   - Super+Period       : Open full interactive Todo popup (toggle, filter, or type directly to add)
-    #   - Super+Shift+Period : Instant 1-line Quick-Add prompt (`rofi-todo --quick-add`)
-    #
-    # Canonical file: ~/Notes/EverOS/todo.md (symlinked to ~/Notes/todo.md)
-    # Section tags supported when adding tasks:
-    #   @erik / @me, @hermes, @pi, @opencode, @claude, @gemini, @idea
-
     set -euo pipefail
 
     TODO_FILE="''${TODO_FILE:-$HOME/Notes/EverOS/todo.md}"
@@ -42,28 +33,86 @@ let
 
     "${pythonBin}" "${todoBackend}" --file "$TODO_FILE" init >/dev/null
 
-    quick_add_prompt() {
-      local default_tag="''${1:-}"
-      local new_task
-      new_task=$("${rofiBin}" -dmenu -i -p "Quick Add (@hermes/@pi/@opencode/@claude/@agy/@me):" -filter "$default_tag" -theme-str 'window {width: 48%; listview {lines: 0;}}') || true
-      if [ -n "''${new_task:-}" ]; then
-        "${pythonBin}" "${todoBackend}" --file "$TODO_FILE" --agent erik add "$new_task" >/dev/null
+    open_url() {
+      local url="$1"
+      if command -v brave >/dev/null 2>&1; then
+        brave --app="$url" >/dev/null 2>&1 &
+      else
+        xdg-open "$url" >/dev/null 2>&1 &
       fi
     }
 
+    quick_add_prompt() {
+      local default_tag="''${1:-}"
+      local new_task
+      new_task=$("${rofiBin}" -dmenu -i -p "Quick Add (@agent #project, e.g. @agy #nfp ...):" -filter "$default_tag" -theme-str 'window {width: 54%; listview {lines: 0;}}') || true
+      if [ -n "''${new_task:-}" ]; then
+        local res proj
+        res=$("${pythonBin}" "${todoBackend}" --file "$TODO_FILE" --agent erik add --cwd "$PWD" "$new_task" 2>/dev/null || echo '{}')
+        proj=$(echo "$res" | "${jqBin}" -r '.project_title // "EverOS"')
+        if command -v notify-send >/dev/null 2>&1; then
+          notify-send -a "NFP Todo" "Task Filed [$proj]" "$new_task" >/dev/null 2>&1 || true
+        fi
+      fi
+    }
+
+    chat_about_task() {
+      local proj="$1"
+      local sec="$2"
+      local desc="$3"
+      while true; do
+        local msg
+        msg=$("${rofiBin}" -dmenu -i -p "Chat [$proj / $sec]:" -theme-str 'window {width: 60%; listview {lines: 0;}}') || true
+        [ -z "''${msg:-}" ] && return 0
+
+        if command -v notify-send >/dev/null 2>&1; then
+          notify-send -a "NFP Todo" "Dispatching to @$sec..." "$msg" >/dev/null 2>&1 || true
+        fi
+
+        local res reply
+        res=$("${pythonBin}" "${todoBackend}" --file "$TODO_FILE" chat --project "$proj" --section "$sec" --message "$msg" "$desc" 2>/dev/null || echo '{}')
+        reply=$(echo "$res" | "${jqBin}" -r '.reply // "Message saved to task thread."')
+
+        if command -v notify-send >/dev/null 2>&1; then
+          notify-send -a "@$sec ($proj)" "Task Reply" "$(echo "$reply" | cut -c1-240)" >/dev/null 2>&1 || true
+        fi
+
+        local follow
+        follow=$(printf '%s\n' "💬 Send Another Message" "🖥️ Open Interactive CLI (Ghostty)" "🌐 Open Web Board (:8765)" "⬅ Back" | "${rofiBin}" -dmenu -i -mesg "$(echo "$reply" | cut -c1-420)" -p "Reply Actions:" -theme-str 'window {width: 64%;}') || true
+        case "''${follow:-}" in
+          "💬 Send Another Message")
+            continue
+            ;;
+          "🖥️ Open Interactive CLI"*)
+            "${pythonBin}" "${todoBackend}" --file "$TODO_FILE" launch --project "$proj" --section "$sec" "$desc" >/dev/null 2>&1 || true
+            exit 0
+            ;;
+          "🌐 Open Web Board"*)
+            open_url "http://127.0.0.1:8765"
+            exit 0
+            ;;
+          *)
+            return 0
+            ;;
+        esac
+      done
+    }
+
     task_action_menu() {
-      local sec="$1"
-      local desc="$2"
+      local proj="$1"
+      local sec="$2"
+      local desc="$3"
 
-      local inspect_json
-      inspect_json=$("${pythonBin}" "${todoBackend}" --file "$TODO_FILE" inspect --section "$sec" "$desc" 2>/dev/null || echo '{"actions":[],"task":{"status":" "}}')
-
-      local cur_status
+      local inspect_json cur_status target_file
+      inspect_json=$("${pythonBin}" "${todoBackend}" --file "$TODO_FILE" inspect --project "$proj" --section "$sec" "$desc" 2>/dev/null || echo '{"actions":[],"task":{"status":" "}}')
       cur_status=$(echo "$inspect_json" | "${jqBin}" -r '.task.status // " "')
+      target_file=$(echo "$inspect_json" | "${jqBin}" -r '.task.file // ""')
+      [ -n "$target_file" ] || target_file="$TODO_FILE"
 
       local action_items=()
+      action_items+=("💬 Chat with Agent about Task...")
+      action_items+=("🖥️ Open Interactive Agent Session (Ghostty)")
 
-      # 1. Contextual Jump / Action items (URLs, files, dirs)
       local targets_raw
       targets_raw=$(echo "$inspect_json" | "${jqBin}" -r '.actions[]? | "\(.label)\t\(.type)\t\(.target)"')
 
@@ -80,34 +129,32 @@ let
         action_items+=("$lbl")
       done
 
-      # 2. Status Transitions
       if [ "$cur_status" = "x" ]; then
         action_items+=("🔄 Re-Open Task (mark [ ])")
       else
         action_items+=("✓ Mark Completed ([x])")
         if [ "$cur_status" != ">" ]; then
-          action_items+=("▶ Mark In-Progress ([>])")
+          action_items+=("▶ Mark In-Progress / Review ([>])")
         else
           action_items+=("☐ Mark as Open ([ ])")
         fi
       fi
 
-      # 3. Actions & Management
+      action_items+=("📦 Move Task to Project Repo...")
       action_items+=("🤖 Reassign to Agent...")
-      action_items+=("📝 Open Shared Todo in Editor")
+      action_items+=("📝 Open Todo File in Editor")
       action_items+=("🗑️ Delete Task")
       action_items+=("⬅ Back to Task List")
 
       local short_desc
-      short_desc=$(echo "$desc" | cut -c1-50)
-      [ ''${#desc} -gt 50 ] && short_desc="''${short_desc}..."
+      short_desc=$(echo "$desc" | cut -c1-48)
+      [ ''${#desc} -gt 48 ] && short_desc="''${short_desc}..."
 
       local action_choice
-      action_choice=$(printf '%s\n' "''${action_items[@]}" | "${rofiBin}" -dmenu -i -p "Action [$sec]: $short_desc" -theme-str 'window {width: 60%;}') || true
+      action_choice=$(printf '%s\n' "''${action_items[@]}" | "${rofiBin}" -dmenu -i -p "Action [$proj/$sec]: $short_desc" -theme-str 'window {width: 62%;}') || true
 
       [ -z "''${action_choice:-}" ] || [ "$action_choice" = "⬅ Back to Task List" ] && return 0
 
-      # Check if user picked an actionable target
       for entry in "''${target_entries[@]}"; do
         local lbl t_type target
         lbl=$(echo "$entry" | cut -f1)
@@ -117,11 +164,7 @@ let
         if [ "$action_choice" = "$lbl" ]; then
           case "$t_type" in
             url)
-              if command -v brave >/dev/null 2>&1; then
-                brave "$target" >/dev/null 2>&1 &
-              else
-                xdg-open "$target" >/dev/null 2>&1 &
-              fi
+              open_url "$target"
               exit 0
               ;;
             file)
@@ -147,30 +190,44 @@ let
       done
 
       case "$action_choice" in
+        "💬 Chat with Agent"*)
+          chat_about_task "$proj" "$sec" "$desc"
+          ;;
+        "🖥️ Open Interactive Agent Session"*)
+          "${pythonBin}" "${todoBackend}" --file "$TODO_FILE" launch --project "$proj" --section "$sec" "$desc" >/dev/null 2>&1 || true
+          exit 0
+          ;;
         "✓ Mark Completed"*)
-          "${pythonBin}" "${todoBackend}" --file "$TODO_FILE" --agent erik toggle --section "$sec" "$desc" --state x >/dev/null || true
+          "${pythonBin}" "${todoBackend}" --file "$TODO_FILE" --agent erik toggle --project "$proj" --section "$sec" "$desc" --state x >/dev/null || true
           ;;
         "🔄 Re-Open Task"*)
-          "${pythonBin}" "${todoBackend}" --file "$TODO_FILE" --agent erik toggle --section "$sec" "$desc" --state " " >/dev/null || true
+          "${pythonBin}" "${todoBackend}" --file "$TODO_FILE" --agent erik toggle --project "$proj" --section "$sec" "$desc" --state " " >/dev/null || true
           ;;
         "▶ Mark In-Progress"*)
-          "${pythonBin}" "${todoBackend}" --file "$TODO_FILE" --agent erik toggle --section "$sec" "$desc" --state ">" >/dev/null || true
+          "${pythonBin}" "${todoBackend}" --file "$TODO_FILE" --agent erik toggle --project "$proj" --section "$sec" "$desc" --state ">" >/dev/null || true
           ;;
         "☐ Mark as Open"*)
-          "${pythonBin}" "${todoBackend}" --file "$TODO_FILE" --agent erik toggle --section "$sec" "$desc" --state " " >/dev/null || true
+          "${pythonBin}" "${todoBackend}" --file "$TODO_FILE" --agent erik toggle --project "$proj" --section "$sec" "$desc" --state " " >/dev/null || true
+          ;;
+        "📦 Move Task to Project Repo...")
+          local target_proj
+          target_proj=$(printf '%s\n' "nfp" "everos" "jarvis" "streaming-liberation" | "${rofiBin}" -dmenu -i -p "Move to Project:" -theme-str 'window {width: 28%;}') || true
+          if [ -n "''${target_proj:-}" ]; then
+            "${pythonBin}" "${todoBackend}" --file "$TODO_FILE" --agent erik reassign --from-project "$proj" --from-section "$sec" --to-project "$target_proj" "$desc" >/dev/null || true
+          fi
           ;;
         "🤖 Reassign to Agent...")
           local target_agent
-          target_agent=$(printf '%s\n' "hermes" "pi" "opencode" "claude" "agy" "erik" | "${rofiBin}" -dmenu -i -p "Reassign to Agent:" -theme-str 'window {width: 25%;}') || true
+          target_agent=$(printf '%s\n' "agy" "hermes" "pi" "opencode" "claude" "erik" "ideas" | "${rofiBin}" -dmenu -i -p "Reassign to Agent:" -theme-str 'window {width: 25%;}') || true
           if [ -n "''${target_agent:-}" ]; then
-            "${pythonBin}" "${todoBackend}" --file "$TODO_FILE" --agent erik reassign --from-section "$sec" --to-section "$target_agent" "$desc" >/dev/null || true
+            "${pythonBin}" "${todoBackend}" --file "$TODO_FILE" --agent erik reassign --from-project "$proj" --from-section "$sec" --to-section "$target_agent" "$desc" >/dev/null || true
           fi
           ;;
-        "📝 Open Shared Todo in Editor")
+        "📝 Open Todo File in Editor")
           if command -v ghostty >/dev/null 2>&1; then
-            ghostty -e "$EDITOR_CMD" "$TODO_FILE" >/dev/null 2>&1 &
+            ghostty -e "$EDITOR_CMD" "$target_file" >/dev/null 2>&1 &
           else
-            "$EDITOR_CMD" "$TODO_FILE"
+            "$EDITOR_CMD" "$target_file"
           fi
           exit 0
           ;;
@@ -178,7 +235,7 @@ let
           local confirm
           confirm=$(printf '%s\n' "Yes, delete task" "Cancel" | "${rofiBin}" -dmenu -i -p "Confirm Deletion:" -theme-str 'window {width: 25%;}') || true
           if [ "$confirm" = "Yes, delete task" ]; then
-            "${pythonBin}" "${todoBackend}" --file "$TODO_FILE" --agent erik delete --section "$sec" "$desc" >/dev/null || true
+            "${pythonBin}" "${todoBackend}" --file "$TODO_FILE" --agent erik delete --project "$proj" --section "$sec" "$desc" >/dev/null || true
           fi
           ;;
       esac
@@ -191,9 +248,10 @@ let
     fi
 
     SECTION_FILTER=""
+    PROJECT_FILTER=""
 
     while true; do
-      tasks_output=$("${pythonBin}" "${todoBackend}" --file "$TODO_FILE" list --rofi ''${SECTION_FILTER:+--section "$SECTION_FILTER"})
+      tasks_output=$("${pythonBin}" "${todoBackend}" --file "$TODO_FILE" list --rofi ''${PROJECT_FILTER:+--project "$PROJECT_FILTER"} ''${SECTION_FILTER:+--section "$SECTION_FILTER"})
 
       menu_items=()
       if [ -n "$tasks_output" ]; then
@@ -202,24 +260,28 @@ let
         done <<< "$tasks_output"
       fi
 
-      menu_items+=("➕ Quick Add Task (@hermes / @pi / @opencode / @me)")
+      menu_items+=("➕ Quick Add Task (@agent #nfp / auto-routes to repo)")
+      menu_items+=("🌐 Open Multi-Repo Todo & Agent Chat Board (127.0.0.1:8765)")
+      if [ -n "$PROJECT_FILTER" ]; then
+        menu_items+=("📁 Show All Projects (current: $PROJECT_FILTER)")
+      else
+        menu_items+=("📁 Filter by Project Repo...")
+      fi
       if [ -n "$SECTION_FILTER" ]; then
-        menu_items+=("🔎 Show All Sections (current: $SECTION_FILTER)")
+        menu_items+=("🔎 Show All Agents (current: $SECTION_FILTER)")
       else
         menu_items+=("🔎 Filter by Agent / Section...")
       fi
-      menu_items+=("🌐 Open Hermes Agent UI (z0r0:3000)")
-      menu_items+=("🦊 Open Live Browser Automation (Camoufox:9377)")
-      menu_items+=("📁 Open Agent Reports (~/Notes/EverOS/reports)")
-      menu_items+=("📝 Open Shared Todo in Editor")
+      menu_items+=("⚡ Open Jarvis Command Center (127.0.0.1:8096)")
+      menu_items+=("📂 Open Agent Reports (~/Notes/EverOS/reports)")
+      menu_items+=("📝 Open EverOS Todo in Editor")
       menu_items+=("❌ Quit")
 
-      prompt_label="Todo (type task or @agent to add):"
-      if [ -n "$SECTION_FILTER" ]; then
-        prompt_label="Todo [$SECTION_FILTER]:"
-      fi
+      prompt_label="Todo (type task, #nfp, or select):"
+      [ -n "$PROJECT_FILTER" ] && prompt_label="Todo [$PROJECT_FILTER]:"
+      [ -n "$SECTION_FILTER" ] && prompt_label="''${prompt_label} [@$SECTION_FILTER]"
 
-      choice=$(printf '%s\n' "''${menu_items[@]}" | "''${rofiBin}" -dmenu -i -p "$prompt_label" -theme-str 'window {width: 52%;}') || true
+      choice=$(printf '%s\n' "''${menu_items[@]}" | "${rofiBin}" -dmenu -i -p "$prompt_label" -theme-str 'window {width: 62%;}') || true
 
       [ -z "''${choice:-}" ] && exit 0
 
@@ -227,34 +289,37 @@ let
         "➕ Quick Add Task"*)
           quick_add_prompt ""
           ;;
-        "🔎 Show All Sections"*)
+        "🌐 Open Multi-Repo Todo & Agent Chat Board"*)
+          open_url "http://127.0.0.1:8765"
+          exit 0
+          ;;
+        "📁 Show All Projects"*)
+          PROJECT_FILTER=""
+          ;;
+        "📁 Filter by Project Repo...")
+          proj_choice=$(printf '%s\n' "all" "nfp" "everos" "jarvis" "streaming-liberation" | "${rofiBin}" -dmenu -i -p "Project:" -theme-str 'window {width: 32%;}') || true
+          if [ -z "''${proj_choice:-}" ] || [ "$proj_choice" = "all" ]; then
+            PROJECT_FILTER=""
+          else
+            PROJECT_FILTER="$proj_choice"
+          fi
+          ;;
+        "🔎 Show All Agents"*)
           SECTION_FILTER=""
           ;;
         "🔎 Filter by Agent / Section...")
-          sec_choice=$(printf '%s\n' "all" "erik" "hermes" "pi" "opencode" "claude" "agy" "ideas" | "''${rofiBin}" -dmenu -i -p "Section:" -theme-str 'window {width: 30%;}') || true
+          sec_choice=$(printf '%s\n' "all" "erik" "agy" "pi" "hermes" "opencode" "claude" "ideas" | "${rofiBin}" -dmenu -i -p "Section:" -theme-str 'window {width: 30%;}') || true
           if [ -z "''${sec_choice:-}" ] || [ "$sec_choice" = "all" ]; then
             SECTION_FILTER=""
           else
             SECTION_FILTER="$sec_choice"
           fi
           ;;
-        "🌐 Open Hermes Agent UI"*)
-          if command -v brave >/dev/null 2>&1; then
-            brave "http://100.64.0.1:3000" >/dev/null 2>&1 &
-          else
-            xdg-open "http://100.64.0.1:3000" >/dev/null 2>&1 &
-          fi
+        "⚡ Open Jarvis Command Center"*)
+          open_url "http://127.0.0.1:8096"
           exit 0
           ;;
-        "🦊 Open Live Browser Automation"*)
-          if command -v brave >/dev/null 2>&1; then
-            brave "http://127.0.0.1:9377" >/dev/null 2>&1 &
-          else
-            xdg-open "http://127.0.0.1:9377" >/dev/null 2>&1 &
-          fi
-          exit 0
-          ;;
-        "📁 Open Agent Reports"*)
+        "📂 Open Agent Reports"*)
           mkdir -p "$HOME/Notes/EverOS/reports"
           if command -v dolphin >/dev/null 2>&1; then
             dolphin "$HOME/Notes/EverOS/reports" >/dev/null 2>&1 &
@@ -263,7 +328,7 @@ let
           fi
           exit 0
           ;;
-        "📝 Open Shared Todo in Editor")
+        "📝 Open EverOS Todo in Editor")
           if command -v ghostty >/dev/null 2>&1; then
             exec ghostty -e "$EDITOR_CMD" "$TODO_FILE"
           else
@@ -274,74 +339,57 @@ let
           exit 0
           ;;
         "✓ ["*|"☐ ["*|"▶ ["*)
-          # Extract [Section] and task description
-          sec_raw=$(echo "$choice" | sed -E 's/^[✓☐▶] \[([^]]+)\].*$/\1/' | tr '[:upper:]' '[:lower:]')
-          desc=$(echo "$choice" | sed -E 's/^[✓☐▶] \[[^]]+\][[:space:]]+//')
+          proj_raw=$(echo "$choice" | sed -E 's/^[✓☐▶] \[([^/]+)[[:space:]]*\/[[:space:]]*([^]]+)\].*$/\1/' | xargs | tr '[:upper:]' '[:lower:]')
+          sec_raw=$(echo "$choice" | sed -E 's/^[✓☐▶] \[([^/]+)[[:space:]]*\/[[:space:]]*([^]]+)\].*$/\2/' | xargs | tr '[:upper:]' '[:lower:]')
+          desc=$(echo "$choice" | sed -E 's/^[✓☐▶] \[[^]]+\][[:space:]]+//' | sed -E 's/ \([0-9]+ msg\)$//')
           if [ -n "$desc" ]; then
-            task_action_menu "$sec_raw" "$desc"
+            task_action_menu "$proj_raw" "$sec_raw" "$desc"
           fi
           ;;
         *)
-          # User typed a brand-new task directly in the Rofi bar!
-          "${pythonBin}" "${todoBackend}" --file "$TODO_FILE" --agent erik add "$choice" >/dev/null || true
+          "${pythonBin}" "${todoBackend}" --file "$TODO_FILE" --agent erik add --cwd "$PWD" "$choice" >/dev/null || true
           ;;
       esac
     done
   '';
 
-  # Hermes hook
+  # Hermes/Agent auto-claim watcher preserving project routing
   todo-hermes-hook = pkgs.writeShellScriptBin "todo-hermes-hook" ''
     set -euo pipefail
 
     TODO_FILE="''${TODO_FILE:-$HOME/Notes/EverOS/todo.md}"
-    BREAKDOWN_FILE="''${BREAKDOWN_FILE:-$HOME/Notes/EverOS/todo-breakdown.md}"
     STATE_FILE="''${STATE_FILE:-$HOME/.local/share/todo-hook-state.txt}"
     LOG_FILE="''${LOG_FILE:-$HOME/.local/share/todo-hook.log}"
     LOCK_FILE="''${XDG_RUNTIME_DIR:-/tmp}/todo-hermes-hook.lock"
 
     mkdir -p "$(dirname "$LOG_FILE")" "$(dirname "$STATE_FILE")"
-
     log() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*" >> "$LOG_FILE"; }
 
     exec 200>"$LOCK_FILE"
     flock -n 200 || { log "Hook already running, skipping"; exit 0; }
 
     "${pythonBin}" "${todoBackend}" --file "$TODO_FILE" init >/dev/null
-
-    if [ ! -f "$BREAKDOWN_FILE" ]; then
-      printf '# Task Breakdowns\n\n' > "$BREAKDOWN_FILE"
-    fi
     [ ! -f "$STATE_FILE" ] && touch "$STATE_FILE"
 
     raw_json=$("${pythonBin}" "${todoBackend}" --file "$TODO_FILE" list --section erik --status open --json 2>/dev/null || echo '{"tasks":[]}')
 
-    new_tasks=()
-    while IFS= read -r t; do
-      [ -z "$t" ] && continue
-      if ! grep -Fxq "$t" "$STATE_FILE" 2>/dev/null; then
-        new_tasks+=("$t")
-      fi
-    done < <(echo "$raw_json" | ${pkgs.jq}/bin/jq -r '.tasks[]? | select(.status == " " and (.text | test("\\(claimed by @") | not)) | .text')
-
-    if [ ''${#new_tasks[@]} -eq 0 ]; then
-      exit 0
-    fi
-
-    for task in "''${new_tasks[@]}"; do
-      echo "$task" >> "$STATE_FILE"
+    while IFS=$'\t' read -r proj task; do
+      [ -z "$task" ] && continue
+      key="''${proj}:''${task}"
+      grep -Fxq "$key" "$STATE_FILE" 2>/dev/null && continue
+      echo "$key" >> "$STATE_FILE"
       if [[ "$task" =~ @hermes ]]; then
-        "${pythonBin}" "${todoBackend}" --file "$TODO_FILE" --agent hermes claim "$task" >/dev/null 2>&1 || true
+        "${pythonBin}" "${todoBackend}" --file "$TODO_FILE" --agent hermes claim --project "$proj" "$task" >/dev/null 2>&1 || true
       elif [[ "$task" =~ @pi ]]; then
-        "${pythonBin}" "${todoBackend}" --file "$TODO_FILE" --agent pi claim "$task" >/dev/null 2>&1 || true
+        "${pythonBin}" "${todoBackend}" --file "$TODO_FILE" --agent pi claim --project "$proj" "$task" >/dev/null 2>&1 || true
       elif [[ "$task" =~ @opencode ]]; then
-        "${pythonBin}" "${todoBackend}" --file "$TODO_FILE" --agent opencode claim "$task" >/dev/null 2>&1 || true
+        "${pythonBin}" "${todoBackend}" --file "$TODO_FILE" --agent opencode claim --project "$proj" "$task" >/dev/null 2>&1 || true
       elif [[ "$task" =~ @agy || "$task" =~ @antigravity || "$task" =~ @gemini ]]; then
-        "${pythonBin}" "${todoBackend}" --file "$TODO_FILE" --agent agy claim "$task" >/dev/null 2>&1 || true
+        "${pythonBin}" "${todoBackend}" --file "$TODO_FILE" --agent agy claim --project "$proj" "$task" >/dev/null 2>&1 || true
       fi
-    done
+    done < <(echo "$raw_json" | ${jqBin} -r '.tasks[]? | select(.status == " " and (.text | test("\\(claimed by @") | not)) | "\(.project)\t\(.text)"')
   '';
 
-  # Morning roundup
   todo-morning-roundup = pkgs.writeShellScriptBin "todo-morning-roundup" ''
     set -euo pipefail
 
@@ -350,12 +398,12 @@ let
     mkdir -p "$(dirname "$LOG_FILE")"
 
     "${pythonBin}" "${todoBackend}" --file "$TODO_FILE" init >/dev/null
-    count=$("${pythonBin}" "${todoBackend}" --file "$TODO_FILE" list --status open --json | ${pkgs.jq}/bin/jq '.count')
+    count=$("${pythonBin}" "${todoBackend}" --file "$TODO_FILE" list --status pending --json | ${jqBin} '.count')
 
     if [ "$count" -eq 0 ]; then
-      summary="Good morning, Subject. Your shared todo queue is unexpectedly empty."
+      summary="Good morning, Subject. Your multi-repo todo queue is unexpectedly empty."
     else
-      summary="Good morning, Subject. There are $count open tasks across your shared agent todo queue."
+      summary="Good morning, Subject. There are $count open or review tasks across your shared project queues."
     fi
 
     if [ -x /home/t0psh31f/.local/bin/glados-tts-cli ]; then
@@ -371,7 +419,6 @@ let
     > Shared between Erik and NFP AI Agents. Tag tasks with `@hermes`, `@pi`, `@opencode`, `@claude`, or `@agy`.
 
     ## Erik
-    - [ ] Review agent progress and daily priorities
 
     ## Hermes
 
@@ -396,12 +443,15 @@ in
       todo-morning-roundup
     ];
 
-    # ── Systemd user units (NixOS level) ───────────────────────────
     systemd.user = {
       paths.todo-hermes-hook = {
-        description = "Hermes Shared To-Do Hook Watcher";
+        description = "Shared Multi-Repo To-Do Hook Watcher";
         pathConfig = {
-          PathModified = "%h/Notes/EverOS/todo.md";
+          PathModified = [
+            "%h/Notes/EverOS/todo.md"
+            "%h/Clan/NFP/TODO.md"
+            "%h/Clan/Jarvis/TODO.md"
+          ];
           Unit = "todo-hermes-hook.service";
         };
         wantedBy = [ "default.target" ];
@@ -409,11 +459,27 @@ in
 
       services = {
         todo-hermes-hook = {
-          description = "Hermes Shared To-Do Auto-Claim & Breakdown Hook";
+          description = "Shared Multi-Repo To-Do Auto-Claim Hook";
           script = "${todo-hermes-hook}/bin/todo-hermes-hook";
           serviceConfig = {
             Type = "oneshot";
             Environment = "TODO_FILE=%h/Notes/EverOS/todo.md";
+          };
+        };
+
+        nfp-todo-web = {
+          description = "NFP Multi-Repo Todo & Agent Chat Web Board (127.0.0.1:8765)";
+          after = [ "network-online.target" ];
+          wantedBy = [ "default.target" ];
+          serviceConfig = {
+            Type = "simple";
+            ExecStart = "${pythonBin} ${todoBackend} --web --host 127.0.0.1 --port 8765";
+            Restart = "always";
+            RestartSec = "3s";
+            Environment = [
+              "TODO_FILE=%h/Notes/EverOS/todo.md"
+              "PATH=/run/current-system/sw/bin:%h/.local/bin"
+            ];
           };
         };
 

@@ -7,11 +7,11 @@ This guide explains how to deploy the NFP configuration from a live installer to
 2. You have internet access.
 
 ## Step 1: Mount the System
-We provide a helper script to automate the mounting of Luffy or Z0r0 subvolumes.
+We provide a helper script to automate the mounting of Luffy subvolumes (retired `z0r0` archived in `archive/machines/z0r0`).
 
 ```bash
 cd /run/media/nixos/3520b3a2-2ca6-48cd-83a8-b0097b2ab6c5/@persist/home/t0psh31f/Clan/NFP
-./tools/mount-nfp.sh <luffy|z0r0>
+./layers/00-cyberia/09-tools/mount-nfp.sh <luffy|sanji>
 ```
 
 This script will:
@@ -27,14 +27,14 @@ Once mounted, run the installation command for the target machine:
 nixos-install --root /mnt --flake .#<machine_name>
 ```
 
-Replace `<machine_name>` with `luffy` or `z0r0`.
+Replace `<machine_name>` with `luffy` or `sanji`.
 
 ## Step 3: Post-Install Actions
 1. **Reboot**: `reboot`
 2. **Verify Persistence**: Check that `/persist` is correctly mounted and your data is safe.
-3. **Z0r0 Remote Access**: If you fixed Luffy first, you can now deploy to Z0r0 via SSH if it's reachable:
+3. **Remote Deployment**: Deploy over Tailnet via SSH once reachable:
    ```bash
-   nixos-rebuild switch --flake .#z0r0 --target-host root@<z0r0_ip>
+   clan machines update sanji
    ```
 
 ## Troubleshooting

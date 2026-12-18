@@ -22,6 +22,7 @@ in
           after = [ "network-online.target" ];
           wants = [ "network-online.target" ];
           path = with pkgs; [
+            bash
             coreutils
             gawk
             gh
@@ -63,6 +64,7 @@ in
           after = [ "network-online.target" ];
           wants = [ "network-online.target" ];
           path = with pkgs; [
+            bash
             coreutils
             gawk
             gh

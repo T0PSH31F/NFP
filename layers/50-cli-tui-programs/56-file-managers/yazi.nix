@@ -267,24 +267,24 @@ in
             "g"
             "n"
           ];
-          run = "cd /mnt/NAS1";
-          desc = "Go to NAS1 2TB (/mnt/NAS1)";
+          run = "cd /mnt/Punk_Hazard";
+          desc = "Go to Punk_Hazard 2TB (/mnt/Punk_Hazard)";
         }
         {
           on = [
             "g"
             "1"
           ];
-          run = "cd /mnt/NAS1";
-          desc = "Go to NAS1 2TB (/mnt/NAS1)";
+          run = "cd /mnt/Punk_Hazard";
+          desc = "Go to Punk_Hazard 2TB (/mnt/Punk_Hazard)";
         }
         {
           on = [
             "g"
             "2"
           ];
-          run = "cd /mnt/NAS2";
-          desc = "Go to NAS2 1TB (/mnt/NAS2)";
+          run = "cd /mnt/Egghead_Island";
+          desc = "Go to Egghead_Island 1TB (/mnt/Egghead_Island)";
         }
         {
           on = [
@@ -350,7 +350,7 @@ in
             "s"
           ];
           run = "plugin sshfs -- menu";
-          desc = "Open SSHFS remote fleet mount menu (z0r0/luffy)";
+          desc = "Open SSHFS remote fleet mount menu (luffy/sanji)";
         }
         {
           on = [

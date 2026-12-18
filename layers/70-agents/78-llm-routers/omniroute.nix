@@ -55,6 +55,14 @@ with lib;
               - HOSTNAME=0.0.0.0
               - DATA_DIR=/app/data
               - REQUIRE_API_KEY=true
+              - ENABLE_RTK=true
+              - ENABLE_HEADROOM=true
+              - ENABLE_CAVEMAN=true
+              - STREAM=true
+              - MAX_RETRIES=1
+              - TTFT_TIMEOUT_MS=12000
+              - REASONING_TTFT_TIMEOUT_MS=20000
+              - HEALTH_CHECK_INTERVAL_MS=30000
               - NODE_OPTIONS=--max-old-space-size=512
             volumes:
               - ${cfg.dataDir}:/app/data
@@ -135,11 +143,18 @@ with lib;
       # Declarative, idempotent provisioning of provider connections + combo.
       # Runs after `omniroute-ctl up`; converges the running instance to the
       # desired provider set on every start.
+      localOllamaUrl =
+        if (config.services.ai-services.ollama.enable or false) then
+          "http://host.containers.internal:${toString (config.services.ai-services.ollama.port or 11434)}/v1"
+        else
+          "";
       provisionScript = pkgs.writeShellScript "omniroute-provision" ''
         exec ${pkgs.python3}/bin/python3 ${./omniroute-provision.py} \
           --base "http://127.0.0.1:${toString cfg.port}" \
           --admin-password-file "${config.sops.secrets.omniroute_admin_password.path}" \
-          --env-file "${cfg.dataDir}/.env"
+          --env-file "${cfg.dataDir}/.env" \
+          --luffy-url "http://100.64.0.3:20128/v1" \
+          ${lib.optionalString (localOllamaUrl != "") "--local-ollama-url \"${localOllamaUrl}\""}
       '';
     in
     mkMerge [
@@ -151,7 +166,7 @@ with lib;
           inherit (cfg) port;
           homepage = {
             enable = true;
-            category = "luffy";
+            category = config.networking.hostName;
             order = 30;
             title = "OmniRoute";
             subtitle = "RTK Compression Gateway";

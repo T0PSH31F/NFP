@@ -79,7 +79,6 @@ with lib;
             inherit (cfg) port;
             fleetNodes = [
               "luffy.nfp.nix"
-              "z0r0.nfp.nix"
               "sanji.nfp.nix"
             ];
           };
@@ -136,8 +135,8 @@ with lib;
             HERMES_GATEWAY_URL = config.layers.layer-20.endpoints.hermes-gateway.baseUrl;
             PAPERCLIP_URL = config.layers.layer-20.endpoints.paperclip.baseUrl;
             AIONUI_URL = config.layers.layer-20.endpoints.aionui.baseUrl;
-            OPENAI_BASE_URL = "http://z0r0.nfp.nix:20128/v1";
-            FLEET_NODES = "luffy.nfp.nix,z0r0.nfp.nix,sanji.nfp.nix";
+            OPENAI_BASE_URL = "http://luffy.nfp.nix:20128/v1";
+            FLEET_NODES = "luffy.nfp.nix,sanji.nfp.nix";
           };
           extraOptions = [
             "--userns=keep-id"

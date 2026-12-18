@@ -6,12 +6,12 @@
 let
   luffyConfig = nixosConfigurations.luffy.config or { };
   namiConfig = nixosConfigurations.nami.config or { };
-  z0r0Config = nixosConfigurations.z0r0.config or { };
+  sanjiConfig = nixosConfigurations.sanji.config or { };
 
   # All fleet nfp.services (union across hosts)
   luffyContracts = luffyConfig.nfp.services or { };
   namiContracts = namiConfig.nfp.services or { };
-  z0r0Contracts = z0r0Config.nfp.services or { };
+  sanjiContracts = sanjiConfig.nfp.services or { };
 
   # Services with homepage.enable = true
 
@@ -150,14 +150,14 @@ let
       name = "kong-gateway";
       host = "nami";
     }
-    # Agents (z0r0-hosted)
+    # Agents (luffy & sanji hosted; z0r0 retired 2026-12-11)
     {
       name = "extreme-router";
-      host = "z0r0";
+      host = "luffy";
     }
     {
       name = "hermes";
-      host = "z0r0";
+      host = "sanji";
     }
     {
       name = "langfuse";
@@ -172,8 +172,8 @@ let
       luffyContracts
     else if host == "nami" then
       namiContracts
-    else if host == "z0r0" then
-      z0r0Contracts
+    else if host == "sanji" then
+      sanjiContracts
     else
       { };
 

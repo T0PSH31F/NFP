@@ -16,7 +16,7 @@
 | **Claude Code** | `layers.layer-70.agent.claude-code` | opt-in | yes (stdio) | Anthropic coding agent |
 | **Codex** | `layers.layer-70.agent.codex` | opt-in | yes (stdio) | OpenAI coding agent |
 | **Antigravity IDE** | `layers.layer-70.agent.antigravity` | opt-in | yes (stdio) | `google-antigravity-cli` + IDE |
-| **Supergraph** | `layers.layer-70.agent.supergraph` | opt-in (z0r0 only) | none | Monorepo intelligence, AST index |
+| **Supergraph** | `layers.layer-70.agent.supergraph` | opt-in | none | Monorepo intelligence, AST index |
 | **Fabric AI** | `layers.layer-70.agent.fabric-ai` | opt-in | framework | Pattern-based prompt framework |
 | **AI Agent Stack** | `layers.layer-70.agent.ai-agent-stack` | opt-in | brain-service, vector DB | Full stack: postgres, PKB, voice, langfuse |
 | **ASR/TTS** | `layers.layer-70.agent.asr-tts` | opt-in | voice agent | Local speech services |
@@ -84,7 +84,7 @@
 ### 2.8 Supergraph
 - **Path:** `layers/70-agents/71-coding/supergraph.nix`
 - **Option:** `layers.layer-70.agent.supergraph.enable`
-- **Enabled only on:** z0r0 (`machines/z0r0/default.nix`)
+- **Enabled:** opt-in (formerly `z0r0`, retired 2026-12-11)
 - **Package:** prebuilt binary from GitHub releases (`v1.1.33`)
 - **No MCP server** — CLI tool used by agents for codebase indexing
 
@@ -150,7 +150,7 @@
 | A | B | Type | Explanation |
 |---|---|---|---|
 | `layers.layer-75.mcp` | `layers.layer-70.agent.mcp` | **DEPRECATED migration** | Legacy MCP module still exists; do NOT enable both. Migrate to `layer-75`. |
-| `layers.layer-76.hermes.enableDesktop` | low RAM | **Resource** | Electron app (~200MB+ idle). Disable on z0r0 if RAM constrained. |
+| `layers.layer-76.hermes.enableDesktop` | low RAM | **Resource** | Electron app (~200MB+ idle). Disable on 16 GiB hosts (`sanji`) if RAM constrained. |
 | `layers.layer-77.herm` | `layers.layer-77.open-skills` | **Soft dependency** | Herm TUI expects open-skills repo at `~/.hermes/repo-name`; enable both or neither. |
 | `layers.layer-70.agent.ai-agent-stack` | `layers.layer-70.agent.asr-tts` | **Soft overlap** | Stack enables voice internally; enabling both ASR/TTS may duplicate packages. |
 | Helix `python-lsp.command` | `pkgs.python312Packages.*` | **Build killer** | Pinning py312 forces scipy/pint/uncertainties source builds (39min, test failure). Use `python3Packages`. |
@@ -181,8 +181,8 @@
 
 ## 5. Machine overrides
 
-- **z0r0:** supergraph enabled (`machines/z0r0/default.nix:112`)
-- **luffy:** no layer-70 overrides in `machines/luffy/default.nix`; uses shared defaults
+- **sanji:** `herdr`, `hermes`, `pi-durable-daemon`, `voxtype-onnx` (`machines/sanji/default.nix`)
+- **luffy:** full `ai-agent` & `ai-server` orchestrators (`machines/luffy/default.nix`)
 
 ---
 

@@ -283,7 +283,7 @@
           extensions = ps: with ps; [ pgvector ];
         };
 
-        # Grant postgres access to traverse /home/t0psh31f/ and /storage/CalibreLibrary (media group)
+        # Grant postgres access to traverse /home/t0psh31f/ and /Vegapunk_Records/CalibreLibrary (media group)
         users.users.postgres.extraGroups = [
           "users"
           "media"

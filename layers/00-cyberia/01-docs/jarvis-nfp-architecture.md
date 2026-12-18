@@ -9,7 +9,7 @@
 | Concern | Owner Repo | Local Path / Flake Input | Responsibilities |
 | :--- | :--- | :--- | :--- |
 | **Product Engine & Multi-Tenant Appliance** | `T0PSH31F/Jarvis` | `/home/t0psh31f/Clan/Jarvis` (`inputs.jarvis` in NFP `flake.nix`) | `options.services.jarvis` / `jarvis`, white-label branding, `jarvis-pwa-server (:8096)`, `jarvis-screenpipe`, `jarvis-task-watcher`, `jarvis-dream-cycle`, `jarvis-reflection`, `jarvis-oncall-agent`, `jarvis-installer`, `customers/template/`, `targets/` (ISO/QCOW2/Podman), `scripts/{run_evals,roi_parser,setup_wizard,provision_customer,overseer_deploy}.py` |
-| **Personal Fleet OS, Hardware & Shared AI Mesh** | `T0PSH31F/NFP` | `/home/t0psh31f/Clan/NFP` | Hardware/desktop configs (`sanji`, `z0r0`, `luffy`), SOPS/Clan secrets, `extreme-router (:20128)`, `omniroute (:20129)`, `nfp-jev-classifier (:20127)`, `jev-engine (:20130)`, `email-triage-daemon`, `pi-durable-daemon (:8089)`, `hermes`, `polyfloor`, `nfp-approval-watcher (:8108)`, `brain-service (:20120)`, `honcho`, `gno`, `langfuse (:3005)`, `homepage-dashboard` |
+| **Personal Fleet OS, Hardware & Shared AI Mesh** | `T0PSH31F/NFP` | `/home/t0psh31f/Clan/NFP` | Hardware/desktop configs (`luffy`, `sanji`; `z0r0` retired 2026-12-11), SOPS/Clan secrets, `extreme-router (:20128)`, `omniroute (:20129)`, `nfp-jev-classifier (:20127)`, `jev-engine (:20130)`, `email-triage-daemon`, `pi-durable-daemon (:8089)`, `hermes`, `polyfloor`, `nfp-approval-watcher`, `brain-service (:8010)`, `honcho`, `gno`, `langfuse (:3005)`, `homepage-dashboard` |
 
 **Invariant**: Never duplicate `Jarvis` product modules inside `NFP/layers/`. Modify `Jarvis` in `/home/t0psh31f/Clan/Jarvis` and bump `inputs.jarvis` in NFP.
 
@@ -27,7 +27,7 @@
 | **Email Triage & Spam Suppression** | `email-triage-daemon` + `jev-engine (:20130)` (`NFP`) | `sanji` | `services.jarvis.emailTriage.enable = false` |
 | **System-1 Pre-Flight Proxy & Guard** | `nfp-jev-classifier` (`:20127`, `NFP`, upstream `100.64.0.1:20128`) | `sanji`, `luffy` | `services.jarvis.core.enable = false`; removed `jev-router-plugin` |
 | **24/7 Durable Coding Harness** | `pi-durable-daemon` (`:8089`, `NFP`) + `hermes` | `sanji` | `services.jarvis.harness.enable = false` |
-| **Primary / Secondary LLM Routers** | `extreme-router (:20128)` on `z0r0`; `omniroute (:20129)` on `luffy` | `z0r0`, `luffy` | Removed `manifest`, `freellmapi`, `freellmpool`, `litellm` |
+| **Primary / Secondary LLM Routers** | `extreme-router (:20128)` + `omniroute (:20129)` on `luffy` | `luffy` | Removed `manifest`, `freellmapi`, `freellmpool`, `litellm`; migrated off retired `z0r0` |
 | **Memory & Observability** | `brain-service (:20120)` + `honcho` + `gno` + `langfuse (:3005)` | `luffy` | Removed `context-forge` |
 | **Orchestrators & Pipelines** | `hermes`, `pi`, `polyfloor` + `luffy` (`paperclip`, `aionui`, `mission-control`, `lead-triage-webhook`, `ad-hook-miner`) | `sanji`, `luffy` | Removed dormant `opencompany`, `langgraph` |
 

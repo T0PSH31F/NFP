@@ -12,7 +12,7 @@ with lib;
 let
   inputs = args.inputs or { };
   cfg = config.layers.layer-20.services.config.homarr;
-  baseDomain = cfg.baseDomain;
+  inherit (cfg) baseDomain;
   localHost = config.networking.hostName;
 
   localContractServices = filterAttrs (_id: svc: svc.enable && svc.homepage.enable) (
@@ -78,7 +78,7 @@ let
         order = svc.homepage.order;
         subtitle = svc.homepage.subtitle;
         icon = svc.homepage.icon;
-        port = svc.port;
+        inherit (svc) port;
       }
     ) enabledContractServices
   );
@@ -88,14 +88,14 @@ let
   syncConfigFile = pkgs.writeText "homarr-sync-config.json" (
     builtins.toJSON {
       dbPath = "${cfg.dataDir}/db/db.sqlite";
-      port = cfg.port;
-      boardName = cfg.boardName;
-      boardTitle = cfg.boardTitle;
-      weatherLocation = cfg.weatherLocation;
-      mountDockerSocket = cfg.mountDockerSocket;
+      inherit (cfg) port;
+      inherit (cfg) boardName;
+      inherit (cfg) boardTitle;
+      inherit (cfg) weatherLocation;
+      inherit (cfg) mountDockerSocket;
       servicesFile = "/etc/homarr/nfp-services.json";
-      baseDomain = cfg.baseDomain;
-      localHost = localHost;
+      inherit (cfg) baseDomain;
+      inherit localHost;
       primaryUrl =
         if cfg.domain != null then
           "https://${cfg.domain}"
@@ -247,7 +247,7 @@ in
       environment.systemPackages = [ homarrSyncScript ];
 
       virtualisation.oci-containers.containers.homarr = {
-        image = cfg.image;
+        inherit (cfg) image;
         ports = [ "0.0.0.0:${toString cfg.port}:7575" ];
         volumes = [
           "${cfg.dataDir}:/appdata"

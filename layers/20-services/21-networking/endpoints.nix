@@ -69,7 +69,7 @@ in
     # Static Headscale tailnet host mappings so container --network=host and CLI harnesses
     # resolve fleet nodes (and legacy `nami` router alias -> sanji) in <1ms without DNS recursion lag.
     networking.extraHosts = mkAfter ''
-      100.64.0.1 z0r0.nfp.nix z0r0
+      100.64.0.2 chopper.nfp.nix chopper
       100.64.0.3 luffy.nfp.nix luffy
       100.64.0.6 sanji.nfp.nix sanji nami
     '';

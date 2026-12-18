@@ -170,7 +170,7 @@
         else
           config.sops.templates."extremerouter-secrets-env".path;
     in
-    mkMerge [
+    lib.mkMerge [
       {
         nfp.services.extreme-router = {
           enable = config.layers.layer-78.llm-routers.extreme-router.enable;
@@ -194,7 +194,7 @@
           };
         };
       }
-      (mkIf cfg.enable {
+      (lib.mkIf cfg.enable {
         assertions = [
           {
             assertion =
@@ -242,7 +242,7 @@
           content = ''
             API_KEY_SECRET=${config.sops.placeholder.extremerouter_api_key}
             EXTREMEROUTER_API_KEY=${config.sops.placeholder.extremerouter_api_key}
-            REQUIRE_API_KEY=${boolToString cfg.requireApiKey}
+            REQUIRE_API_KEY=${lib.boolToString cfg.requireApiKey}
             LANGFUSE_PUBLIC_KEY=${config.sops.placeholder.langfuse_public_key or ""}
             LANGFUSE_SECRET_KEY=${config.sops.placeholder.langfuse_secret_key or ""}
             LANGFUSE_HOST=http://luffy.nfp.nix:3005

@@ -48,6 +48,7 @@
         media-packages.enable = lib.mkDefault true;
         vlc.enable = lib.mkDefault true;
         wl_shimeji.enable = lib.mkDefault false;
+        xplorer.enable = lib.mkDefault true;
         lmms.enable = lib.mkDefault true;
         browsers.thunderbird.enable = lib.mkDefault true;
       };

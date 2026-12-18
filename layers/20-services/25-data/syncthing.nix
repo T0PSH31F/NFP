@@ -67,15 +67,6 @@ in
       overrideFolders = true;
       settings = {
         devices = {
-          z0r0 = {
-            id = "CNKR6GT-LSK37DB-H7YITY3-6OAKL4M-G47BYXJ-XXGFFPA-AGBVURA-EYD3LQK";
-            addresses = [
-              "tcp://127.0.0.1:22000"
-              "tcp://z0r0.nfp.nix:22000"
-              "tcp://192.168.1.39:22000"
-              "dynamic"
-            ];
-          };
           luffy = {
             id = "CT4EUD2-FDYRUL4-REEEGPF-NK7VXO5-PWBWKXJ-7KBUVHD-GM4GG2Q-G7DK5AZ";
             addresses = [
@@ -97,72 +88,70 @@ in
           "clan-vault" = {
             path = "${cfg.dataDir}/Clan";
             devices = [
-              "z0r0"
               "luffy"
               "sanji"
             ];
             label = "Clan Vault";
             ignorePerms = false;
-            rescanIntervalS = 60;
+            rescanIntervalS = 3600;
           };
           "projects-vault" = {
             path = "${cfg.dataDir}/Projects";
             devices = [
-              "z0r0"
               "luffy"
               "sanji"
             ];
             label = "Projects Vault";
             ignorePerms = false;
-            rescanIntervalS = 60;
+            rescanIntervalS = 3600;
           };
           "notes-vault" = {
             path = "${cfg.dataDir}/Notes";
             devices = [
-              "z0r0"
               "luffy"
               "sanji"
             ];
             label = "Notes Vault";
             ignorePerms = false;
-            rescanIntervalS = 60;
+            rescanIntervalS = 3600;
           };
           "icons-vault" = {
             path = "${cfg.dataDir}/.icons";
             devices = [
-              "z0r0"
               "luffy"
               "sanji"
             ];
             label = "Icons Vault";
             ignorePerms = false;
-            rescanIntervalS = 60;
+            rescanIntervalS = 3600;
           };
           "cursors-vault" = {
             path = "${cfg.dataDir}/.cursors";
             devices = [
-              "z0r0"
               "luffy"
               "sanji"
             ];
             label = "Cursors Vault";
             ignorePerms = false;
-            rescanIntervalS = 60;
+            rescanIntervalS = 3600;
           };
           "background-vault" = {
             path = "${cfg.dataDir}/.background";
             devices = [
-              "z0r0"
               "luffy"
               "sanji"
             ];
             label = "Background Vault";
             ignorePerms = false;
-            rescanIntervalS = 60;
+            rescanIntervalS = 3600;
           };
         };
       };
     };
+
+    # Prevent syncthing-init (Type=oneshot) from stalling NixOS switch/activation indefinitely
+    # if syncthing.service is unreachable or paused on port 8384.
+    systemd.services.syncthing-init.serviceConfig.TimeoutStartSec = "60s";
 
     # Firewall - open Syncthing listening ports for Tailscale mesh
     networking.firewall.allowedTCPPorts = [ 22000 ];

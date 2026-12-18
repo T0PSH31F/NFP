@@ -4,7 +4,7 @@
 #          durable execution, NFP LLM router hierarchy & MCP integration.
 #
 # Provider endpoints (ExtremeRouter + Jev Tier Router + OmniRoute + Local Ollama):
-#   extreme-router: http://z0r0.nfp.nix:20128/v1 (or http://127.0.0.1:20128/v1 on z0r0/sanji)
+#   extreme-router: http://luffy.nfp.nix:20128/v1 (or http://127.0.0.1:20128/v1 on luffy)
 #   jev:            http://127.0.0.1:20127/v1 (Jev async streaming tier router)
 #   omniroute:      http://luffy.nfp.nix:20129/v1 (or http://127.0.0.1:20129/v1 on luffy)
 #   ollama:         http://127.0.0.1:11434/v1 (Ollama local inference)
@@ -30,6 +30,9 @@ let
   routerEndpoints = osConfig.layers.layer-78.llm-routers.endpoints;
   extremeRouterEndpoint = routerEndpoints.extremeRouter;
   omniRouteEndpoint = routerEndpoints.omniRoute;
+  isOmniPrimary =
+    !(osConfig.layers.layer-78.llm-routers.extreme-router.enable or false)
+    && (osConfig.services.ai-services.omniroute.enable or false);
 in
 {
   imports = [
@@ -71,7 +74,7 @@ in
 
     defaultModel = mkOption {
       type = types.str;
-      default = "DailyDrive";
+      default = "fleet-architect";
       description = "Default model or router combo for Pi coding agent";
     };
 
@@ -150,9 +153,9 @@ in
         NFP_TODO_BIN = "/run/current-system/sw/bin/nfp-todo";
         XDG_RUNTIME_DIR = "/run/user/1000";
       }
-      // lib.optionalAttrs (
+      // lib.optionalAttrs 
         (config.layers.layer-75.mcp.mcptoon.enable or false)
-      ) config.layers.layer-75.mcp.mcptoon.gatewayEnv;
+       config.layers.layer-75.mcp.mcptoon.gatewayEnv;
       serviceConfig = {
         Type = "simple";
         User = user;
@@ -245,16 +248,40 @@ in
       OPENAI_BASE_URL_OMNIROUTE = lib.mkDefault omniRouteEndpoint;
       OPENAI_BASE_URL_JEV_PREFLIGHT = lib.mkDefault "http://127.0.0.1:20127/v1";
       OPENAI_BASE_URL_EXTREME_DIRECT = lib.mkDefault routerEndpoints.extremeRouterDirect;
+      OTEL_EXPORTER_OTLP_ENDPOINT = lib.mkDefault "http://127.0.0.1:4318";
+      LANGFUSE_BASE_URL = lib.mkDefault "http://luffy.nfp.nix:3005";
     };
 
     home-manager.users.${user} =
       { pkgs, ... }:
       let
-        piApiKeyCmd = "!cat /home/t0psh31f/.config/sops-nix/secrets/extremerouter_api_key 2>/dev/null || cat /run/secrets/extremerouter_api_key 2>/dev/null || printf '%s' \"$EXTREMEROUTER_API_KEY\"";
+        piApiKeyCmd =
+          if isOmniPrimary then
+            "!cat /home/t0psh31f/.config/sops-nix/secrets/omniroute_api_key 2>/dev/null || cat /run/secrets/omniroute_api_key 2>/dev/null || printf '%s' \"$OMNIROUTE_API_KEY\""
+          else
+            "!cat /home/t0psh31f/.config/sops-nix/secrets/extremerouter_api_key 2>/dev/null || cat /run/secrets/extremerouter_api_key 2>/dev/null || printf '%s' \"$EXTREMEROUTER_API_KEY\"";
         omniApiKeyCmd = "!cat /home/t0psh31f/.config/sops-nix/secrets/omniroute_api_key 2>/dev/null || cat /run/secrets/omniroute_api_key 2>/dev/null || printf '%s' \"$OMNIROUTE_API_KEY\"";
 
         # Explicit model IDs pulled from ExtremeRouter /v1/models (combos + top providers)
         explicitRouterModels = [
+          {
+            id = "fleet-uncensored";
+            name = "Fleet Uncensored Combo (Chutes -> OR :free -> NIM -> Local)";
+            input = [ "text" ];
+          }
+          {
+            id = "fleet-architect";
+            name = "Fleet Architect Combo (Google AI Pro -> OR :free -> Mistral)";
+            input = [
+              "text"
+              "image"
+            ];
+          }
+          {
+            id = "fleet-fast-workers";
+            name = "Fleet Fast Workers Combo (Groq -> Cerebras -> GH Models -> CF -> Local)";
+            input = [ "text" ];
+          }
           {
             id = "openrouter/auto";
             name = "OpenRouter Auto (via ExtremeRouter)";
@@ -420,6 +447,7 @@ in
           inherit (cfg) autoCommit;
           inherit (cfg) thinkingBudget;
         };
+        piSettingsBaseFile = pkgs.writeText "pi-settings-base.json" (builtins.toJSON piSettings);
 
         piModels = {
           "$schema" = "https://pi.dev/schemas/models.schema.json";
@@ -452,6 +480,16 @@ in
                 {
                   id = "auto/best-coding";
                   name = "OmniRoute Auto Best Coding";
+                  input = [ "text" ];
+                }
+                {
+                  id = "auto/coding";
+                  name = "OmniRoute Auto Coding";
+                  input = [ "text" ];
+                }
+                {
+                  id = "auto/coding:free";
+                  name = "OmniRoute Auto Coding Free";
                   input = [ "text" ];
                 }
                 {
@@ -582,15 +620,55 @@ in
           # Pi Global Agent files (~/.pi/agent and ~/.config/pi/agent)
           home.file = {
             ".pi/agent/AGENTS.md".text = piGlobalInstructions;
-            ".pi/agent/settings.json".text = builtins.toJSON piSettings;
             ".pi/agent/mcp.json".text = builtins.toJSON piMcp;
           };
 
           xdg.configFile = {
             "pi/agent/AGENTS.md".text = piGlobalInstructions;
-            "pi/agent/settings.json".text = builtins.toJSON piSettings;
             "pi/agent/mcp.json".text = builtins.toJSON piMcp;
           };
+
+          # Keep settings.json writable (avoids Pi leaving settings.json.tmp.* on EROFS)
+          home.activation.initPiSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+            ${pkgs.python3}/bin/python3 - "${piSettingsBaseFile}" <<'PYEOF'
+            import glob, json, os, sys
+
+            with open(sys.argv[1], "r", encoding="utf-8") as f:
+                defaults = json.load(f)
+
+            for target_dir in [
+                os.path.expanduser("~/.pi/agent"),
+                os.path.expanduser("~/.config/pi/agent"),
+            ]:
+                os.makedirs(target_dir, exist_ok=True)
+                for tmp_path in glob.glob(os.path.join(target_dir, "settings.json.tmp.*")):
+                    try:
+                        os.unlink(tmp_path)
+                    except OSError:
+                        pass
+                p = os.path.join(target_dir, "settings.json")
+                data = {}
+                if os.path.lexists(p):
+                    try:
+                        with open(p, "r", encoding="utf-8") as f:
+                            loaded = json.load(f)
+                        if isinstance(loaded, dict):
+                            data = loaded
+                    except Exception:
+                        data = {}
+                    if os.path.islink(p):
+                        os.unlink(p)
+                for k, v in defaults.items():
+                    if k not in data:
+                        data[k] = v
+                if data.get("defaultProvider") == "extreme-router" and data.get("defaultModel") == "DailyDrive":
+                    data["defaultModel"] = defaults["defaultModel"]
+                with open(p, "w", encoding="utf-8") as f:
+                    json.dump(data, f, indent=2)
+                    f.write("\n")
+                os.chmod(p, 0o644)
+            PYEOF
+          '';
 
           # Generate ~/.pi/agent/models.json and ~/.config/pi/agent/models.json at activation time,
           # pulling explicit model IDs from ExtremeRouter /v1/models when reachable and merging with baseline.

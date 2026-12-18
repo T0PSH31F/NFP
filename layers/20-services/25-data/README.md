@@ -15,5 +15,5 @@ This layer contains data persistence, database, backup, and directory synchroniz
 | **filebrowser** | `filebrowser.nix` | Web-based file browser | `8080/tcp` | `/var/lib/filebrowser` |
 
 ## Usage Rules & Tags
-- `syncthing`: Enabled via `workstation` (`z0r0`) and `pkb-node` (`luffy`) tags. Bound to Tailscale mesh.
+- `syncthing`: Enabled via `workstation` (`sanji`) and `pkb-node` (`luffy`) tags. Bound to Tailscale mesh.
 - `restic-backups`: Enabled across fleet hosts via machine profiles. Runs daily back ups with automated restore drill CLI (`restic-restore-drill`).

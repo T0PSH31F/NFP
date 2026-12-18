@@ -16,14 +16,12 @@ let
   cfg = config.layers.layer-76.hermes-live-voice;
   voiceDir = ../../72-voice;
   voiceDaemon = "${voiceDir}/hermes-voice-daemon.py";
-  extremeLocal =
-    (config.layers.layer-78.llm-routers.extreme-router.enable or false)
-    || (config.networking.hostName == "sanji");
+  extremeLocal = config.layers.layer-78.llm-routers.extreme-router.enable or false;
   routerBaseUrl =
     if extremeLocal then
       "http://127.0.0.1:20128"
     else
-      "http://${config.layers.meta.fleetAddresses.z0r0}:20128";
+      "http://${config.layers.meta.fleetAddresses.luffy}:20128";
   jevLocal =
     (config.layers.layer-78.llm-routers.jev.enable or false)
     || (config.layers.layer-78.llm-routers.jev-router-plugin.enable or false);

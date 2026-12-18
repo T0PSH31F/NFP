@@ -23,6 +23,18 @@ in
       description = "Port to expose SoulSync Web UI";
     };
 
+    callbackPort = mkOption {
+      type = types.port;
+      default = 18888;
+      description = "Host port mapped to SoulSync Spotify OAuth callback (:8888 inside container; avoids SearXNG :8888)";
+    };
+
+    tidalPort = mkOption {
+      type = types.port;
+      default = 18889;
+      description = "Host port mapped to SoulSync Tidal OAuth callback (:8889 inside container)";
+    };
+
     musicFolder = mkOption {
       type = types.str;
       default = "/persist/home/t0psh31f/Music";
@@ -56,8 +68,8 @@ in
       autoStart = true;
       ports = [
         "${toString cfg.port}:8008"
-        "8888:8888"
-        "8889:8889"
+        "${toString cfg.callbackPort}:8888"
+        "${toString cfg.tidalPort}:8889"
       ];
       volumes = [
         "${cfg.dataDir}/config:/app/config:Z"
@@ -74,8 +86,8 @@ in
 
     networking.firewall.allowedTCPPorts = mkIf cfg.openFirewall [
       cfg.port
-      8888
-      8889
+      cfg.callbackPort
+      cfg.tidalPort
     ];
 
     # Register in Homepage dashboard

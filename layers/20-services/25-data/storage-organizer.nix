@@ -66,6 +66,15 @@ let
       "$@"
   '';
 
+  tuiPython = pkgs.python3.withPackages (ps: [ ps.textual ]);
+
+  tuiRunner = pkgs.writeShellScriptBin "storage-organizer-tui" ''
+    export PATH="${lib.makeBinPath [ pkgs.p7zip pkgs.poppler-utils pkgs.ffmpeg-headless ]}:$PATH"
+    exec ${tuiPython}/bin/python3 ${./storage_organizer_tui.py} \
+      --storage-root ${escapeShellArg cfg.storageRoot} \
+      "$@"
+  '';
+
   clientSyncScript = pkgs.writeShellScript "storage-fleet-sync" ''
     set -euo pipefail
     HOST_NAME="${config.networking.hostName}"
@@ -116,7 +125,7 @@ let
 in
 {
   options.layers.layer-20.services.data.storage-organizer = {
-    enable = mkEnableOption "Periodic fleet file mover and organizer into luffy:/storage";
+    enable = mkEnableOption "Periodic fleet file mover and organizer into luffy:/Vegapunk_Records";
 
     mode = mkOption {
       type = types.enum [
@@ -124,18 +133,18 @@ in
         "client"
       ];
       default = "client";
-      description = "server runs the /storage organizer locally; client pushes staged folders to luffy.";
+      description = "server runs the /Vegapunk_Records organizer locally; client pushes staged folders to luffy.";
     };
 
     storageRoot = mkOption {
       type = types.str;
-      default = "/storage";
+      default = "/Vegapunk_Records";
       description = "Root path of centralized multi-drive Btrfs storage on luffy.";
     };
 
     targetHost = mkOption {
       type = types.str;
-      default = "root@100.64.0.3";
+      default = "root@${config.layers.meta.fleetAddresses.luffy}";
       description = "Tailnet SSH target for luffy storage server.";
     };
 
@@ -154,7 +163,10 @@ in
 
   config = mkIf cfg.enable (mkMerge [
     (mkIf (cfg.mode == "server") {
-      environment.systemPackages = [ serverRunner ];
+      environment.systemPackages = [
+        serverRunner
+        tuiRunner
+      ];
 
       systemd.tmpfiles.rules = [
         "d ${cfg.storageRoot}/Pictures 0775 ${user} users -"
@@ -192,7 +204,7 @@ in
       };
 
       systemd.timers.storage-organizer = {
-        description = "Periodic /storage Organizer Timer";
+        description = "Periodic /Vegapunk_Records Organizer Timer";
         wantedBy = [ "timers.target" ];
         timerConfig = {
           OnCalendar = cfg.interval;
@@ -200,11 +212,35 @@ in
           Persistent = true;
         };
       };
+
+      # Silent 4x-daily MD5 reconciliation pass to ingest manual file manager moves into LoRA training data
+      # TODO: Dial back OnCalendar (e.g. to daily/weekly) once manual sorting volume drops
+      systemd.services.storage-organizer-reconcile = {
+        description = "MD5 Reconciliation for Manual File Manager Moves (Training Ledger)";
+        after = [ "local-fs.target" ];
+        unitConfig.RequiresMountsFor = [ cfg.storageRoot ];
+        serviceConfig = {
+          Type = "oneshot";
+          ExecStart = "${tuiRunner}/bin/storage-organizer-tui --reconcile-manual";
+          Nice = 10;
+          IOSchedulingClass = "idle";
+        };
+      };
+
+      systemd.timers.storage-organizer-reconcile = {
+        description = "4x Daily MD5 Manual-Move Reconciliation Timer";
+        wantedBy = [ "timers.target" ];
+        timerConfig = {
+          OnCalendar = "00,06,12,18:00:00";
+          RandomizedDelaySec = "2m";
+          Persistent = true;
+        };
+      };
     })
 
     (mkIf (cfg.mode == "client") {
       systemd.services.storage-fleet-sync = {
-        description = "Move aged /Downloads, /Documents, /Videos, /Photos, /Games to luffy:/storage/Shared/incoming";
+        description = "Move aged /Downloads, /Documents, /Videos, /Photos, /Games to luffy:/Vegapunk_Records/Shared/incoming";
         after = [
           "network-online.target"
           "tailscaled.service"

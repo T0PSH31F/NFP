@@ -22,7 +22,7 @@ in
       };
     })
 
-    # i7-9700F (9th gen Coffee Lake) - luffy
+    # i9-9980XE (luffy — upgraded from i7-9700F with retired z0r0 hardware)
     (lib.mkIf (hasTag "intel-9th-gen") {
       hardware.graphics.extraPackages = with pkgs; [
         intel-vaapi-driver # i965 driver
@@ -33,7 +33,7 @@ in
       services.power-profiles-daemon.enable = lib.mkDefault false;
     })
 
-    # i7-1260P (12th gen Alder Lake) - z0r0
+    # i7-1260P (12th gen Alder Lake) - legacy profile (formerly z0r0)
     (lib.mkIf (hasTag "intel-12th-gen") {
       boot.kernelPackages = lib.mkDefault pkgs.linuxPackages_latest;
       boot.initrd.kernelModules = [ "i915" ];

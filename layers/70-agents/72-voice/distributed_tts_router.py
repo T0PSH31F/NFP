@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Distributed Tailscale TTS Routing Layer for NFP Fleet (sanji, luffy, z0r0).
+Distributed Tailscale TTS Routing Layer for NFP Fleet (sanji, luffy).
 
 Checks Tailscale node availability and compute/VRAM headroom, then routes
 synthesis either locally or via HTTP RPC to the optimal fleet node.
@@ -55,14 +55,6 @@ FLEET_NODES: Dict[str, FleetNodeSpec] = {
         total_vram_mb=2048,
         accelerator="cuda_quadro_p620",
     ),
-    "z0r0": FleetNodeSpec(
-        name="z0r0",
-        tailscale_ip=os.environ.get("NFP_TS_Z0R0", "100.64.0.1"),
-        port=int(os.environ.get("NFP_TTS_PORT_Z0R0", str(DEFAULT_TTS_PORT))),
-        role="cpu_fallback",
-        total_vram_mb=0,
-        accelerator="cpu_iris_xe",
-    ),
 }
 
 
@@ -102,7 +94,7 @@ def query_local_compute() -> Dict[str, Any]:
 
 class DistributedTTSRouter:
     """
-    Routes TTS synthesis across Tailscale nodes (sanji, luffy, z0r0)
+    Routes TTS synthesis across Tailscale nodes (sanji, luffy)
     based on persona target_node, VRAM headroom, and node reachability.
     """
 
@@ -174,7 +166,7 @@ class DistributedTTSRouter:
 
     def get_fleet_status(self, force: bool = False) -> Dict[str, Any]:
         """Return health and compute/VRAM telemetry for all fleet nodes."""
-        nodes = {name: self.probe_node(name, force=force) for name in ("sanji", "luffy", "z0r0")}
+        nodes = {name: self.probe_node(name, force=force) for name in ("sanji", "luffy")}
         return {
             "local_host": self.local_hostname,
             "min_vram_mb": MIN_GPU_VRAM_MB,
@@ -184,7 +176,7 @@ class DistributedTTSRouter:
     def select_node(self, persona: PersonaConfig, node_override: Optional[str] = None) -> str:
         """
         Choose the optimal fleet node for TTS rendering.
-        Priority: explicit override -> persona.target_node (if healthy & VRAM ok) -> luffy -> z0r0 -> local.
+        Priority: explicit override -> persona.target_node (if healthy & VRAM ok) -> luffy -> sanji -> local.
         """
         if node_override and node_override in FLEET_NODES:
             status = self.probe_node(node_override)
@@ -194,7 +186,7 @@ class DistributedTTSRouter:
         candidates: List[str] = []
         if persona.target_node in FLEET_NODES:
             candidates.append(persona.target_node)
-        for fallback in ("luffy", "z0r0", "sanji"):
+        for fallback in ("luffy", "sanji"):
             if fallback not in candidates:
                 candidates.append(fallback)
 

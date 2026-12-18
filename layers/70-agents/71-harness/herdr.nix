@@ -19,6 +19,9 @@ let
   sys = pkgs.stdenv.hostPlatform.system;
   llmPkgs = inputs.llm-agents.packages.${sys} or { };
   herdrPackage = pkgs.herdr or llmPkgs.herdr or null;
+  herdrCorePackage = pkgs.herdr-core or llmPkgs.herdr-core or null;
+  herdrAppPackage = pkgs.herdr-app or llmPkgs.herdr-app or null;
+  isDesktop = builtins.elem "desktop" (osConfig.machine.tags or [ ]);
 
   tomlFormat = pkgs.formats.toml { };
   configFile = tomlFormat.generate "herdr-config.toml" cfg.settings;
@@ -67,7 +70,19 @@ in
     package = mkOption {
       type = types.nullOr types.package;
       default = herdrPackage;
-      description = "The herdr package to use";
+      description = "The herdr TUI package to use";
+    };
+
+    enableCore = mkOption {
+      type = types.bool;
+      default = true;
+      description = "Install herdr-core (hc) runtime required by Herdr desktop & mobile app";
+    };
+
+    enableDesktopApp = mkOption {
+      type = types.bool;
+      default = isDesktop;
+      description = "Install herdr-app native desktop GUI (includes QR Herd invite UI)";
     };
 
     settings = mkOption {
@@ -120,10 +135,13 @@ in
     };
 
     environment = {
-      systemPackages = mkIf (cfg.package != null) [
-        cfg.package
-        herdr-setup-workspaces
-      ];
+      systemPackages =
+        (optionals (cfg.package != null) [
+          cfg.package
+          herdr-setup-workspaces
+        ])
+        ++ optional (cfg.enableCore && herdrCorePackage != null) herdrCorePackage
+        ++ optional (cfg.enableDesktopApp && herdrAppPackage != null) herdrAppPackage;
 
       # Write global configuration file
       etc = {
@@ -137,7 +155,9 @@ in
           {
             users.${primaryUser}.directories = [
               ".config/herdr"
+              ".config/herdr-app"
               ".local/share/herdr"
+              ".local/state/herdr"
             ];
           };
     };

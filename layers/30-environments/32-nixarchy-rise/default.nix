@@ -213,7 +213,7 @@ in
 
     environment.sessionVariables = {
       OMARCHY_PATH = "${nixarchyPkg}/share/omarchy";
-      INFOMARCHY_FLEET_HOSTS = "luffy,z0r0,sanji";
+      INFOMARCHY_FLEET_HOSTS = "luffy,sanji";
     };
   };
 
@@ -239,7 +239,7 @@ in
 
             # Environment variables for Omarchy & Infomarchy runtime
             env = OMARCHY_PATH,${nixarchyPkg}/share/omarchy
-            env = INFOMARCHY_FLEET_HOSTS,luffy,z0r0,sanji
+            env = INFOMARCHY_FLEET_HOSTS,luffy,sanji
             env = LUA_PATH,${nixarchyPkg}/share/omarchy/config/?.lua;${nixarchyPkg}/share/omarchy/?.lua;;
 
             # Theme color definitions for Hyprland borders and lightsaber aura
@@ -347,7 +347,7 @@ in
             Service = {
               Environment = [
                 "OMARCHY_PATH=${nixarchyPkg}/share/omarchy"
-                "INFOMARCHY_FLEET_HOSTS=luffy,z0r0,sanji"
+                "INFOMARCHY_FLEET_HOSTS=luffy,sanji"
                 "PATH=${infomarchyRuntimePath}:/run/current-system/sw/bin:/etc/profiles/per-user/%u/bin"
               ];
               ExecStart = "${nixarchyPkg}/bin/omarchy-launch-shell";

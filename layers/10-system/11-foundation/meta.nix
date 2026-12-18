@@ -34,7 +34,8 @@
     fleetAddresses = lib.mkOption {
       type = lib.types.attrsOf lib.types.str;
       default = {
-        z0r0 = "100.64.0.1";
+        # z0r0 = "100.64.0.1"; # retired 2026-12-11 (parts merged into luffy)
+        chopper = "100.64.0.2";
         luffy = "100.64.0.3";
         # nami = "100.64.0.4";
       };

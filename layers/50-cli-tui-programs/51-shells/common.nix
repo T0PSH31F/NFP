@@ -24,6 +24,9 @@ in
       CODEX_HOME = "${xdgConfig}/codex";
       CLAUDE_CONFIG_DIR = "${xdgConfig}/claude";
       DOTNET_CLI_HOME = "${xdgData}/dotnet";
+      CUDA_CACHE_PATH = "${xdgCache}/nv";
+      PYTHON_HISTORY = "${xdgState}/python_history";
+      GTK2_RC_FILES = "${xdgConfig}/gtk-2.0/gtkrc";
       ANDROID_USER_HOME = "${xdgData}/android";
       ANDROID_AVD_HOME = "${xdgData}/android/avd";
       KODI_DATA = "${xdgData}/kodi";
@@ -72,8 +75,7 @@ in
       nrepl = "nix repl --option experimental-features \"flakes pipe-operators\" --expr \"rec { pkgs = import <nixpkgs>{}; lib = pkgs.lib; }\"";
       nrs = "sudo nixos-rebuild switch --flake ~/Clan/NFP";
       nrt = "sudo nixos-rebuild test --flake ~/Clan/NFP";
-      nfpun = "clan machines update nami";
-      nfpuz = "clan machines update z0r0";
+      nfpus = "clan machines update sanji";
       nfpul = "clan machines update luffy";
       nfpu = "clan machines update";
       # NH shortcuts

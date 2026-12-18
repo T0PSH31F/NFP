@@ -1,8 +1,8 @@
 # /nupdate — Package Updates, Binary Cache Pre-Flight & Fleet Deployment
 
-Safe, cache-verified package and flake input update engine for the NFP fleet (`z0r0`, `luffy`, `sanji`). Enforces pre-flight RAM safety thresholds, verifies upstream binary cache hits via `nix-weather` to prevent accidental source compilations, clears evaluation errors, and performs orderly machine deployments.
+Safe, cache-verified package and flake input update engine for the NFP fleet (`luffy`, `sanji`). Enforces pre-flight RAM safety thresholds, verifies upstream binary cache hits via `nix-weather` to prevent accidental source compilations, clears evaluation errors, and performs orderly machine deployments.
 
-Usage: `/nupdate [machine-name|all|input-name]` (e.g. `/nupdate`, `/nupdate z0r0`, `/nupdate --input nixpkgs`)
+Usage: `/nupdate [machine-name|all|input-name]` (e.g. `/nupdate`, `/nupdate sanji`, `/nupdate --input nixpkgs`)
 
 ---
 
@@ -66,13 +66,13 @@ nix-weather .#nixosConfigurations.<machine>.config.system.build.toplevel
    clan machines update --dry-run <machine>
    ```
 2. **Deploy to Target**:
-   - For local machine (`z0r0`):
+   - For local machine (`sanji`):
      ```bash
-     clan machines update z0r0
+     clan machines update sanji
      ```
-   - For remote machines (`sanji`, `luffy`):
+   - For remote server (`luffy`):
      ```bash
-     clan machines update <machine>
+     clan machines update luffy
      ```
 3. **Post-Deployment Verification**:
    - Verify active bootloader generation.

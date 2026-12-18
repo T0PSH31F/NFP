@@ -56,7 +56,7 @@ TOOLS = [
     },
     {
         "name": "list_fleet_hosts",
-        "description": "List all machines in the Grand Line fleet (z0r0, luffy, nami).",
+        "description": "List all machines in the Grand Line fleet (luffy, sanji, chopper).",
         "inputSchema": {
             "type": "object",
             "properties": {},
@@ -68,7 +68,7 @@ TOOLS = [
         "inputSchema": {
             "type": "object",
             "properties": {
-                "host_id": {"type": "string", "description": "Host identifier (z0r0, luffy, or nami)"}
+                "host_id": {"type": "string", "description": "Host identifier (luffy or sanji)"}
             },
             "required": ["host_id"],
         },
@@ -197,9 +197,9 @@ def handle_get_dashboard_metrics(args):
 def handle_list_fleet_hosts(args):
     return {
         "hosts": [
-            {"id": "z0r0", "name": "z0r0 (Workstation / AI Server)", "tailnet": "z0r0.nfp.nix", "role": "primary-workstation"},
-            {"id": "luffy", "name": "luffy (Homelab Server / Control Plane)", "tailnet": "luffy.nfp.nix", "role": "homelab-server"},
-            {"id": "nami", "name": "nami (Mini Edge / Ingress)", "tailnet": "nami.nfp.nix", "role": "edge-mini"},
+            {"id": "luffy", "name": "luffy (X299 Homelab / AI Server)", "tailnet": "luffy.nfp.nix", "role": "homelab-server"},
+            {"id": "sanji", "name": "sanji (Workstation / Precision 7680)", "tailnet": "sanji.nfp.nix", "role": "primary-workstation"},
+            {"id": "chopper", "name": "chopper (Pixel 10 Pro XL / Termux Bridge)", "tailnet": "chopper.nfp.nix", "role": "mobile-node"},
         ]
     }
 
@@ -215,7 +215,7 @@ def handle_get_fleet_host_vitals(args):
     for h in hosts:
         if h.get("id") == hid:
             return {"host": h, "updatedAt": data.get("updatedAt")}
-    return {"error": f"Host '{hid}' not found in fleet vitals (available: z0r0, luffy, nami)"}
+    return {"error": f"Host '{hid}' not found in fleet vitals (available: luffy, sanji)"}
 
 
 def handle_list_dashboard_categories(args):
@@ -278,7 +278,6 @@ def handle_list_observability_targets(args):
             "dashboards": ["Fleet Overview", "Services Health", "Hermes Activity", "Logs Explorer"],
         },
         "netdata": {
-            "z0r0": "http://z0r0.nfp.nix:19999",
             "luffy": "http://luffy.nfp.nix:19999",
             "sanji": "http://sanji.nfp.nix:19999",
         },
@@ -292,7 +291,6 @@ def handle_list_observability_targets(args):
 def handle_get_observability_coverage(args):
     return {
         "hostCoverage": [
-            {"host": "z0r0", "nodeExporter": True, "netdata": True, "glances": False, "alloy": True, "loki": True, "promScrape": True, "status": "nominal"},
             {"host": "luffy", "nodeExporter": True, "netdata": True, "glances": False, "alloy": True, "loki": True, "promScrape": True, "status": "nominal"},
             {"host": "sanji", "nodeExporter": True, "netdata": True, "glances": False, "alloy": True, "loki": True, "promScrape": True, "status": "nominal"},
         ],

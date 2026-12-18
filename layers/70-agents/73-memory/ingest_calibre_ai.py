@@ -57,7 +57,7 @@ def find_ai_books(library_dir: Path) -> list[tuple[str, Path]]:
 
 def main() -> int:
     p = argparse.ArgumentParser(description="Ingest AI/ML/LLM books from Calibre into Brain Service")
-    p.add_argument("--library", default="/storage/CalibreLibrary")
+    p.add_argument("--library", default="/Vegapunk_Records/CalibreLibrary")
     p.add_argument("--brain-url", default=os.environ.get("BRAIN_URL", "http://127.0.0.1:8010"))
     p.add_argument("--limit", type=int, default=25, help="Max books to ingest in this pass (0 = all)")
     p.add_argument("--dry-run", action="store_true")

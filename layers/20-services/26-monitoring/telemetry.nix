@@ -21,7 +21,7 @@ in
         "standalone"
       ];
       default = if isLuffy then "server" else "agent";
-      description = "Node role in the fleet telemetry topology (server aggregates on luffy, agents push from z0r0/sanji)";
+      description = "Node role in the fleet telemetry topology (server aggregates on luffy, agents push from sanji)";
     };
 
     otlpGrpcPort = mkOption {

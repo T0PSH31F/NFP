@@ -104,7 +104,7 @@ let
       "format-junkie"
       "greptile"
       "handy"
-      "mcptoon"
+      # mcptoon: owned by layers/70-agents/75-mcp/mcptoon.nix (avoids buildEnv collision)
       "parallel-cli"
       "pdfvision"
       "sub2api"
@@ -341,8 +341,9 @@ in
             doCheck = false;
             doInstallCheck = false;
           });
-        # Prefer nixpkgs voxtype-vulkan (1.1.0 with Vulkan GPU acceleration) over older CPU-only llm-agents build
-        voxtype = _: pkgs.voxtype-vulkan or pkgs.voxtype;
+        # Prefer nixpkgs voxtype-onnx (1.1.1 with Parakeet/Moonshine/SenseVoice + CPU Whisper)
+        # over voxtype-vulkan to avoid Intel iGPU UMA contention on 16 GiB laptops.
+        voxtype = _: pkgs.voxtype-onnx or pkgs.voxtype;
       };
 
       applyPackageOverride =
