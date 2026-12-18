@@ -4,7 +4,6 @@ let
   allMachines = {
     sanji = { };
     luffy = { };
-    z0r0 = { };
   };
 in
 {
@@ -79,14 +78,6 @@ in
             ];
           };
         };
-      };
-
-      matrix-homeserver = {
-        module = {
-          name = "matrix-synapse";
-          input = "clan-core";
-        };
-        roles.default = { };
       };
     };
   };

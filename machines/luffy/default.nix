@@ -56,14 +56,7 @@ in
   # ============================================================================
   networking.hostName = "luffy";
 
-  # Memory services run here (brain-service, Honcho, GNO) — see layers/90-profiles/tags/pkb-node.nix
-  machine.tags = [
-    "homelab"
-    "pkb-node"
-    "network-router" # Headscale control server + homepage-dashboard (moved from nami 2026-09-15)
-    "desktop"
-    "development"
-  ];
+  # Tags declared authoritatively in clan.nix (including pkb-node, network-router, desktop, development)
 
   # Headscale: migrated DB from nami; reachable via LAN + tailnet.
   # enable + serverUrl set in services block below (mkForce true).
@@ -110,7 +103,7 @@ in
     };
   };
   layers.desktop.compositors.umbriel.extraConfig = ''
-    [output.DP-4]
+    [output.DP-1]
     enabled = true
     scale = 1.0
     position = [0, 0]
@@ -120,28 +113,45 @@ in
     scale = 1.0
     position = [0, 1080]
 
-    [output.DP-1]
+    [output.DP-2]
     enabled = true
     scale = 1.0
     position = [1920, 0]
 
-    [output.DP-2]
+    [output.DP-4]
     enabled = true
     scale = 1.0
     position = [1920, 1080]
   '';
   layers.layer-20.services.config.your-spotify.enable = true;
+  layers.layer-20.services.data.aifiles-pipeline.enable = true;
+  layers.layer-20.services.data.copyparty.enable = true;
+  layers.layer-20.services.data.storage-backups.enable = true;
   layers.layer-20.services.auth.authentik.enable = true;
   layers.layer-76.hermes-live-voice.enable = true;
   layers.layer-78.llm-routers.jev = {
     enable = true;
     port = 20127;
     host = "127.0.0.1";
-    upstreamRouterUrl = "http://100.64.0.1:20128";
+    upstreamRouterUrl = "http://luffy.nfp.nix:20128";
   };
   layers.layer-20.services.config.nixarr-stack = {
     enable = true;
-    mediaDir = "/storage/Media";
+    mediaDir = "/Vegapunk_Records/Media";
+  };
+  layers.layer-20.services.media.navidrome = {
+    enable = true;
+    musicFolder = "/Vegapunk_Records/Music";
+  };
+  layers.layer-20.services.media.slskd = {
+    enable = true;
+    musicFolder = "/Vegapunk_Records/Music";
+    downloadFolder = "/Vegapunk_Records/Music/Downloads";
+  };
+  layers.layer-20.services.media.soulsync = {
+    enable = true;
+    port = 8018; # Port 8008 is reserved for Matrix Synapse on luffy
+    musicFolder = "/Vegapunk_Records/Music";
   };
   layers.layer-20.services.config.jellystat.enable = true;
   layers.layer-20.services.config.flaresolverr.enable = true;
@@ -179,8 +189,28 @@ in
     };
   };
 
-  # Keep extreme-router strictly on z0r0
-  layers.layer-78.llm-routers.extreme-router.enable = false;
+  # Primary ExtremeRouter instance hosted on upgraded luffy (migrated from retired z0r0)
+  layers.layer-78.llm-routers.extreme-router.enable = true;
+
+  # Local CPU MoE Hardware Floor (X299 64GB DDR4) — final fallback for fleet-uncensored & fleet-fast-workers
+  # Port 8091 (8080 is used by signal-cli-daemon); bound 0.0.0.0 so Podman containers (ExtremeRouter) can reach it via host.containers.internal:8091
+  services.llama-cpp-server = {
+    enable = true;
+    host = "0.0.0.0";
+    port = 8091;
+    model = "/storage/Agents/Models/gguf/Huihui-Qwen3-30B-A3B-Instruct-2507-abliterated.Q4_K_M.gguf";
+    acceleration = false;
+    extraFlags = [
+      "--threads"
+      "16"
+      "-c"
+      "32768"
+      "--flash-attn"
+      "on"
+      "--alias"
+      "qwen3-30b-a3b-abliterated"
+    ];
+  };
 
   # Headplane web UI for local Headscale server
   layers.layer-20.services.config.headplane = {
@@ -210,6 +240,9 @@ in
 
   # LoveLain Cyberia Guest Portal & Authenticated Media Launchpad
   layers.layer-20.services.networking.portal.enable = true;
+
+  # Avoid Wayland+Vulkan/ANGLE surface freeze on luffy (Quadro P620)
+  layers.layer-60.gui.brave.ozonePlatform = "x11";
 
   # Desktop experience: owned by tag/profile architecture.
   # luffy is hybrid server+desktop: desktop tag enables base Hyprland/Noctalia
@@ -255,12 +288,12 @@ in
     adguard = {
       enable = true;
       port = 3002;
-      # Phase 4: Bind to localhost + LAN + Tailnet-reachable (100.64.0.3) as
-      # supported by AdGuard config. Firewall restricts DNS to LAN/Tailnet/localhost only, never WAN.
+      # Bind to localhost + LAN + Tailnet-reachable address from fleetAddresses
+      # Firewall restricts DNS to LAN/Tailnet/localhost only, never WAN.
       bindHosts = [
         "127.0.0.1"
         "192.168.1.54"
-        "100.64.0.3"
+        config.layers.meta.fleetAddresses.luffy
       ];
       dhcp = false; # Spectrum router handles DHCP
       gatewayIp = "192.168.1.54"; # Luffy's reserved LAN IP
@@ -268,13 +301,41 @@ in
     };
     gateway = {
       enable = true;
-      wanInterface = "eth0"; # Connected to Spectrum router
+      wanInterface = "enp3s0"; # Connected to router (Area-51 R5 Killer E2500 NIC)
       vpnInterfaces = [
         "tailscale0"
         "wg0"
         "zt0"
       ];
-      lanIp = "192.168.1.54"; # Must match IP reservation on Spectrum router
+      lanIp = "192.168.1.54"; # Must match IP reservation on router
+    };
+    # Isolated second Tailscale client for friend tailnet (migrated from retired z0r0)
+    tailscale-sidecar.enable = true;
+    immich = {
+      enable = true;
+      port = 2283;
+      mediaLocation = "/storage/Pictures/Immich";
+    };
+    grocy = {
+      enable = true;
+      port = 8074;
+    };
+    mealie = {
+      enable = true;
+      port = 9001;
+    };
+    penpot = {
+      enable = true;
+      port = 9002;
+    };
+    novu = {
+      enable = true;
+      port = 4001;
+      apiPort = 3009;
+    };
+    medusa = {
+      enable = true;
+      port = 9003;
     };
   };
 
@@ -287,25 +348,47 @@ in
   };
 
   # ============================================================================
-  # 02.1 - HARDWARE & PERFORMANCE OPTIMIZATION (Intel i7-9700F + Quadro P620)
+  # 02.1 - HARDWARE & PERFORMANCE OPTIMIZATION (Area-51 R5: i9-9980XE + 62 GiB RAM + Quadro P620)
   # ============================================================================
-  powerManagement.cpuFreqGovernor = lib.mkDefault "powersave";
+  powerManagement.cpuFreqGovernor = lib.mkDefault "schedutil";
+  # Disable laptop TLP on desktop server so USB storage (luffy_storage_nate) isn't autosuspended
+  services.tlp.enable = lib.mkForce false;
   services.thermald.enable = true;
 
-  # ZRAM compressed swap in RAM to absorb memory spikes and protect SSD
+  # Larger /tmp tmpfs on 62 GiB host for parallel Nix/Rust/C++ builds
+  boot.tmp.tmpfsSize = "16G";
+
+  # ZRAM + encrypted NVMe swap (~96 GiB zram0 + 32 GiB swap_crypted = ~128 GiB total swap, ~2x 62 GiB RAM)
   zramSwap = {
     enable = true;
     algorithm = "zstd";
-    memoryPercent = 50;
+    memoryPercent = 155;
     priority = 100;
   };
 
-  # Sysctl optimizations for 24GB RAM desktop/server workload
+  # Sysctl optimizations for 62 GiB RAM + 128 GiB zram/NVMe + SATA HDD storage pool (unset ratios so byte caps take effect)
   boot.kernel.sysctl = {
-    "vm.swappiness" = 10;
+    "vm.swappiness" = 60;
+    "vm.page-cluster" = 0;
     "vm.vfs_cache_pressure" = 50;
-    "vm.dirty_background_ratio" = 5;
-    "vm.dirty_ratio" = 10;
+    "vm.dirty_background_ratio" = lib.mkForce null;
+    "vm.dirty_ratio" = lib.mkForce null;
+    "vm.dirty_background_bytes" = 134217728; # 128 MiB
+    "vm.dirty_bytes" = 536870912; # 512 MiB
+  };
+
+  # Scale Nix build parallelism and background service slice for 18C/36T i9-9980XE + 62 GiB RAM
+  nix.settings.max-jobs = 6;
+  systemd.services.nix-daemon.serviceConfig = {
+    CPUQuota = "2400%";
+    MemoryHigh = "24G";
+    MemoryMax = "32G";
+    MemorySwapMax = "8G";
+  };
+  systemd.slices.background.sliceConfig = {
+    MemoryHigh = lib.mkForce "24G";
+    MemoryMax = lib.mkForce "32G";
+    MemorySwapMax = lib.mkForce "8G";
   };
 
   # ============================================================================
@@ -315,18 +398,18 @@ in
     ai-services.brain-service = {
       enable = true;
       host = "0.0.0.0";
-      ollamaUrl = "http://100.64.0.6:11434";
+      ollamaUrl = "http://sanji.nfp.nix:11434";
       llmProvider = "ollama";
       llmModel = "qwen3:4b";
       embedModel = "nomic-embed-text";
-      booksDir = "/storage/CalibreLibrary";
+      booksDir = "/Vegapunk_Records/CalibreLibrary";
     };
     honcho.databaseUrlFile = config.sops.templates."honcho-database-url".path;
     searxng.enable = true;
     calibre-web-app = {
       enable = true;
-      libraryPath = "/storage/CalibreLibrary";
-      backupDir = "/mnt/NAS1/backups/CalibreLibrary";
+      libraryPath = "/Vegapunk_Records/CalibreLibrary";
+      backupDir = "/mnt/Punk_Hazard/backups/CalibreLibrary";
     };
     recovery-organizer.enable = true;
     jev-engine.enable = true;
@@ -361,89 +444,23 @@ in
       passwordFile = config.sops.secrets."duckdns-token".path;
     };
 
-    # Enable Native Services from flake-parts
-    # Matrix homeserver nginx vhost (Caddy reverse-proxies to this)
-    # Deprecated: Caddy now proxies directly to Synapse on 8008 and serves Element Web
-    # nginx config kept in case it's needed by other services
-    nginx = {
-      defaultHTTPListenPort = 8097;
-      virtualHosts = {
-        "matrix.local" = {
-          enableACME = lib.mkForce false;
-          forceSSL = lib.mkForce false;
-          onlySSL = lib.mkForce true;
-          sslCertificate = "/run/nginx/matrix.local.crt";
-          sslCertificateKey = "/run/nginx/matrix.local.key";
-          listen = lib.mkForce [
-            {
-              addr = "127.0.0.1";
-              port = 8443;
-              ssl = true;
-            }
-          ];
-          locations."/" = {
-            proxyPass = "http://127.0.0.1:8008";
-            proxyWebsockets = true;
-            extraConfig = ''
-              proxy_set_header Host $host;
-              proxy_set_header X-Real-IP $remote_addr;
-              proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-              proxy_read_timeout 600s;
-            '';
-          };
-        };
-        "element.local" = {
-          enableACME = lib.mkForce false;
-          forceSSL = lib.mkForce false;
-          onlySSL = lib.mkForce true;
-          sslCertificate = "/run/nginx/element.local.crt";
-          sslCertificateKey = "/run/nginx/element.local.key";
-          listen = lib.mkForce [
-            {
-              addr = "127.0.0.1";
-              port = 8444;
-              ssl = true;
-            }
-          ];
-          root = lib.mkForce elementWebPkg;
-        };
-        "searx.local".listen = lib.mkForce [
-          {
-            addr = "127.0.0.1";
-            port = 8097;
-          }
-        ];
-        "hermes-matrix.local" = {
-          listen = lib.mkForce [
-            {
-              addr = "0.0.0.0";
-              port = 8087;
-              extraParameters = [ "default_server" ];
-            }
-          ];
-          locations."/" = {
-            proxyPass = "http://127.0.0.1:8008";
-            proxyWebsockets = true;
-            extraConfig = ''
-              proxy_set_header Host $host;
-              proxy_set_header X-Real-IP $remote_addr;
-              proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-            '';
-          };
-        };
-      };
-    };
+    # Legacy .local nginx vhosts removed (Caddy serves Matrix/Element on *.lovelain.lol and SearXNG on *.nfp.nix; port 8097 vacated)
 
     vaultwarden = {
       enable = true;
       config = {
+        DOMAIN = lib.mkForce "https://vault.lovelain.lol";
         ROCKET_PORT = 8222;
         ROCKET_ADDRESS = lib.mkForce "127.0.0.1";
       };
     };
 
     # Moved from Nami
-    n8n-server.enable = false;
+    n8n-server = {
+      enable = true;
+      webhookUrl = "https://n8n.nfp.nix";
+    };
+    agentaflow-gateway.enable = true;
     mautrix-bridges = {
       enable = true;
       homeserverUrl = "http://localhost:8008";
@@ -469,7 +486,7 @@ in
       linkedin.enable = false;
     };
 
-    # Bind SearXNG to LAN so dashboard search works from z0r0
+    # Bind SearXNG to LAN so dashboard search works across the fleet/LAN
     searx.settings.server.bind_address = lib.mkForce "0.0.0.0";
 
     # Glances — disabled, replaced by Netdata for fleet vitals
@@ -494,6 +511,12 @@ in
             # are strictly gated to the encrypted Tailnet (*.nfp.nix / 100.64.0.0/10).
             @headscale host headscale.lovelain.duckdns.org
             handle @headscale { reverse_proxy localhost:8086 }
+
+            @collie {
+              host collie.lovelain.duckdns.org
+              remote_ip 100.64.0.0/10 127.0.0.0/8 ::1
+            }
+            handle @collie { reverse_proxy 127.0.0.1:8788 }
           '';
         };
         "headscale.lovelain.lol" = {
@@ -502,17 +525,6 @@ in
             encode zstd gzip
             header Strict-Transport-Security "max-age=31536000; includeSubDomains"
             reverse_proxy localhost:8086
-          '';
-        };
-        "element.local" = {
-          extraConfig = ''
-            root * ${elementWebPkg}
-            file_server
-            @noext not path *.html *.js *.css *.png *.svg *.ico *.json *.webp
-            handle @noext {
-              try_files {path} /index.html
-              file_server
-            }
           '';
         };
         "element.lovelain.lol" = {
@@ -524,15 +536,6 @@ in
             handle @noext {
               try_files {path} /index.html
               file_server
-            }
-          '';
-        };
-        "matrix.local" = {
-          extraConfig = ''
-            reverse_proxy http://127.0.0.1:8008 {
-              header_up Host {host}
-              header_up X-Real-IP {remote_host}
-              header_up X-Forwarded-For {remote_host}
             }
           '';
         };
@@ -558,10 +561,26 @@ in
             }
           '';
         };
+        "vault.lovelain.lol" = {
+          useACMEHost = "lovelain.lol";
+          extraConfig = ''
+            reverse_proxy http://127.0.0.1:8222 {
+              header_up Host {host}
+              header_up X-Real-IP {remote_host}
+              header_up X-Forwarded-For {remote_host}
+            }
+          '';
+        };
+        "vaultwarden.lovelain.lol" = {
+          useACMEHost = "lovelain.lol";
+          extraConfig = ''
+            redir https://vault.lovelain.lol{uri} 302
+          '';
+        };
       };
     };
 
-    # Bind Synapse HTTP listener to 0.0.0.0 so z0r0's hermes can reach it via Tailscale
+    # Bind Synapse HTTP listener to 0.0.0.0 so fleet agents can reach it via Tailscale
     matrix-synapse = {
       extraConfigFiles = [
         config.sops.templates."synapse-email-config".path
@@ -758,13 +777,20 @@ in
   # ============================================================================
   # 06 - STORE INTEGRITY & SAFE GARBAGE COLLECTION
   # ============================================================================
-  # Same util-linux GC root fix as z0r0 — prevents nix-store --gc from
-  # deleting boot-critical util-linux sibling outputs (mount, login, swap).
-  # See machines/z0r0/default.nix for full explanation.
+  # Util-linux GC root fix — prevents nix-store --gc from deleting
+  # boot-critical util-linux sibling outputs (mount, login, swap).
 
   system = {
     stateVersion = "25.05";
     activationScripts = {
+      vegapunkRecordsCompatSymlink = ''
+        if [ -d /storage ] && [ ! -L /storage ] && ! ${pkgs.util-linux}/bin/mountpoint -q /storage; then
+          rmdir /storage 2>/dev/null || true
+        fi
+        if [ -e /Vegapunk_Records ] && [ ! -e /storage ] && [ ! -L /storage ]; then
+          ln -s /Vegapunk_Records /storage
+        fi
+      '';
       gcroot-util-linux = ''
         mkdir -p /nix/var/nix/gcroots
         _ulbin="${pkgs.util-linux.bin}"
@@ -824,25 +850,6 @@ in
       preStart = ''
         ${config.services.postgresql.package}/bin/psql -d postgres -c "ALTER DATABASE template1 REFRESH COLLATION VERSION;" || true
         ${config.services.postgresql.package}/bin/psql -d postgres -c "ALTER DATABASE postgres REFRESH COLLATION VERSION;" || true
-      '';
-    };
-
-    # Ensure nginx waits for network-online and has valid internal TLS certs for local vhosts
-    nginx = {
-      after = [ "network-online.target" ];
-      wants = [ "network-online.target" ];
-      preStart = lib.mkBefore ''
-        mkdir -p /run/nginx
-        for h in matrix.local element.local; do
-          if [ ! -s "/run/nginx/$h.crt" ] || [ ! -s "/run/nginx/$h.key" ]; then
-            ${pkgs.openssl}/bin/openssl req -x509 -nodes -days 3650 -newkey rsa:2048 \
-              -keyout "/run/nginx/$h.key" \
-              -out "/run/nginx/$h.crt" \
-              -subj "/CN=$h" >/dev/null 2>&1
-            chmod 600 "/run/nginx/$h.key"
-            chmod 644 "/run/nginx/$h.crt"
-          fi
-        done
       '';
     };
 
@@ -922,6 +929,13 @@ in
   # is lost by moving to the native module's StateDirectory.
   # Enable ClamAV daemon + nightly malware scan on public gateway server
   layers.layer-10.system.security.clamavDaemon = true;
+
+  # Jev filesystem organizer (migrated from retired z0r0; dry-run proposals by default)
+  services.fs-organizer-daemon = {
+    enable = true;
+    dryRun = true;
+    jevUrl = "http://127.0.0.1:20130";
+  };
 
   # Strictly clamp global firewall TCP ports on luffy so internal DBs, AI backends,
   # *arr consoles, and admin panels are never exposed outside Tailscale/LAN.

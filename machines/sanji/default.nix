@@ -1,5 +1,6 @@
 {
   config,
+  lib,
   ...
 }:
 {
@@ -25,28 +26,11 @@
   };
 
   # ----------------------------------------------------------------------------
-  # AVAILABLE PROFILES / TAGS
+  # AVAILABLE PROFILES / TAGS (declared authoritatively in clan.nix)
   # ----------------------------------------------------------------------------
-  # desktop: Noctalia-Hyprland, wayland portals, pipewire, blueman, GUI packages
-  # workstation: base limits, themes, networking (tailscale, ssh)
-  # laptop: battery optimizations, brightnessctl, power-profiles
-  # development: coding tools, VSCode, python, git
-  # ai-router: ExtremeRouter proxy, Jev, OmniRoute
-  # ai-inference: Ollama local LLM runtime
-  # agent-orchestrator: Hermes, MCP, agent sandboxes, Mission Control, Polyfloor
+  # desktop, workstation, laptop, gaming, development, intel-13th-gen,
+  # gpu-compute, ai-agent, ai-router, ai-inference, agent-orchestrator
   # ----------------------------------------------------------------------------
-  machine.tags = [
-    "desktop"
-    "workstation"
-    "laptop"
-    "gaming"
-    "development"
-    "intel-13th-gen"
-    "gpu-compute"
-    "ai-router"
-    "ai-inference"
-    "agent-orchestrator"
-  ];
 
   programs.herdr.enable = true;
 
@@ -54,9 +38,9 @@
     enable = true;
     mode = "desktop";
     serverConnection = {
-      url = "http://100.64.0.1:4533";
+      url = "https://navidrome.lovelain.lol";
       serverType = "navidrome";
-      name = "z0r0 Navidrome";
+      name = "luffy Navidrome";
     };
   };
 
@@ -92,8 +76,12 @@
 
   # Prevent display power-off / blanking when plugged in
   boot.kernelParams = [ "consoleblank=0" ];
-  # Avoid aggressive disk/zram swapping when free RAM is plentiful (sanji has /persist/swapfile beneath zram0)
-  boot.kernel.sysctl."vm.swappiness" = 15;
+  # Allow proactive anonymous paging into zram0 (prio 100) and reserve 128 MiB
+  # for order>=3 kernel/DRM allocations so i915 UMA spikes cannot starve umbriel.
+  boot.kernel.sysctl = {
+    "vm.swappiness" = 60;
+    "vm.min_free_kbytes" = 131072;
+  };
 
   # ============================================================================
   # 03 - HARDWARE & GRAPHICS (Dell Precision 7680)
@@ -101,6 +89,7 @@
   # Intel 13th Gen Raptor Lake UHD (PCI:0:2:0) + Nvidia RTX 1000 Ada (PCI:1:0:0)
   hardware.nvidia = {
     enable = true;
+    powerManagement.enable = lib.mkForce true; # Save/restore VRAM across hibernate
     powerManagement.finegrained = false; # Keep dGPU awake so physical HDMI port receives display clock
     prime = {
       offload = {
@@ -115,10 +104,14 @@
   # ============================================================================
   # 04 - SERVICES & AI STACK
   # ============================================================================
+  powerManagement.enable = true;
+
   services = {
     logind.settings.Login = {
       IdleAction = "ignore";
-      LidSwitchExternalPower = "ignore";
+      HandleLidSwitch = "hibernate";
+      HandleLidSwitchExternalPower = "hibernate";
+      HandleLidSwitchDocked = "ignore";
     };
 
     ai-services = {
@@ -149,19 +142,21 @@
     };
 
     infrastructure.langfuse = {
-      enable = false; # Centralized on luffy (100.64.0.3)
+      enable = false; # Centralized on luffy (luffy.nfp.nix)
       port = 3005;
     };
 
     polyfloor.enable = true;
     wyoming-services.enable = true;
 
-    # NFP owns nfp-jev-classifier (:20127), pi-durable-daemon (:8089), and email-triage-daemon (:20130);
-    # Clan/Jarvis owns jarvis-pwa (:8096), jarvis-screenpipe, jarvis-task-watcher, jarvis-dream-cycle, jarvis-oncall-agent.
+    # NFP owns nfp-jev-classifier (:20127), pi-durable-daemon (:8089), nfp-todo-web (:8765), and email-triage-daemon (:20130);
+    # Clan/Jarvis owns jarvis-pwa (:8096), jarvis-screenpipe, jarvis-dream-cycle, jarvis-oncall-agent.
+    # Keep jarvis-task-watcher (agents.enable) disabled so it cannot auto-complete todo.md checkboxes without verification.
     jarvis = {
       core.enable = false;
       harness.enable = false;
       emailTriage.enable = false;
+      agents.enable = false;
     };
   };
 
@@ -178,9 +173,16 @@
     enable = true;
     port = 20127;
     host = "127.0.0.1";
-    upstreamRouterUrl = "http://100.64.0.1:20128";
+    upstreamRouterUrl = "http://luffy.nfp.nix:20128";
     ollamaUrl = "http://127.0.0.1:11434";
     ollamaModel = "qwen3.5:9b";
+  };
+
+  # Local OmniRoute failover peer on sanji:20128 (Priority 1 -> luffy ExtremeRouter; Priority 2 -> direct keys + local Ollama CUDA)
+  services.ai-services.omniroute = {
+    enable = true;
+    port = 20128;
+    environmentFile = config.sops.templates."omniroute-env".path;
   };
 
   layers.layer-20.services.config.netdata.enable = true;
