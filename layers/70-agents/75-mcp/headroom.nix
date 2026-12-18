@@ -12,38 +12,37 @@
   pkgs,
   ...
 }:
-with lib;
 {
   imports = [
-    (mkRenamedOptionModule
+    (lib.mkRenamedOptionModule
       [ "services" "ai-services" "headroom" ]
       [ "layers" "layer-75" "mcp" "headroom" ]
     )
   ];
 
   options.layers.layer-75.mcp.headroom = {
-    enable = mkEnableOption "Headroom — context compression proxy for AI agents";
+    enable = lib.mkEnableOption "Headroom — context compression proxy for AI agents";
 
-    port = mkOption {
-      type = types.port;
+    port = lib.mkOption {
+      type = lib.types.port;
       default = 8789;
       description = "Port for Headroom proxy";
     };
 
-    package = mkOption {
-      type = types.package;
+    package = lib.mkOption {
+      type = lib.types.package;
       default = pkgs.headroom-ai;
       description = "Headroom package";
     };
 
-    maxResultBytes = mkOption {
-      type = types.int;
+    maxResultBytes = lib.mkOption {
+      type = lib.types.int;
       default = 1048576; # 1MB limit
       description = "Maximum response size cap in bytes for context compression proxy";
     };
 
-    cacheTtlSeconds = mkOption {
-      type = types.int;
+    cacheTtlSeconds = lib.mkOption {
+      type = lib.types.int;
       default = 300; # 5 minutes default
       description = "Cache TTL in seconds for compressed context responses";
     };
@@ -52,8 +51,9 @@ with lib;
   config =
     let
       cfg = config.layers.layer-75.mcp.headroom;
+      routerUrl = config.layers.layer-78.llm-routers.endpoints.extremeRouter;
     in
-    mkIf cfg.enable {
+    lib.mkIf cfg.enable {
       # Install headroom globally
       environment.systemPackages = [ cfg.package ];
 
@@ -72,8 +72,8 @@ with lib;
             "HEADROOM_HOST=127.0.0.1"
             "HEADROOM_MAX_RESULT_BYTES=${toString cfg.maxResultBytes}"
             "HEADROOM_CACHE_TTL=${toString cfg.cacheTtlSeconds}"
-            "OPENAI_BASE_URL=http://127.0.0.1:20128/v1"
-            "EXTREMEROUTER_BASE_URL=http://127.0.0.1:20128/v1"
+            "OPENAI_BASE_URL=${routerUrl}"
+            "EXTREMEROUTER_BASE_URL=${routerUrl}"
           ];
         };
       };

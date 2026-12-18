@@ -989,7 +989,9 @@
           HERMES_LANGFUSE_SECRET_KEY=${config.sops.placeholder.langfuse_secret_key}
           HERMES_LANGFUSE_BASE_URL=http://luffy.nfp.nix:3005
           HERMES_LANGFUSE_ENV=production
-          OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318
+          OTEL_EXPORTER_OTLP_ENDPOINT=http://luffy.nfp.nix:3005/api/public/otel
+          OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+          OTEL_EXPORTER_OTLP_HEADERS=Authorization=Bearer ${config.sops.placeholder.langfuse_secret_key},x-langfuse-ingestion-version=4
 
           # ── API Server ───────────────────────────────────────────────
           API_SERVER_KEY=${config.sops.placeholder.opencode_token}
