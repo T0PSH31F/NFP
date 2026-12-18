@@ -177,9 +177,9 @@ in
           TOKEN="$(< "${posthogSecretPath}")"
         fi
         if [ -n "$TOKEN" ]; then
-          exec ${npxCmd} -y mcp-remote@latest https://mcp.posthog.com/mcp --header "Authorization:Bearer $TOKEN"
+          exec ${npxCmd} -y mcp-remote@0.19.0 https://mcp.posthog.com/mcp --header "Authorization:Bearer $TOKEN"
         fi
-        exec ${npxCmd} -y mcp-remote@latest https://mcp.posthog.com/mcp
+        exec ${npxCmd} -y mcp-remote@0.19.0 https://mcp.posthog.com/mcp
       '';
 
       enabledServers = filterAttrs (_n: s: s.enable) cfg.servers;
@@ -425,9 +425,13 @@ in
             "tool"
             "run"
             "--from"
-            "git+https://github.com/oraios/serena"
+            "git+https://github.com/oraios/serena@15c49a362957deeb31adacabe482ec1e32b1667c"
             "serena"
             "start-mcp-server"
+            "--context"
+            "ide-assistant"
+            "--enable-web-dashboard"
+            "false"
           ];
           domain = "code";
           risk = "write";
@@ -485,7 +489,7 @@ in
           command = npxCmd;
           args = [
             "-y"
-            "chrome-devtools-mcp@latest"
+            "chrome-devtools-mcp@1.17.0"
           ];
           domain = "browser";
           risk = "write";
@@ -568,19 +572,12 @@ in
           (pkgs.writeShellScriptBin "nfp-todo" ''
             exec ${pkgs.python3}/bin/python3 ${./nfp-todo-mcp.py} "$@"
           '')
-          (pkgs.writeShellScriptBin "GladOS-alert.py" ''
-            exec ${pkgs.python3}/bin/python3 ${./glados-alert.py} "$@"
-          '')
           (pkgs.writeShellScriptBin "glados-alert" ''
             exec ${pkgs.python3}/bin/python3 ${./glados-alert.py} "$@"
           '')
         ];
 
       home-manager.users.${user} = {
-        home.file.".local/bin/GladOS-alert.py" = {
-          source = ./glados-alert.py;
-          executable = true;
-        };
         xdg.configFile."mcp/config.json".text = builtins.toJSON {
           mcpServers = clientConfigs;
         };

@@ -7,6 +7,7 @@
   config,
   lib,
   pkgs,
+  inputs ? { },
   ...
 }:
 with lib;
@@ -70,7 +71,7 @@ in
 
     package = mkOption {
       type = types.package;
-      default = mcptoonPkg;
+      default = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.mcptoon or mcptoonPkg;
       description = "mcptoon package derivation.";
     };
 
@@ -95,6 +96,7 @@ in
         "/home/${user}/.config/opencode/skills"
         "/home/${user}/.pi/agent/skills"
         "/home/${user}/.hermes/skills"
+        "/home/${user}/.kiro/skills"
         "/home/${user}/Clan/NFP/layers/70-agents/79-skills"
         "/var/lib/hermes/.hermes/skills"
       ];
@@ -110,6 +112,7 @@ in
         "/home/${user}/.pi/agent/skills"
         "/home/${user}/.hermes/skills"
         "/home/${user}/.codex/skills"
+        "/home/${user}/.kiro/skills"
         "/home/${user}/.agents/skills"
       ];
       description = "Agent skill view directories managed/self-installed by mcptoon.";
@@ -122,6 +125,7 @@ in
         MCPTOON_CONFIG_FILE = toonCfg.configPath;
         MCPTOON_SKILLS_ROOTS = concatStringsSep ":" toonCfg.skillsRoots;
         MCPTOON_SKILLS_VIEWS = concatStringsSep ":" toonCfg.skillsViews;
+        MCPTOON_PIN_TOOLS = "1";
       };
       description = "Computed environment variables passed to mcptoon serve client configs.";
     };

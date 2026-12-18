@@ -75,8 +75,9 @@ in
             LANGFUSE_SECRET_KEY=${p.langfuse_secret_key}
             LANGFUSE_HOST=http://luffy.nfp.nix:3005
             LANGFUSE_BASE_URL=http://luffy.nfp.nix:3005
-            OTEL_EXPORTER_OTLP_ENDPOINT=http://host.containers.internal:4318
+            OTEL_EXPORTER_OTLP_ENDPOINT=http://luffy.nfp.nix:3005/api/public/otel
             OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+            OTEL_EXPORTER_OTLP_HEADERS=Authorization=Bearer ${p.langfuse_secret_key},x-langfuse-ingestion-version=4
           '';
           owner = "root";
           group = "root";

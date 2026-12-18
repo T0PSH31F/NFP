@@ -91,7 +91,7 @@
             category = "luffy";
             order = 35;
             title = "Langfuse";
-            subtitle = "LLM Observability & OTel Traces (v3)";
+            subtitle = "LLM Observability & OTel Traces (v4)";
             icon = "langfuse";
             metric = {
               mode = "native-api";
@@ -193,11 +193,19 @@
           };
         };
 
+        # Enforce nodatacow (+C) on BTRFS for ClickHouse and Valkey data directories
+        systemd.tmpfiles.rules = [
+          "d ${cfg.dataDir} 0750 root root -"
+          "d ${cfg.dataDir}/clickhouse 0755 root root -"
+          "h ${cfg.dataDir}/clickhouse/data - - - - +C"
+          "h ${cfg.dataDir}/redis - - - - +C"
+        ];
+
         networking.firewall.interfaces."podman-langfuse".allowedTCPPorts = [ 5432 ];
 
         virtualisation.oci-containers.containers = {
           langfuse-clickhouse = {
-            image = "docker.io/clickhouse/clickhouse-server:24.8-alpine";
+            image = "docker.io/clickhouse/clickhouse-server:24.8-alpine@sha256:b002e56ed5c16e224c312527f6fcba7e77216fec5d7a88a7828f59efc614feb5";
             autoStart = true;
             ports = [ "127.0.0.1:8123:8123" ];
             environmentFiles = [ envFile ];
@@ -211,6 +219,7 @@
             ];
             extraOptions = [
               "--network=langfuse"
+              "--memory=4g"
               "--health-cmd=wget --no-verbose --tries=1 --spider http://127.0.0.1:8123/ping || exit 1"
               "--health-interval=10s"
               "--health-timeout=5s"
@@ -219,7 +228,7 @@
           };
 
           langfuse-redis = {
-            image = "docker.io/library/valkey:8-alpine";
+            image = "docker.io/valkey/valkey:8-alpine@sha256:bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f";
             autoStart = true;
             cmd = [
               "sh"
@@ -232,6 +241,7 @@
             ];
             extraOptions = [
               "--network=langfuse"
+              "--memory=512m"
               "--health-cmd=valkey-cli -a \"$REDIS_AUTH\" ping | grep -q PONG"
               "--health-interval=10s"
               "--health-timeout=5s"
@@ -240,7 +250,7 @@
           };
 
           langfuse-minio = {
-            image = "docker.io/minio/minio:latest";
+            image = "cgr.dev/chainguard/minio@sha256:a9e0dbb756a51d4fdbf529f1b8918ef497578517cb964d9a1c57ab7978dacd4a";
             autoStart = true;
             cmd = [
               "server"
@@ -254,15 +264,12 @@
             ];
             extraOptions = [
               "--network=langfuse"
-              "--health-cmd=mc ready local || exit 1"
-              "--health-interval=10s"
-              "--health-timeout=5s"
-              "--health-retries=5"
+              "--memory=512m"
             ];
           };
 
           langfuse-worker = {
-            image = "ghcr.io/langfuse/langfuse-worker:3";
+            image = "ghcr.io/langfuse/langfuse-worker:4@sha256:870d9eda1a14f7667a13c2078a966a5968e932ac156f23651737d488a7729a85";
             autoStart = true;
             dependsOn = [
               "langfuse-clickhouse"
@@ -276,12 +283,13 @@
             };
             extraOptions = [
               "--network=langfuse"
+              "--memory=2g"
               "--add-host=host.containers.internal:host-gateway"
             ];
           };
 
           langfuse = {
-            image = "ghcr.io/langfuse/langfuse:3";
+            image = "ghcr.io/langfuse/langfuse:4@sha256:4992628a2ba61e49224819c66a7de2aac7a0c7255ee51e1023ee492480ca0a47";
             autoStart = true;
             dependsOn = [
               "langfuse-clickhouse"
@@ -298,6 +306,7 @@
             };
             extraOptions = [
               "--network=langfuse"
+              "--memory=2g"
               "--add-host=host.containers.internal:host-gateway"
             ];
           };

@@ -12,7 +12,6 @@
   pkgs,
   ...
 }:
-with lib;
 {
   imports = [
     (lib.mkRenamedOptionModule
@@ -34,40 +33,40 @@ with lib;
   ];
 
   options.layers.layer-78.llm-routers.extreme-router = {
-    enable = mkEnableOption "ExtremeRouter — AI gateway with 154+ providers and RTK token savings";
+    enable = lib.mkEnableOption "ExtremeRouter — AI gateway with 154+ providers and RTK token savings";
 
-    port = mkOption {
-      type = types.port;
+    port = lib.mkOption {
+      type = lib.types.port;
       default = 20128;
       description = "ExtremeRouter web UI and API port";
     };
 
-    dataDir = mkOption {
-      type = types.str;
+    dataDir = lib.mkOption {
+      type = lib.types.str;
       default = "/var/lib/extreme-router";
       description = "Persistent data directory for ExtremeRouter";
     };
 
-    image = mkOption {
-      type = types.str;
+    image = lib.mkOption {
+      type = lib.types.str;
       default = "docker.io/rsalmn/extremerouter@sha256:b710a8164939b64aebbbc3bff863a361e10367dd7b556f5159e0d81fe6b2fb3f";
       description = "Docker image for ExtremeRouter";
     };
 
-    environmentFile = mkOption {
-      type = types.nullOr types.path;
+    environmentFile = lib.mkOption {
+      type = lib.types.nullOr lib.types.path;
       default = null;
       description = "Environment file for ExtremeRouter secrets (JWT_SECRET, API_KEY_SECRET, etc.)";
     };
 
-    requireApiKey = mkOption {
-      type = types.bool;
+    requireApiKey = lib.mkOption {
+      type = lib.types.bool;
       default = true;
       description = "Require API key authentication on all /v1/* and /api/* requests";
     };
 
-    tosAvoidProviders = mkOption {
-      type = types.listOf types.str;
+    tosAvoidProviders = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
       default = [
         "felo-web"
         "freebuff-web"
@@ -79,40 +78,40 @@ with lib;
       description = "Web-cookie / ToS-risky providers flagged as tos:avoid (excluded from sensitive prompts)";
     };
 
-    enableRtk = mkOption {
-      type = types.bool;
+    enableRtk = lib.mkOption {
+      type = lib.types.bool;
       default = true;
       description = "Enable RTK token saving optimization";
     };
 
-    enableHeadroom = mkOption {
-      type = types.bool;
+    enableHeadroom = lib.mkOption {
+      type = lib.types.bool;
       default = true;
       description = "Enable Headroom context token compression";
     };
 
-    enableCaveman = mkOption {
-      type = types.bool;
-      default = true;
-      description = "Enable Caveman ultra-terse token compression engine (15-95% reduction)";
+    enableCaveman = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Enable Caveman ultra-terse token compression engine (opt-in on non-cached routes)";
     };
 
-    roleQuotas = mkOption {
-      type = types.attrsOf (
-        types.submodule {
+    roleQuotas = lib.mkOption {
+      type = lib.types.attrsOf (
+        lib.types.submodule {
           options = {
-            tier0Unlimited = mkOption {
-              type = types.bool;
+            tier0Unlimited = lib.mkOption {
+              type = lib.types.bool;
               default = true;
               description = "Unlimited Tier 0 (Local Ollama) execution";
             };
-            tier1DailyUsd = mkOption {
-              type = types.float;
+            tier1DailyUsd = lib.mkOption {
+              type = lib.types.float;
               default = 1.0;
               description = "Daily USD cap for Tier 1 cloud pool";
             };
-            tier2MonthlyUsd = mkOption {
-              type = types.float;
+            tier2MonthlyUsd = lib.mkOption {
+              type = lib.types.float;
               default = 0.0;
               description = "Monthly USD cap for Tier 2 frontier models";
             };
@@ -139,8 +138,8 @@ with lib;
       description = "JWT scoped multi-tenant role budget caps";
     };
 
-    trustedProviders = mkOption {
-      type = types.listOf types.str;
+    trustedProviders = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
       default = [
         "ollama"
         "anthropic"
@@ -154,8 +153,8 @@ with lib;
       description = "Trusted API/local providers eligible for sensitive prompts";
     };
 
-    extraEnvironment = mkOption {
-      type = types.attrsOf types.str;
+    extraEnvironment = lib.mkOption {
+      type = lib.types.attrsOf lib.types.str;
       default = { };
       description = "Extra environment variables for ExtremeRouter";
     };
@@ -250,6 +249,7 @@ with lib;
             LANGFUSE_BASE_URL=http://luffy.nfp.nix:3005
             OTEL_EXPORTER_OTLP_ENDPOINT=http://luffy.nfp.nix:3005/api/public/otel
             OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+            OTEL_EXPORTER_OTLP_HEADERS=Authorization=Bearer ${config.sops.placeholder.langfuse_secret_key or ""},x-langfuse-ingestion-version=4
             OTEL_SERVICE_NAME=extreme-router
           '';
           owner = "root";
@@ -324,11 +324,11 @@ with lib;
             HOSTNAME = "0.0.0.0";
             DATA_DIR = "/app/data";
             NEXT_PUBLIC_BASE_URL = "http://localhost:${toString cfg.port}";
-            REQUIRE_API_KEY = boolToString cfg.requireApiKey;
-            TOS_AVOID_PROVIDERS = concatStringsSep "," cfg.tosAvoidProviders;
-            ENABLE_RTK = boolToString cfg.enableRtk;
-            ENABLE_HEADROOM = boolToString cfg.enableHeadroom;
-            ENABLE_CAVEMAN = boolToString cfg.enableCaveman;
+            REQUIRE_API_KEY = lib.boolToString cfg.requireApiKey;
+            TOS_AVOID_PROVIDERS = lib.concatStringsSep "," cfg.tosAvoidProviders;
+            ENABLE_RTK = lib.boolToString cfg.enableRtk;
+            ENABLE_HEADROOM = lib.boolToString cfg.enableHeadroom;
+            ENABLE_CAVEMAN = lib.boolToString cfg.enableCaveman;
             STREAM = "true";
             MAX_RETRIES = "1";
             TTFT_TIMEOUT_MS = "12000";
@@ -375,12 +375,8 @@ with lib;
               --db ${cfg.dataDir}/db/data.sqlite \
               --api-key-file ${config.sops.secrets.extremerouter_api_key.path} \
               --machine-id-file ${cfg.dataDir}/machine-id \
-              ${
-                lib.optionalString (
-                  config.sops.templates ? omniroute-env
-                ) "--env-file ${config.sops.templates.omniroute-env.path}"
-              } \
-              --llama-url "http://host.containers.internal:8091/v1" \
+              --env-file ${effectiveEnvFile} \
+              --llama-url "http://sanji.nfp.nix:11434/v1" \
               --seed-missing-combos || true
           '';
         };
@@ -427,7 +423,7 @@ with lib;
 
         # Impermanence persistence support
         environment.persistence."/persist" =
-          mkIf (config.layers.layer-10.system.config.impermanence.enable or false)
+          lib.mkIf (config.layers.layer-10.system.config.impermanence.enable or false)
             {
               directories = [
                 {
