@@ -129,7 +129,7 @@
     jev-engine = {
       enable = true;
       port = 20130;
-      host = "0.0.0.0";
+      host = "127.0.0.1";
       mode = "local";
     };
 
@@ -209,6 +209,6 @@
   # 05 - SECURITY & SECRETS (SOPS)
   # ============================================================================
   sops = {
-    age.keyFile = "/persist/home/t0psh31f/.config/sops/age/keys.txt";
+    age.keyFile = "/persist/var/lib/sops-nix/key.txt";
   };
 }

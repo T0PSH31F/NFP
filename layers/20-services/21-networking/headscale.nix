@@ -112,7 +112,13 @@ in
           # AdGuard fleet-wide. Documented behavior: MagicDNS records always win
           # over global; global used for public Internet names via AdGuard.
           override_local_dns = true;
-          extra_records = serviceExtraRecords;
+          extra_records =
+            serviceExtraRecords
+            ++ lib.optional (fleetAddresses ? luffy) {
+              name = "collie.lovelain.duckdns.org";
+              type = "A";
+              value = fleetAddresses.luffy;
+            };
         };
         server_url = cfg.serverUrl;
         # Bootstrap resolver path: Headscale itself must resolve DERP map hostnames
@@ -132,7 +138,7 @@ in
       };
     };
 
-    networking.firewall.allowedTCPPorts = [ cfg.port ];
+    networking.firewall.interfaces."tailscale0".allowedTCPPorts = [ cfg.port ];
 
     systemd.services.headscale.serviceConfig.DynamicUser = lib.mkForce false;
 
