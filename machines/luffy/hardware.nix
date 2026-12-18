@@ -1,11 +1,11 @@
-{ modulesPath, ... }:
+{ lib, modulesPath, ... }:
 
 {
   imports = [
     (modulesPath + "/installer/scan/not-detected.nix")
   ];
 
-  # Modules for Intel i7 9700F / Gigabyte B365M
+  # Modules for Intel i9-9980XE / X299 HEDT
   boot = {
     initrd = {
       availableKernelModules = [
@@ -32,15 +32,18 @@
     };
   };
 
+  # Upgraded X299 HEDT CPU (i9-9980XE, 18C/36T) microcode update
+  hardware.cpu.intel.updateMicrocode = lib.mkDefault true;
+
   # Stage 2 LUKS decryption for non-essential partitions using keyfiles
   environment.etc.crypttab = {
     mode = "0600";
     text = ''
       swap_crypted UUID=b0a3e560-5af1-4311-abd0-12e5e463812b /persist/secrets/swap.key discard,nofail
-      luffy_storage UUID=1d5aefd2-bee6-47a3-b691-91d2794c5258 /persist/secrets/luffy_storage.key discard,nofail
       luffy_storage_hitachi UUID=d22d06e4-efa1-4a52-a0df-48465052ac1f /persist/secrets/hitachi.key discard,nofail
       luffy_storage_nate UUID=a938a1b7-78ee-4207-903b-551daadeff28 /persist/secrets/nate_drive.key discard,nofail
-      luffy_storage_dev4 UUID=74bc69e0-bba9-4cec-94e0-98ec0f64f1fc /persist/secrets/crypt_drive.key discard,nofail
+      luffy_storage_samsung UUID=15adcfa6-3f6a-4054-9485-052fe1252cd7 /persist/secrets/samsung_1tb.key discard,nofail
+      luffy_storage_hitachi_1tb UUID=0f398215-729c-4e56-bacd-33d01e0fdaf1 /persist/secrets/hitachi_1tb.key discard,nofail
     '';
   };
 
@@ -110,15 +113,29 @@
         "umask=0077"
       ];
     };
-    # Samsung 860 EVO 250GB SSD - Extended Storage
+    # Multi-drive Btrfs Storage Pool (/storage + /Vegapunk_Records bind mount)
     "/storage" = {
-      device = "/dev/mapper/luffy_storage";
+      device = "/dev/disk/by-uuid/148a4e0d-0293-416e-83ee-5258cfc1d45e";
       fsType = "btrfs";
       options = [
-        "compress=zstd"
+        "compress=zstd:3"
         "noatime"
         "nofail"
+        "x-systemd.device-timeout=30s"
+        "x-systemd.requires=systemd-cryptsetup@luffy_storage_hitachi.service"
+        "x-systemd.requires=systemd-cryptsetup@luffy_storage_nate.service"
+        "x-systemd.requires=systemd-cryptsetup@luffy_storage_samsung.service"
+        "x-systemd.requires=systemd-cryptsetup@luffy_storage_hitachi_1tb.service"
       ];
+    };
+    "/Vegapunk_Records" = {
+      device = "/storage";
+      fsType = "none";
+      options = [
+        "bind"
+        "nofail"
+      ];
+      depends = [ "/storage" ];
     };
     # External USB 932GB Btrfs Drive (Backup_1) — hosts Media, Torrents, and Consolidated Calibre Library non-destructively alongside bkups/Games/Pictures
     "/mnt/drives/backup-1" = {
@@ -131,6 +148,17 @@
         "x-systemd.device-timeout=5s"
       ];
     };
+    # TODO: Uncomment after swapping the 250GB Samsung EVO onto USB and formatting as ext4 (-L scratch-ssd)
+    # "/mnt/scratch" = {
+    #   device = "/dev/disk/by-label/scratch-ssd";
+    #   fsType = "ext4";
+    #   options = [
+    #     "noatime"
+    #     "nofail"
+    #     "x-systemd.automount"
+    #     "x-systemd.device-timeout=5s"
+    #   ];
+    # };
     # Internal Samsung 860 EVO 250GB SSD (Windows NTFS partition) — mounted read-only to preserve data cleanly
     "/mnt/drives/ssd-win" = {
       device = "/dev/disk/by-uuid/62CCE32ECCE2FB65";
@@ -158,7 +186,20 @@
     }
   ];
 
-  # Plain assignment, not lib.mkDefault: z0r0 sets it this way and evaluates
+  # Scrub both NVMe root pool and the multi-drive /storage pool weekly
+  services.btrfs.autoScrub.fileSystems = [
+    "/persist"
+    "/storage"
+  ];
+
+  # Hide luffy-storage multi-device Btrfs members from udisks2/udiskie so desktop
+  # automounters do not repeatedly mount them under /run/media/t0psh31f/luffy-storage*.
+  services.udev.extraRules = ''
+    ENV{DM_NAME}=="luffy_storage*", ENV{UDISKS_IGNORE}="1"
+    ENV{ID_FS_UUID}=="148a4e0d-0293-416e-83ee-5258cfc1d45e", ENV{UDISKS_IGNORE}="1"
+  '';
+
+  # Plain assignment (not lib.mkDefault) so hostPlatform cannot be lost during merge.
   # fine; with mkDefault the option was losing the merge and NixOS then failed
   # with "Neither nixpkgs.hostPlatform nor the legacy option nixpkgs.system has
   # been set" while evaluating bluetooth.nix.
