@@ -23,7 +23,7 @@ Unified interface for interacting with the NFP OpenTelemetry collector pipeline.
 [ OpenTelemetry Collector Daemon ]
    ├── Metrics  ──► Prometheus (:9090)
    ├── Logs     ──► Loki (:3100)
-   └── Traces   ──► Grafana Alloy / Langfuse (:3000)
+   └── Traces   ──► Grafana Alloy / Langfuse (:3005)
 ```
 
 ## Python Helper Usage

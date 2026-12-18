@@ -21,7 +21,7 @@ profiles:
     sinks:
       prometheus: "http://127.0.0.1:9090/api/v1/write"
       loki: "http://127.0.0.1:3100/loki/api/v1/push"
-      traces: "http://127.0.0.1:3000/api/public/otel/v1/traces"
+      traces: "http://luffy.nfp.nix:3005/api/public/otel/v1/traces"
 
   ai_agent_harness:
     match_types: ["antigravity", "hermes", "opencode", "donut-browser"]

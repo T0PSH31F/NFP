@@ -32,7 +32,7 @@ in
       ];
 
       settings = {
-        shared_preload_libraries = "vector";
+        shared_preload_libraries = [ "vector" ];
         max_connections = 100;
         shared_buffers = "256MB";
       };
@@ -44,6 +44,7 @@ in
         # trusted loopback TCP connections for local agent container databases
         host    langfuse        all             127.0.0.1/32            trust
         host    langfuse        all             ::1/128                 trust
+        host    langfuse        all             10.88.0.0/14            trust
         host    paperclip       all             127.0.0.1/32            trust
         host    paperclip       all             ::1/128                 trust
         host    polyfloor       all             127.0.0.1/32            trust
@@ -53,9 +54,10 @@ in
         # honcho-api container reaches host Postgres via the Podman bridge gateway
         host    honcho          honcho          10.88.0.0/16            trust
         host    honcho          honcho          10.89.0.0/16            trust
-        # scram-sha-256 for loopback TCP connections (services using a password)
+        # scram-sha-256 for loopback and Podman bridge TCP connections (services using a password)
         host    all             all             127.0.0.1/32            scram-sha-256
         host    all             all             ::1/128                 scram-sha-256
+        host    all             all             10.88.0.0/14            scram-sha-256
       '';
 
       ensureDatabases = [
@@ -91,5 +93,7 @@ in
     };
 
     networking.firewall.allowedTCPPorts = [ cfg.port ];
+    networking.firewall.interfaces."podman0".allowedTCPPorts = [ cfg.port ];
+    networking.firewall.interfaces."podman1".allowedTCPPorts = [ cfg.port ];
   };
 }
