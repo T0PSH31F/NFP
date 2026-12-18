@@ -16,12 +16,12 @@
         orchestrators = {
           executor.enable = lib.mkDefault true;
           mission-control = {
-            enable = lib.mkDefault (config.networking.hostName == "luffy");
-            client.enable = lib.mkDefault true;
+            enable = lib.mkDefault false;
+            client.enable = lib.mkDefault false;
           };
           aionui = {
-            enable = lib.mkDefault (config.networking.hostName == "luffy");
-            client.enable = lib.mkDefault true;
+            enable = lib.mkDefault false;
+            client.enable = lib.mkDefault false;
           };
           paperclip = {
             enable = lib.mkDefault (config.networking.hostName == "luffy");
