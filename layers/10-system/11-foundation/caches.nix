@@ -32,12 +32,7 @@
       substituters = [
         "https://cache.nixos.org"
         "http://luffy.nfp.nix:5000"
-        "http://z0r0.nfp.nix:5000"
-        # DISABLED (2026-10-12): nami.nfp.nix (100.64.0.4) is off the tailnet
-        # (100% packet loss). Every miss against it burns connect-timeout x
-        # download-attempts before falling through, which serializes builds and
-        # eventually kills the nix daemon mid-query. Re-add once nami is back:
-        #   "http://nami.nfp.nix:5000"
+        # DISABLED: z0r0 retired (2026-12-11); nami off tailnet (2026-10-12).
         "https://nix-community.cachix.org"
         "https://numtide.cachix.org"
         "https://vicinae.cachix.org"
@@ -57,8 +52,9 @@
       # while still tolerating ordinary tailnet latency.
       #
       # mkForce: clanCore/nix-settings.nix also sets connect-timeout = 5.
-      connect-timeout = lib.mkForce 2;
+      connect-timeout = lib.mkForce 3;
       download-attempts = lib.mkForce 2;
+      fallback = lib.mkDefault true;
 
       # Set the trusted public keys for the substituters above
       trusted-public-keys = [
@@ -78,7 +74,6 @@
       # Ensure these are trusted for non-root users
       trusted-substituters = [
         "http://luffy.nfp.nix:5000"
-        "http://z0r0.nfp.nix:5000"
         "https://nix-community.cachix.org"
         "https://numtide.cachix.org"
         "https://cache.numtide.com"

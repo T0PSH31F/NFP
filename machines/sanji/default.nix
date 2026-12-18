@@ -156,7 +156,7 @@
     };
 
     polyfloor.enable = true;
-    wyoming-services.enable = true;
+    wyoming-services.enable = false; # Centralized on luffy (always-on 62 GiB RAM)
 
     # NFP owns nfp-jev-classifier (:20127), pi-durable-daemon (:8089), nfp-todo-web (:8765), and email-triage-daemon (:20130);
     # Clan/Jarvis owns jarvis-pwa (:8096), jarvis-screenpipe, jarvis-dream-cycle, jarvis-oncall-agent.

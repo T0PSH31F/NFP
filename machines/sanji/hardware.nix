@@ -9,7 +9,6 @@
   boot = {
     kernelModules = [ "kvm-intel" ];
     initrd = {
-      systemd.enable = true;
       availableKernelModules = [
         "vmd"
         "xhci_pci"

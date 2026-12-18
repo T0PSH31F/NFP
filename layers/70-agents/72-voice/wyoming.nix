@@ -88,12 +88,10 @@ in
       };
     };
 
-    networking.firewall = {
-      allowedTCPPorts = [
-        10200 # piper
-        10300 # faster-whisper
-        10400 # openwakeword
-      ];
-    };
+    networking.firewall.interfaces."tailscale0".allowedTCPPorts = [
+      10200 # piper
+      10300 # faster-whisper
+      10400 # openwakeword
+    ];
   };
 }

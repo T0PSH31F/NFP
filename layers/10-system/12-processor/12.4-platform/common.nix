@@ -39,7 +39,7 @@ with lib;
       (mkIf (config.layers.layer-10.system.hardware.kernel == "latest") pkgs.linuxPackages_latest)
 
       # LTS kernel - stability for homelab/server and legacy NVIDIA drivers
-      (mkIf (config.layers.layer-10.system.hardware.kernel == "lts") pkgs.linuxPackages_lts)
+      (mkIf (config.layers.layer-10.system.hardware.kernel == "lts") pkgs.linuxPackages)
 
       # CachyOS kernel - prebuilt & cached against nix-cachyos-kernel's pinned nixpkgs
       (mkIf (config.layers.layer-10.system.hardware.kernel == "cachyos")
