@@ -13,50 +13,49 @@ graph TD
         DuckDNS[lovelain.duckdns.org]
     end
 
-    subgraph Tailnet [Tailscale Mesh Network: 100.64.0.0/24]
-        z0r0[z0r0: 100.64.0.1<br/>Workstation & Primary Agent Hub]
-        pixel[pixel-10-pro-xl: 100.64.0.2<br/>Mobile Endpoint]
-        luffy[luffy: 100.64.0.3<br/>Headscale Control Plane & DNS]
+    subgraph Tailnet [Tailscale Mesh Network: 100.64.0.0/10]
+        chopper[chopper: 100.64.0.2<br/>Pixel 10 Pro XL Mobile Node]
+        luffy[luffy: 100.64.0.3<br/>Homelab, AI Router & PKB Hub]
         ipad[Jasmine-Ipad: 100.64.0.5<br/>Tablet Client]
-        sanji[sanji: 100.64.0.6<br/>AI Router & Mobile Workstation]
+        sanji[sanji: 100.64.0.6<br/>Mobile Workstation & Local Inference]
     end
 
     subgraph ServicesLuffy [luffy Services]
         HS[Headscale :8086]
         AG[AdGuard DNS :53 / :3002]
-        ST1[Syncthing :8384]
-        CAD1[Caddy Ingress]
+        XR[ExtremeRouter :20128]
+        OMNI[OmniRoute :20129]
+        BRAIN[brain-service :8010]
+        LF[Langfuse :3005]
+        ORCH[Paperclip / AionUI / Mission Control]
+        CAD1[Caddy & Authentik Ingress]
     end
 
     subgraph ServicesSanji [sanji Services]
-        KONG[Kong Gateway :8090]
         JEV[Jev Engine :20130]
-        JEVP[Jev Router Plugin :20127]
-        OMNI[OmniRoute :20129]
-        LF[Langfuse :3005]
+        JEVC[nfp-jev-classifier :20127]
+        PWA[Jarvis PWA :8096]
         OLLAMA[Ollama RTX 1000 Ada :11434]
+        VOX[Voxtype ONNX Parakeet v3]
     end
 
     subgraph StorageMesh [Decentralized Storage & Backups]
         NAS[Buffalo NAS /mnt/NAS<br/>SMB 1.0]
         GDrive[Google Drive ~/GoogleDrive<br/>rclone]
-        Vault[Syncthing 3-Way Vault Mesh<br/>clan-vault + projects-vault]
+        Vault[Syncthing Vault Mesh<br/>clan-vault + projects-vault + notes-vault]
     end
 
     Internet --> DuckDNS
     DuckDNS --> CAD1
     CAD1 --> HS
-    luffy --- z0r0
     luffy --- sanji
-    z0r0 --- sanji
-    luffy --- pixel
+    luffy --- chopper
     luffy --- ipad
 
-    z0r0 -.-> Vault
     luffy -.-> Vault
     sanji -.-> Vault
 
-    z0r0 --> NAS
+    luffy --> NAS
     sanji --> NAS
 ```
 
@@ -65,7 +64,7 @@ graph TD
 ## 📑 Core Documentation Categories
 
 ### 1. Fleet & Network Infrastructure
-- [Herdr Fleet Management](file:///home/t0psh31f/Clan/NFP/layers/00-cyberia/01-docs/herdr-fleet.md) — Multi-node persistent agent workspaces across `sanji`, `luffy`, and `z0r0`.
+- [Herdr Fleet Management](file:///home/t0psh31f/Clan/NFP/layers/00-cyberia/01-docs/herdr-fleet.md) — Multi-node persistent agent workspaces across `sanji`, `luffy`, and `chopper`.
 - [Fleet Provisioning Guide](file:///home/t0psh31f/Clan/NFP/layers/00-cyberia/01-docs/FLEET_PROVISIONING.md) — Zero-touch live installer & bootstrapping.
 - [Network Setup Guide](file:///home/t0psh31f/Clan/NFP/layers/00-cyberia/01-docs/network-setup-guide.md) — Headscale control plane, AdGuard Home DNS, and Caddy reverse proxy.
 - [Fleet Port Registry](file:///home/t0psh31f/Clan/NFP/layers/00-cyberia/01-docs/ports.md) — Complete TCP/UDP port mapping authority.

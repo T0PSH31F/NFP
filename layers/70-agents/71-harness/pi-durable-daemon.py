@@ -187,6 +187,7 @@ async def run_pi_task(
     session_id: str = "hermes-a2a",
     notify_voice: bool = True,
     timeout: float = 240.0,
+    cwd: str | None = None,
 ) -> Dict[str, Any]:
     global TASKS_COMPLETED, ACTIVE_JOBS
     ACTIVE_JOBS += 1
@@ -218,10 +219,12 @@ async def run_pi_task(
     ]
 
     try:
+        work_dir = cwd if (cwd and os.path.isdir(cwd)) else None
         proc = await asyncio.create_subprocess_exec(
             *cmd,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
+            cwd=work_dir,
         )
         try:
             stdout_b, stderr_b = await asyncio.wait_for(proc.communicate(), timeout=timeout)
@@ -343,18 +346,26 @@ def build_a2ui_card(agent_slug: str, task_text: str, gate_status: str, diff_text
     }
 
 
-async def decompose_and_advance_task(agent_slug: str, task_text: str) -> Dict[str, Any]:
+async def decompose_and_advance_task(
+    agent_slug: str,
+    task_text: str,
+    project_slug: str | None = None,
+    repo_root: str | None = None,
+) -> Dict[str, Any]:
     """
-    1. Uses Free Tier (`jev/free-first`) to break the task into actionable `[SAFE-AUTO]` vs `[APPROVAL-GATE]` steps.
-    2. Uses Balanced/Subscription Quota Tier (`jev/cascade-balanced`) to execute all `[SAFE-AUTO]` preparation/refinement steps.
-    3. Writes a structured Markdown report in `~/Notes/EverOS/reports/` and links it in `~/Notes/EverOS/todo.md`.
+    1. Breaks the task into `[SAFE-AUTO]` vs `[APPROVAL-GATE]` steps.
+    2. Executes `[SAFE-AUTO]` preparation/refinement steps inside `repo_root`.
+    3. Writes a structured report in `~/Notes/EverOS/reports/` and links it with
+       `awaiting_review` (`[>]`) or `awaiting_approval` (`[>]`), NEVER auto-marking `[x]`.
     """
     global REPORTS_WRITTEN
     clean_task = re.sub(r"\s*\(\[Report\]\([^)]+\)\)", "", task_text).strip()
-    clean_task = re.sub(r"\s*\[⏳ AWAITING-APPROVAL\]", "", clean_task).strip()
+    clean_task = re.sub(r"\s*\[(?:⏳ AWAITING-APPROVAL|🔎 READY-FOR-REVIEW)\]", "", clean_task).strip()
+    work_dir = repo_root or "/home/t0psh31f/Clan/NFP"
 
     prompt = (
         f"You are acting as the NFP `{agent_slug.upper()}` autonomous agent working on task:\n"
+        f"Project: {project_slug or 'everos'} (Working Directory: {work_dir})\n"
         f"\"{clean_task}\"\n\n"
         "Perform the following 3 phases in a single pass with strict token discipline:\n"
         "PHASE 1 (Actionable Decomposition):\n"
@@ -367,11 +378,10 @@ async def decompose_and_advance_task(agent_slug: str, task_text: str) -> Dict[st
         "  ## 1. Actionable Step Breakdown\n"
         "  ## 2. Work Completed & Verification Evidence\n"
         "  ## 3. Approval-Gate Readiness (Exact commands/decisions prepared for Erik)\n"
-        "- On the very last line of your output, write either `GATE_STATUS: COMPLETED` (if no approval gate remains) "
-        "or `GATE_STATUS: AWAITING_APPROVAL` (if paused at an Erik approval gate)."
+        "- On the very last line of your output, write `GATE_STATUS: AWAITING_APPROVAL` if human/deploy approval is needed, "
+        "otherwise `GATE_STATUS: AWAITING_REVIEW`."
     )
 
-    # Choose free-first for pure research/planning tasks, cascade-balanced (subscription quota + free cascade) for code/tool tasks
     needs_code_tools = bool(re.search(r"\b(fix|implement|refactor|config|nix|module|build|test|keybind|router)\b", clean_task, re.I))
     chosen_model = BALANCED_MODEL if needs_code_tools else FREE_MODEL
 
@@ -379,9 +389,10 @@ async def decompose_and_advance_task(agent_slug: str, task_text: str) -> Dict[st
         task=prompt,
         provider=DEFAULT_PROVIDER,
         model=chosen_model,
-        session_id=f"{agent_slug}-todo-worker",
+        session_id=f"{agent_slug}-{project_slug or 'todo'}-worker",
         notify_voice=False,
         timeout=240.0,
+        cwd=work_dir,
     )
 
     if res.get("status") != "completed" or not res.get("output"):
@@ -393,19 +404,20 @@ async def decompose_and_advance_task(agent_slug: str, task_text: str) -> Dict[st
         }
 
     output_md = res["output"]
-    gate_status = "completed"
-    if "GATE_STATUS: AWAITING_APPROVAL" in output_md or re.search(r"\[APPROVAL-GATE\]", output_md):
-        if "GATE_STATUS: COMPLETED" not in output_md:
-            gate_status = "awaiting_approval"
+    # Never auto-mark [x] from autonomous background triage; require human review or explicit ratchet verification
+    gate_status = "awaiting_approval" if (
+        "GATE_STATUS: AWAITING_APPROVAL" in output_md or re.search(r"\[APPROVAL-GATE\]", output_md)
+    ) else "awaiting_review"
 
     report_body = (
         f"**Task:** {clean_task}\n"
+        f"**Project:** `{project_slug or 'everos'}` (`{work_dir}`)\n"
         f"**Model / Tier Used:** `{res.get('model', chosen_model)}` (`{res.get('elapsed_ms', 0)} ms`)\n\n"
         f"{output_md}\n"
     )
 
     todo_cmd = get_todo_cmd()
-    proc = await asyncio.create_subprocess_exec(
+    report_args = [
         *todo_cmd,
         "--agent",
         agent_slug,
@@ -418,6 +430,12 @@ async def decompose_and_advance_task(agent_slug: str, task_text: str) -> Dict[st
         gate_status,
         "--body",
         report_body,
+    ]
+    if project_slug:
+        report_args.extend(["--project", project_slug])
+
+    proc = await asyncio.create_subprocess_exec(
+        *report_args,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
     )
@@ -426,11 +444,11 @@ async def decompose_and_advance_task(agent_slug: str, task_text: str) -> Dict[st
 
     if gate_status == "awaiting_approval":
         speak_glados(
-            f"{agent_slug.capitalize()} has decomposed your task, completed all preparatory steps, and written a report awaiting your approval."
+            f"{agent_slug.capitalize()} has decomposed your task, completed preparatory steps, and logged a report awaiting approval."
         )
     else:
         speak_glados(
-            f"{agent_slug.capitalize()} has completed your task and filed the verification report."
+            f"{agent_slug.capitalize()} has prepared your task and moved it to Ready for Review."
         )
 
     card = build_a2ui_card(agent_slug, clean_task, gate_status)
@@ -461,20 +479,20 @@ async def poll_shared_todo_loop() -> None:
                 data = json.loads(stdout_b.decode("utf-8", errors="replace"))
                 sections = data.get("sections", {})
 
-                # 1. Auto-claim @pi and @hermes tasks from ## Erik
+                # 1. Auto-claim @pi and @hermes tasks from ## Erik (preserving project)
                 for item in sections.get("erik", []):
                     txt = item.get("text", "")
                     status_ch = item.get("status", " ")
+                    proj_slug = item.get("project")
                     if item.get("done") or status_ch in ("x", "X", ">") or "(claimed by" in txt:
                         continue
                     for target_agent in ("pi", "hermes"):
                         if re.search(rf"(?:^|\s)@{target_agent}\b", txt, re.I):
+                            claim_args = [*cmd_base, "--agent", target_agent, "claim", txt[:45]]
+                            if proj_slug:
+                                claim_args.extend(["--project", proj_slug])
                             claim_proc = await asyncio.create_subprocess_exec(
-                                *cmd_base,
-                                "--agent",
-                                target_agent,
-                                "claim",
-                                txt[:45],
+                                *claim_args,
                                 stdout=asyncio.subprocess.PIPE,
                                 stderr=asyncio.subprocess.PIPE,
                             )
@@ -487,15 +505,15 @@ async def poll_shared_todo_loop() -> None:
                                 if c_res.get("action") == "claimed":
                                     speak_glados(f"{target_agent.capitalize()} claimed task from your list and is decomposing it into actionable steps.")
 
-                # 2. Decompose & advance any open task in ## Pi or ## Hermes that does not yet have a ([Report](...))
+                # 2. Decompose & advance open tasks in ## Pi or ## Hermes without a report yet
                 for agent_slug in ("pi", "hermes"):
                     for item in sections.get(agent_slug, []):
                         txt = item.get("text", "")
                         status_ch = item.get("status", " ")
-                        # Skip already completed ('x'), paused at approval gate ('>'), or already reported tasks
-                        if status_ch in ("x", "X", ">") or "([Report](" in txt or "[⏳ AWAITING-APPROVAL]" in txt:
+                        proj_slug = item.get("project")
+                        repo_root = item.get("project_root")
+                        if status_ch in ("x", "X", ">") or "([Report](" in txt or "AWAITING-APPROVAL" in txt or "READY-FOR-REVIEW" in txt:
                             continue
-                        # Skip default placeholder seed lines unless explicitly tagged #auto/@auto/@pi/@hermes
                         is_seed_placeholder = any(
                             seed in txt
                             for seed in (
@@ -506,11 +524,11 @@ async def poll_shared_todo_loop() -> None:
                         if is_seed_placeholder and not re.search(r"(?:^|\s)[#@]auto\b", txt, re.I):
                             continue
 
-                        task_key = f"{agent_slug}:{txt}"
+                        task_key = f"{agent_slug}:{proj_slug or 'everos'}:{txt}"
                         if task_key in PROCESSED_TASKS:
                             continue
                         PROCESSED_TASKS.add(task_key)
-                        await decompose_and_advance_task(agent_slug, txt)
+                        await decompose_and_advance_task(agent_slug, txt, project_slug=proj_slug, repo_root=repo_root)
         except Exception as exc:
             print(f"[pi-durable-daemon] poll_shared_todo_loop error: {exc}", file=sys.stderr, flush=True)
         await asyncio.sleep(POLL_INTERVAL_SECONDS)
@@ -587,6 +605,7 @@ async def handle_client(reader: asyncio.StreamReader, writer: asyncio.StreamWrit
                 model=str(req_data.get("model", BALANCED_MODEL)),
                 session_id=str(req_data.get("session_id", "hermes-a2a")),
                 notify_voice=bool(req_data.get("notify_voice", True)),
+                cwd=str(req_data["cwd"]) if req_data.get("cwd") else None,
             )
             resp_b = json.dumps(res).encode("utf-8")
             writer.write(
@@ -602,7 +621,12 @@ async def handle_client(reader: asyncio.StreamReader, writer: asyncio.StreamWrit
             req_data = json.loads(body_bytes.decode("utf-8")) if body_bytes else {}
             task = str(req_data.get("task", "")).strip()
             agent_slug = str(req_data.get("agent", "pi")).strip().lower()
-            res = await decompose_and_advance_task(agent_slug, task)
+            res = await decompose_and_advance_task(
+                agent_slug,
+                task,
+                project_slug=req_data.get("project"),
+                repo_root=req_data.get("cwd"),
+            )
             resp_b = json.dumps(res).encode("utf-8")
             writer.write(
                 b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n"

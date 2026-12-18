@@ -341,6 +341,9 @@
           sops.secrets.omniroute_api_key = {
             sopsFile = ../../../layers/00-cyberia/03-treasure/secrets/external_services.yaml;
           };
+          sops.secrets.lumify_api_key = {
+            sopsFile = ../../../layers/00-cyberia/03-treasure/secrets/external_services.yaml;
+          };
 
           # Note: rclone.conf is persisted dynamically via impermanence
           # (/persist/home/t0psh31f/.config/rclone/rclone.conf) to support interactive OAuth token refreshes.
@@ -410,8 +413,9 @@
               GEMINI_API_KEY = "$(cat ${config.sops.secrets.gemini_api_key_we77.path})";
               OPENROUTER_API_KEY = "$(cat ${config.sops.secrets.openrouter_api_key.path})";
               EXTREMEROUTER_API_KEY = "$(cat ${config.sops.secrets.extremerouter_api_key.path})";
-              ANTHROPIC_AUTH_TOKEN = "$(cat ${config.sops.secrets.extremerouter_api_key.path})";
+              ANTHROPIC_AUTH_TOKEN = "$(cat ${config.sops.secrets.omniroute_api_key.path})";
               OMNIROUTE_API_KEY = "$(cat ${config.sops.secrets.omniroute_api_key.path})";
+              LUMIFY_API_KEY = "$(cat ${config.sops.secrets.lumify_api_key.path})";
             };
 
             packages = [

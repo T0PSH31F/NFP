@@ -321,7 +321,7 @@ in
             command = lib.getExe pkgs.nixd;
             config = {
               nixpkgs.expr = "import <nixpkgs> { }";
-              options.nixos.expr = ''(builtins.getFlake "/home/t0psh31f/Clan/NFP/").nixosConfigurations.z0r0.options'';
+              options.nixos.expr = ''(builtins.getFlake "/home/t0psh31f/Clan/NFP/").nixosConfigurations.sanji.options'';
             };
           };
           hyprls.command = lib.getExe' pkgs.hyprls "hyprls";

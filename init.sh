@@ -71,7 +71,7 @@ statix check . || echo "    (statix check reported baseline debt warnings)"
 echo "==> [3/5] Baseline verification"
 "${VERIFY_CMD[@]}"
 
-echo "==> [4/5] Single-pass guarded machine evaluation (luffy, z0r0, sanji)"
+echo "==> [4/5] Single-pass guarded machine evaluation (luffy, sanji)"
 ./layers/00-cyberia/06-scripts/nfp-check.sh eval all
 echo "    all 3 machines evaluate"
 

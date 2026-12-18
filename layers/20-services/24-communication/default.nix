@@ -9,5 +9,6 @@
     ./rustdesk.nix
     ./your-spotify.nix
     ./signal-cli-daemon.nix
+    ./novu.nix
   ];
 }

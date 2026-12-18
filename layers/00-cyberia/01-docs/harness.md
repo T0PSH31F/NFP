@@ -1,6 +1,6 @@
 # NFP Agent Harness Specification & Lifecycle
 
-The NFP Agent Harness transforms the repository into the single system of record for all autonomous and pair-programming agent operations across the fleet (`z0r0` and `luffy`).
+The NFP Agent Harness transforms the repository into the single system of record for all autonomous and pair-programming agent operations across the fleet (`luffy` and `sanji`).
 
 ---
 

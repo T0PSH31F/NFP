@@ -124,7 +124,7 @@ in
 
     # MongoDB Container (SSPL licensed, avoids local compilation)
     virtualisation.oci-containers.containers.your-spotify-db = {
-      image = "mongo:7.0";
+      image = "docker.io/library/mongo:7.0";
       ports = [ "27017:27017" ];
       volumes = [
         "/var/lib/mongodb-container:/data/db"

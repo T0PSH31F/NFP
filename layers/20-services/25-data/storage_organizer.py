@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Periodic Fleet Storage Organizer for NFP (/storage on luffy).
-Organizes staged directories from local & remote machines into /storage without
+Periodic Fleet Storage Organizer for NFP (/Vegapunk_Records on luffy).
+Organizes staged directories from local & remote machines into /Vegapunk_Records without
 breaking multi-file game/movie directories, active downloads, or git repos.
 """
 
@@ -14,9 +14,11 @@ import pwd
 import re
 import shutil
 import sys
+import tarfile
 import time
+import zipfile
 
-DEFAULT_STORAGE_ROOT = "/storage"
+DEFAULT_STORAGE_ROOT = "/Vegapunk_Records"
 DEFAULT_MIN_AGE_SEC = 300
 
 SKIP_NAMES = {
@@ -260,12 +262,81 @@ def console_platform_from_name(lower):
     return None
 
 
-def route_file(src_path, category, rel_path, storage_root):
+def load_learned_rules(storage_root):
+    rules_path = os.path.join(storage_root, "Database", "storage_organizer_rules.json")
+    if not os.path.exists(rules_path):
+        return []
+    try:
+        with open(rules_path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+            return data if isinstance(data, list) else []
+    except Exception:
+        return []
+
+
+def is_gibberish_name(stem):
+    s = re.sub(r"^f\d{5,}_?", "", stem)
+    if not s or re.fullmatch(r"[\d_.-]+", s) or re.fullmatch(r"[0-9a-fA-F]{8,}", s):
+        return True
+    if re.fullmatch(r"(recup_dir|file|doc|img|archive|download|untitled|copy)[_.\d-]*", s, re.I):
+        return True
+    digits = sum(c.isdigit() for c in s)
+    return len(s) >= 8 and digits > len(s) * 0.55 and "_" not in s and "-" not in s and " " not in s
+
+
+def rename_gibberish_from_contents(src_path):
     fname = os.path.basename(src_path)
+    stem, ext = os.path.splitext(fname)
+    if stem.lower().endswith(".tar"):
+        stem, tar_ext = os.path.splitext(stem)
+        ext = tar_ext + ext
+    if not is_gibberish_name(stem):
+        return fname
+    try:
+        entries = []
+        if ext.lower() == ".zip":
+            with zipfile.ZipFile(src_path, "r") as zf:
+                entries = zf.namelist()[:30]
+        elif ext.lower() in (".tar", ".gz", ".tgz", ".xz", ".bz2") and tarfile.is_tarfile(src_path):
+            with tarfile.open(src_path, "r:*") as tf:
+                entries = tf.getnames()[:30]
+        if entries:
+            top_dirs = {e.split("/")[0] for e in entries if "/" in e and e.split("/")[0] not in {".", "__MACOSX"}}
+            if len(top_dirs) == 1:
+                cand = next(iter(top_dirs))
+                if not is_gibberish_name(cand):
+                    return re.sub(r"[^a-zA-Z0-9._-]+", "_", cand).strip("._-")[:60] + ext.lower()
+            for e in entries:
+                base = os.path.splitext(os.path.basename(e.rstrip("/")))[0]
+                if base and not is_gibberish_name(base) and base.lower() not in {"readme", "license", "index"}:
+                    return re.sub(r"[^a-zA-Z0-9._-]+", "_", base).strip("._-")[:60] + f"_archive{ext.lower()}"
+        with open(src_path, "rb") as f:
+            raw = f.read(1024)
+        if b"\x00" not in raw:
+            txt = raw.decode("utf-8", errors="replace")
+            words = [w for w in re.findall(r"[A-Za-z][A-Za-z0-9]{2,}", txt)][:5]
+            if words:
+                return "_".join(words)[:60] + ext.lower()
+    except Exception:
+        pass
+    return fname
+
+
+def route_file(src_path, category, rel_path, storage_root):
+    fname = rename_gibberish_from_contents(src_path)
     lower = fname.lower()
     ext = os.path.splitext(lower)[1]
     if lower.endswith(".tar.gz"):
         ext = ".tar.gz"
+
+    # 0. Human-taught rules from storage_organizer_tui
+    full_low = src_path.lower()
+    for rule in reversed(load_learned_rules(storage_root)):
+        pat = (rule.get("pattern") or "").lower()
+        dst_dir = rule.get("destination") or ""
+        if pat and dst_dir and (pat in full_low or (pat.startswith(".") and ext == pat)):
+            rel_dst = dst_dir[len("/storage/"):] if dst_dir.startswith("/storage/") else dst_dir.lstrip("/")
+            return os.path.join(storage_root, rel_dst, fname)
 
     # 1. Calibre eBooks & Komga comics
     if ext in EBOOK_EXTENSIONS:
@@ -350,7 +421,7 @@ def route_file(src_path, category, rel_path, storage_root):
             return os.path.join(storage_root, "ROMs", "roms", "arcade", fname)
         if any(k in lower for k in ("backup", "bak", "dump")):
             return os.path.join(storage_root, "Backups", "archives", fname)
-        return os.path.join(storage_root, "Documents", "Archives", fname)
+        return os.path.join(storage_root, "_Review", fname)
 
     return os.path.join(storage_root, "Misc", fname)
 
@@ -459,10 +530,10 @@ def infer_category(dir_path):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="NFP Fleet /storage Organizer")
+    parser = argparse.ArgumentParser(description="NFP Fleet /Vegapunk_Records Organizer")
     parser.add_argument("--storage-root", default=DEFAULT_STORAGE_ROOT)
     parser.add_argument("--watch-dirs", nargs="*", default=[])
-    parser.add_argument("--incoming-root", default="/storage/Shared/incoming")
+    parser.add_argument("--incoming-root", default="/Vegapunk_Records/Shared/incoming")
     parser.add_argument("--min-age-seconds", type=int, default=DEFAULT_MIN_AGE_SEC)
     parser.add_argument("--owner-user", default="t0psh31f")
     parser.add_argument("--dry-run", action="store_true")
@@ -482,6 +553,13 @@ def main():
                 wdir, infer_category(wdir), args.storage_root, args.min_age_seconds,
                 uid, users_gid, media_gid, args.dry_run, stats,
             )
+
+    inbox_dir = os.path.join(args.storage_root, "_Inbox")
+    if os.path.isdir(inbox_dir):
+        process_category_dir(
+            inbox_dir, "Downloads", args.storage_root, args.min_age_seconds,
+            uid, users_gid, media_gid, args.dry_run, stats,
+        )
 
     if args.incoming_root and os.path.isdir(args.incoming_root):
         for host_name in sorted(os.listdir(args.incoming_root)):

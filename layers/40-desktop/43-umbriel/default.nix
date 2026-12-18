@@ -1133,6 +1133,10 @@ let
       "Mod+F" = { action = "window-toggle-fullscreen", repeat = false }
       "Mod+M" = { action = "window-toggle-maximize-to-edges", repeat = false }
       "Mod+O" = { action = "overview-toggle", repeat = false }
+      "Mod+U" = { action = "spawn qs -p /home/t0psh31f/.config/quickshell/hud ipc call hud toggleRight", repeat = false }
+      "Mod+Shift+O" = { action = "spawn qs -p /home/t0psh31f/.config/quickshell/hud ipc call hud toggleLeft", repeat = false }
+      "Mod+Alt+O" = { action = "spawn qs -p /home/t0psh31f/.config/quickshell/hud ipc call hud toggleBoth", repeat = false }
+      "Mod+Ctrl+O" = { action = "spawn qs -p /home/t0psh31f/.config/quickshell/hud ipc call hud cycleMode", repeat = false }
       "Mod+Ctrl+L" = "workspace-set-layout toggle scrolling dwindle master"
 
       # Extent resizing & tab groups
@@ -1361,6 +1365,11 @@ let
       [[layer_rule]]
       match.namespace = "^noctalia-(notification|dock|panel|attached-panel|osd)$"
       blur_optimized = false
+
+      [[layer_rule]]
+      match.namespace = "^quickshell-hud-(bottombar|drawer)$"
+      blur = true
+      blur_ignore_alpha = 0.35
 
       # ==============================================================================
       # Outputs

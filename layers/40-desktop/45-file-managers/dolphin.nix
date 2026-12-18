@@ -46,8 +46,8 @@
             ("file:///Storage/CalibreLibrary", "Calibre Library", "accessories-ebook-reader"),
             ("file:///Storage/Media", "Media Library", "folder-videos"),
             ("file:///home/t0psh31f/Private", "Private Vault (Encrypted)", "folder-locked"),
-            ("file:///mnt/NAS1", "NAS1 (2TB)", "folder-network"),
-            ("file:///mnt/NAS2", "NAS2 (1TB)", "folder-network"),
+            ("file:///mnt/Punk_Hazard", "Punk_Hazard (2TB)", "folder-network"),
+            ("file:///mnt/Egghead_Island", "Egghead_Island (1TB)", "folder-network"),
         ]
         ${lib.optionalString isLuffy ''
           desired.extend([

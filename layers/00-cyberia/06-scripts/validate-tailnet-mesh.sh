@@ -2,7 +2,7 @@
 # validate-tailnet-mesh.sh — Automated Tailnet Mesh Verification
 #
 # Validates Tailscale mesh connectivity, MagicDNS / Tailnet hostnames,
-# HTTP service endpoints, and SSH reachability across z0r0, luffy, and nami (nami).
+# HTTP service endpoints, and SSH reachability across luffy and sanji.
 set -euo pipefail
 
 RED='\031[0;31m'
@@ -32,7 +32,7 @@ else
 fi
 
 # 2. Check Node Reachability (ping)
-NODES=("z0r0" "luffy" "nami")
+NODES=("luffy" "sanji")
 DOMAIN="nfp.nix"
 
 log_info "Probing Tailnet Node IPs and Hostnames..."
@@ -64,11 +64,11 @@ fi
 # 4. Probing Tailnet Service Endpoints
 log_info "Probing key service endpoints across tailnet..."
 
-# ExtremeRouter status on z0r0 & OmniRoute status on luffy
-if curl -sf --connect-timeout 5 "http://z0r0.${DOMAIN}:20128/api/health" >/dev/null 2>&1; then
-  log_info "ExtremeRouter reachable on z0r0:20128"
+# ExtremeRouter status on luffy & OmniRoute status on luffy
+if curl -sf --connect-timeout 5 "http://luffy.${DOMAIN}:20128/api/health" >/dev/null 2>&1; then
+  log_info "ExtremeRouter reachable on luffy:20128"
 else
-  log_warn "ExtremeRouter unreachable on z0r0:20128 (host may be updating or port restricted)"
+  log_warn "ExtremeRouter unreachable on luffy:20128 (host may be updating or port restricted)"
 fi
 if curl -sf --connect-timeout 5 "http://luffy.${DOMAIN}:20129/api/health" >/dev/null 2>&1; then
   log_info "OmniRoute reachable on luffy:20129"

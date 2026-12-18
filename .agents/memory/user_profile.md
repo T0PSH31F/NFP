@@ -27,6 +27,22 @@
 - Regular inspection of system performance and memory utilization.
 
 ## 6. Learned Facts & Context History
+- [2026-12-18] Nightly reflection processed 100 desktop frames and 26 agent activity logs.
+- [2026-12-17] Nightly reflection processed 100 desktop frames and 26 agent activity logs.
+- [2026-12-16] Nightly reflection processed 100 desktop frames and 26 agent activity logs.
+- [2026-12-15] Nightly reflection processed 100 desktop frames and 26 agent activity logs.
+- [2026-12-12] Nightly reflection processed 100 desktop frames and 26 agent activity logs.
+- [2026-12-11] Nightly reflection processed 100 desktop frames and 26 agent activity logs.
+- [2026-12-10] Nightly reflection processed 100 desktop frames and 26 agent activity logs.
+- [2026-12-09] Nightly reflection processed 100 desktop frames and 26 agent activity logs.
+- [2026-12-08] Nightly reflection processed 100 desktop frames and 26 agent activity logs.
+- [2026-12-07] Nightly reflection processed 100 desktop frames and 26 agent activity logs.
+- [2026-12-06] Nightly reflection processed 100 desktop frames and 26 agent activity logs.
+- [2026-12-05] Nightly reflection processed 100 desktop frames and 26 agent activity logs.
+- [2026-12-04] Nightly reflection processed 100 desktop frames and 26 agent activity logs.
+- [2026-12-03] Nightly reflection processed 100 desktop frames and 26 agent activity logs.
+- [2026-12-02] Nightly reflection processed 100 desktop frames and 26 agent activity logs.
+- [2026-12-01] Nightly reflection processed 100 desktop frames and 26 agent activity logs.
 - [2026-11-30] Nightly reflection processed 100 desktop frames and 26 agent activity logs.
 - [2026-11-29] Nightly reflection processed 100 desktop frames and 26 agent activity logs.
 - [2026-10-29] Integrated Screen-Pipe passive desktop perception daemon (`screenpipe.py`) on Hyprland IPC.

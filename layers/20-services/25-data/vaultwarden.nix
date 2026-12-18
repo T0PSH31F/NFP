@@ -55,7 +55,7 @@ in
         title = "Vaultwarden";
         subtitle = "Encrypted Armory Vault";
         icon = "vaultwarden";
-        dashboardUrl = "https://vault.lovelain.duckdns.org";
+        dashboardUrl = "https://vault.lovelain.lol";
         metric = {
           mode = "health-only";
         };

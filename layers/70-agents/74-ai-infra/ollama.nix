@@ -71,7 +71,7 @@ with lib;
       (mkIf cfg.enable {
         services.ollama = {
           enable = true;
-          host = cfg.host;
+          inherit (cfg) host;
           package = pkgs.ollama-vulkan;
           loadModels = cfg.models;
           environmentVariables = {

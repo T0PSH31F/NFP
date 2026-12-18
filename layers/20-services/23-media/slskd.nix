@@ -12,6 +12,11 @@ with lib;
 
 let
   cfg = config.layers.layer-20.services.media.slskd;
+  primaryUser = config.layers.meta.primaryUser or "t0psh31f";
+  hasExternalPath =
+    hasPrefix "/Vegapunk_Records/" cfg.musicFolder
+    || hasPrefix "/Vegapunk_Records/" cfg.downloadFolder
+    || hasPrefix "/mnt/" cfg.downloadFolder;
 in
 {
   options.layers.layer-20.services.media.slskd = {
@@ -82,17 +87,40 @@ in
       cfg.listenPort
     ];
 
-    # Relax systemd sandboxing for /persist/home paths
-    systemd.services.slskd.serviceConfig = {
-      ProtectHome = lib.mkForce "read-only";
-      ReadWritePaths = [
-        cfg.musicFolder
-        cfg.downloadFolder
-        "/var/lib/slskd"
-      ];
-    };
+    # Ensure music and download paths exist before systemd sets up ReadWritePaths mount namespaces
+    users.groups.media = { };
+    users.users.slskd.extraGroups = [
+      "users"
+      "media"
+    ];
 
-    users.users.slskd.extraGroups = [ "users" ];
+    systemd.tmpfiles.rules =
+      optionals (!(config.layers.layer-20.services.media.navidrome.enable or false)) [
+        "d ${cfg.musicFolder} 0775 ${primaryUser} users -"
+      ]
+      ++ [
+        "d ${cfg.downloadFolder} 0775 ${primaryUser} users -"
+        "d ${cfg.downloadFolder}/incomplete 0775 ${primaryUser} users -"
+        "d /var/lib/slskd 0750 slskd slskd -"
+      ];
+
+    # Relax systemd sandboxing for /persist/home & /Vegapunk_Records paths
+    systemd.services.slskd = {
+      unitConfig = mkIf hasExternalPath {
+        RequiresMountsFor = [
+          cfg.musicFolder
+          cfg.downloadFolder
+        ];
+      };
+      serviceConfig = {
+        ProtectHome = lib.mkForce "read-only";
+        ReadWritePaths = [
+          cfg.musicFolder
+          cfg.downloadFolder
+          "/var/lib/slskd"
+        ];
+      };
+    };
 
     # Register in Homepage dashboard
     nfp.services.slskd = {

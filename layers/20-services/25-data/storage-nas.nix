@@ -93,12 +93,12 @@ in
         "client"
       ];
       default = "client";
-      description = "server shares /storage over SMB3 and hosts .Private.enc; client automounts /Storage.";
+      description = "server shares /Vegapunk_Records over SMB3 and hosts .Private.enc; client automounts /Storage.";
     };
 
     storageRoot = mkOption {
       type = types.str;
-      default = "/storage";
+      default = "/Vegapunk_Records";
       description = "Backing storage root on luffy.";
     };
 

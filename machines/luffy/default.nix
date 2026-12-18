@@ -245,6 +245,14 @@ in
   # Avoid Wayland+Vulkan/ANGLE surface freeze on luffy (Quadro P620)
   layers.layer-60.gui.brave.ozonePlatform = "x11";
 
+  # Static ddclient user/group so ddclient-prestart (install --owner=$USER) succeeds
+  users.users.ddclient = {
+    isSystemUser = true;
+    group = "ddclient";
+  };
+  users.groups.ddclient = { };
+  users.groups.nginx = { };
+
   # Desktop experience: owned by tag/profile architecture.
   # luffy is hybrid server+desktop: desktop tag enables base Hyprland/Noctalia
   # via layers/90-profiles/tags/desktop.nix, and experience selector owns the
@@ -457,6 +465,7 @@ in
     };
 
     # Legacy .local nginx vhosts removed (Caddy serves Matrix/Element on *.lovelain.lol and SearXNG on *.nfp.nix; port 8097 vacated)
+    nginx.enable = lib.mkForce false;
 
     vaultwarden = {
       enable = true;

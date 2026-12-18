@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Layer: 00-cyberia / 06-scripts
-# Purpose: Service & Homepage Dashboard Link Resolution Validator across z0r0, luffy, and nami.
+# Purpose: Service & Homepage Dashboard Link Resolution Validator across luffy and sanji.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -30,9 +30,8 @@ fi
 
 # Target node mappings
 declare -A NODE_IPS=(
-  ["z0r0"]="z0r0.nfp.nix"
   ["luffy"]="luffy.nfp.nix"
-  ["nami"]="nami.nfp.nix"
+  ["sanji"]="sanji.nfp.nix"
 )
 
 # Dynamically load service targets from contract healthcheck registry (/run/nfp/healthcheck-targets.json or nfp.services)

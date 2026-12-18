@@ -28,7 +28,7 @@ payload_structure:
     host:
       type: "string"
       required: true
-      description: "Fleet hostname (e.g., z0r0, luffy, sanji)"
+      description: "Fleet hostname (e.g., luffy, sanji)"
     service_name:
       type: "string"
       required: true

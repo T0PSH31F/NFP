@@ -35,13 +35,17 @@
       routerEndpoints = osConfig.layers.layer-78.llm-routers.endpoints;
       extremeRouterUrl = routerEndpoints.extremeRouter;
       omniRouteUrl = routerEndpoints.omniRoute;
+      isOmniPrimary =
+        !(osConfig.layers.layer-78.llm-routers.extreme-router.enable or false)
+        && (osConfig.services.ai-services.omniroute.enable or false);
+      localGatewayKeyEnv = if isOmniPrimary then "OMNIROUTE_API_KEY" else "EXTREMEROUTER_API_KEY";
     in
     {
       config = lib.mkIf osConfig.layers.layer-71.harness.opencode.enable {
         home = {
           sessionVariables = {
-            OPENAI_BASE_URL = lib.mkDefault "http://127.0.0.1:20128/v1";
-            ANTHROPIC_BASE_URL = lib.mkDefault "http://127.0.0.1:20128/v1";
+            OPENAI_BASE_URL = lib.mkDefault extremeRouterUrl;
+            ANTHROPIC_BASE_URL = lib.mkDefault extremeRouterUrl;
           };
 
           activation.initOpenCodeSkills = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
@@ -81,14 +85,14 @@
           commands = ./opencode/commands;
           context = ./opencode/rules.md;
 
-          tui = {
-            theme = lib.mkForce "noctalia";
-            keybinds.command_list = "ctrl+shift+p";
+          cli = {
+            theme.name = lib.mkForce "noctalia";
+            keybinds."command.palette.show" = "ctrl+shift+p";
           };
         };
 
         programs.opencode.settings = {
-          model = "extreme-router/Free";
+          model = "extreme-router/fleet-architect";
           mcp =
             if
               (osConfig.layers.layer-75.mcp.enable or false)
@@ -105,6 +109,17 @@
                   ];
                   enabled = true;
                   environment = osConfig.layers.layer-75.mcp.mcptoon.gatewayEnv;
+                };
+                # Lumify — hosted remote sports-intelligence MCP (schedules, multi-book
+                # odds, splits, player props, predictive bet intelligence).
+                # Key comes from LUMIFY_API_KEY session var (sops: lumify_api_key).
+                lumify = {
+                  type = "remote";
+                  url = "https://lumify.ai/mcp";
+                  headers = {
+                    Authorization = "Bearer {env:LUMIFY_API_KEY}";
+                  };
+                  enabled = true;
                 };
               }
             else
@@ -153,6 +168,16 @@
                   env = {
                     NFP_AGENT_ID = "opencode";
                   };
+                };
+                # Lumify — hosted remote sports-intelligence MCP.
+                # Key comes from LUMIFY_API_KEY session var (sops: lumify_api_key).
+                lumify = {
+                  type = "remote";
+                  url = "https://lumify.ai/mcp";
+                  headers = {
+                    Authorization = "Bearer {env:LUMIFY_API_KEY}";
+                  };
+                  enabled = true;
                 };
               };
           plugin = [
@@ -493,14 +518,35 @@
             # ExtremeRouter Primary LLM Provider (combos + routed models)
             extreme-router = {
               npm = "@ai-sdk/openai-compatible";
-              env = [ "EXTREMEROUTER_API_KEY" ];
+              env = [ localGatewayKeyEnv ];
               baseUrl = extremeRouterUrl;
               options = {
                 baseURL = extremeRouterUrl;
-                apiKey = "{env:EXTREMEROUTER_API_KEY}";
+                apiKey = "{env:${localGatewayKeyEnv}}";
               };
               name = "ExtremeRouter";
               models = {
+                "fleet-uncensored" = {
+                  name = "Fleet Uncensored Combo (Chutes -> OR :free -> NIM -> Local)";
+                  limit = {
+                    context = 128000;
+                    output = 16384;
+                  };
+                };
+                "fleet-architect" = {
+                  name = "Fleet Architect Combo (Google AI Pro -> OR :free -> Mistral)";
+                  limit = {
+                    context = 1048576;
+                    output = 64000;
+                  };
+                };
+                "fleet-fast-workers" = {
+                  name = "Fleet Fast Workers Combo (Groq -> Cerebras -> GH Models -> CF -> Local)";
+                  limit = {
+                    context = 128000;
+                    output = 16384;
+                  };
+                };
                 "Coding" = {
                   name = "ExtremeRouter Coding Combo (Cascade)";
                   limit = {

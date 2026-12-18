@@ -161,6 +161,17 @@ in
       serviceConfig = {
         Type = "simple";
         Environment = "PATH=/run/wrappers/bin";
+        # Verify rclone token/connectivity before mounting so an expired OAuth token
+        # skips cleanly with a diagnostic log instead of crash-looping every 10s.
+        ExecCondition = pkgs.writeShellScript "check-romm-gdrive-auth" ''
+          if [ ! -r ${escapeShellArg cfg.remoteRoms.rcloneConfigFile} ]; then
+            echo "[romm-gdrive-roms] Missing rclone config at ${cfg.remoteRoms.rcloneConfigFile}; skipping mount." >&2
+            exit 1
+          fi
+          OUT=$(${pkgs.rclone}/bin/rclone lsd ${escapeShellArg cfg.remoteRoms.source} --max-depth 1 --contimeout 5s --timeout 8s --config ${escapeShellArg cfg.remoteRoms.rcloneConfigFile} 2>&1) && exit 0
+          echo "[romm-gdrive-roms] Remote check failed (run 'rclone config reconnect gdrive:' if invalid_grant); skipping mount: $OUT" >&2
+          exit 1
+        '';
         ExecStartPre = [
           "-/run/wrappers/bin/fusermount3 -uz ${cfg.romsDir}"
           "${pkgs.coreutils}/bin/mkdir -p ${cfg.romsDir}"
@@ -169,7 +180,7 @@ in
         ExecStartPost = "${pkgs.bash}/bin/bash -c 'i=0; while [ \"$i\" -lt 30 ]; do ${pkgs.util-linux}/bin/mountpoint -q ${escapeShellArg cfg.romsDir} && exit 0; i=$((i+1)); ${pkgs.coreutils}/bin/sleep 0.5; done; exit 1'";
         ExecStop = "-/run/wrappers/bin/fusermount3 -uz ${cfg.romsDir}";
         Restart = "on-failure";
-        RestartSec = "10s";
+        RestartSec = "5m";
       };
     };
 

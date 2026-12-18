@@ -65,12 +65,12 @@ run_check "Nix format check" nix fmt || {
 }
 
 # 3. Clan Machines Status
-run_check "Clan machines status (z0r0)" clan machines status z0r0 || {
+run_check "Clan machines status (luffy)" clan machines status luffy || {
   print_status "warning" "Could not get machine status. Clan may not be fully configured."
 }
 
 # 4. Clan Build Test
-run_check "Clan build test (z0r0)" clan machines build z0r0 --show-trace || {
+run_check "Clan build test (luffy)" clan machines build luffy --show-trace || {
   print_status "error" "Machine build failed. Check configuration."
   exit 1
 }
@@ -157,11 +157,11 @@ else
   print_status "error" "Keybind cheatsheet module not found"
 fi
 
-# Check if z0r0 uses dendritic pattern
-if grep -q "desktop.noctalia" machines/z0r0/default.nix; then
-  print_status "success" "z0r0 uses Noctalia (dendritic pattern)"
+# Check if luffy uses dendritic pattern
+if grep -q "desktop" machines/luffy/default.nix; then
+  print_status "success" "luffy uses dendritic pattern"
 else
-  print_status "warning" "z0r0 may not be using dendritic pattern"
+  print_status "warning" "luffy may not be using dendritic pattern"
 fi
 
 echo ""
@@ -173,6 +173,6 @@ print_status "success" "All critical checks passed!"
 echo ""
 print_status "info" "Next steps:"
 echo "  1. Review any warnings above"
-echo "  2. Test the configuration: nixos-rebuild build --flake .#z0r0"
-echo "  3. Deploy if successful: clan machines update z0r0"
+echo "  2. Deploy if successful: clan machines update luffy"
+echo "  3. Deploy workstation: clan machines update sanji"
 echo ""

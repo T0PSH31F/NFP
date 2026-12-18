@@ -11,11 +11,11 @@ clan machines update <machine>
 # NixOS rebuild (alternative — applies + activates now)
 sudo nixos-rebuild switch --flake .#<machine>
 
-# Remote deploy (e.g., luffy from z0r0)
-sudo nixos-rebuild switch --flake .#luffy --target-host root@100.80.146.120
+# Remote deploy (e.g., luffy from sanji)
+sudo nixos-rebuild switch --flake .#luffy --target-host root@100.64.0.3
 
 # Boot-only (for chroot recovery)
-nixos-rebuild boot --flake .#z0r0
+nixos-rebuild boot --flake .#sanji
 ```
 
 ## 1. Clan Machines Update (Recommended)
@@ -28,7 +28,7 @@ cd /home/t0psh31f/Clan/NFP
 direnv allow  # if not already in devshell
 
 # Deploy to local machine
-clan machines update z0r0
+clan machines update sanji
 
 # Deploy to remote
 clan machines update luffy
@@ -44,10 +44,10 @@ optionally activates services. Does NOT run `nixos-rebuild switch` directly.
 
 ```bash
 # Build + activate now
-sudo nixos-rebuild switch --flake .#z0r0
+sudo nixos-rebuild switch --flake .#sanji
 
 # Build + update bootloader only (no activation — safe in chroot)
-sudo nixos-rebuild boot --flake .#z0r0
+sudo nixos-rebuild boot --flake .#sanji
 ```
 
 ### When to use instead of clan
@@ -55,17 +55,17 @@ sudo nixos-rebuild boot --flake .#z0r0
 | Scenario | Method |
 |----------|--------|
 | Local activation | `clan machines update` (preferred) or `nixos-rebuild switch` |
-| Recovery from live USB | `nixos-rebuild boot --flake .#z0r0` in chroot |
+| Recovery from live USB | `nixos-rebuild boot --flake .#sanji` in chroot |
 | Remote machine | `--target-host` or `clan machines update` |
-| Testing without activation | `nixos-rebuild build --flake .#z0r0` |
+| Testing without activation | `nixos-rebuild build --flake .#sanji` |
 
 ## 3. Remote Deployment
 
-From z0r0 to luffy via Tailscale:
+From sanji to luffy via Tailscale:
 
 ```bash
 # SSH works if Tailscale/Headscale is up
-sudo nixos-rebuild switch --flake .#luffy --target-host root@100.80.146.120
+sudo nixos-rebuild switch --flake .#luffy --target-host root@100.64.0.3
 
 # Or use clan
 clan machines update luffy
@@ -75,14 +75,14 @@ clan machines update luffy
 
 ```bash
 # 1. Mount the system
-./tools/mount-nfp.sh z0r0   # or luffy
+./layers/00-cyberia/09-tools/mount-nfp.sh luffy
 
 # 2. Chroot
 sudo nixos-enter --root /mnt
 
 # 3. Rebuild (boot, not switch)
 cd /persist/home/t0psh31f/Clan/NFP
-nixos-rebuild boot --flake .#z0r0
+nixos-rebuild boot --flake .#luffy
 exit
 
 # 4. Reboot
@@ -96,14 +96,17 @@ reboot
 ## 5. Flake Check (Validation Before Deploy)
 
 ```bash
-# Full check (builds all outputs)
-nix flake check
+# Full check (offload from sanji to luffy)
+./layers/00-cyberia/06-scripts/nfp-check.sh flake
+
+# Machine eval (offloaded to luffy)
+./layers/00-cyberia/06-scripts/nfp-check.sh eval
 
 # Targeted nixvim eval (fast — checks just the editor config)
-nix eval '.#nixosConfigurations.z0r0.config.home-manager.users.t0psh31f.programs.nixvim.enable' --json
+nix eval '.#nixosConfigurations.sanji.config.home-manager.users.t0psh31f.programs.nixvim.enable' --json
 
 # Build-specific derivation
-nix build '.#nixosConfigurations.z0r0.config.system.build.toplevel'
+nix build '.#nixosConfigurations.luffy.config.system.build.toplevel'
 ```
 
 ## Important Notes

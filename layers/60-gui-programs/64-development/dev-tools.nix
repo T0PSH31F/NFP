@@ -48,10 +48,9 @@ in
               cat > $HOME/.ssh/config << 'EOF'
               AddKeysToAgent yes
 
-              Host z0r0.local
-                  StrictHostKeyChecking no
-                  UserKnownHostsFile /dev/null
-                  LogLevel ERROR
+              Host 100.64.0.* *.nfp.nix luffy sanji
+                  IdentityFile ~/.ssh/id_ed25519
+                  IdentitiesOnly yes
 
               Host github.com
                   HostName github.com

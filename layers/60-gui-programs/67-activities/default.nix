@@ -8,5 +8,6 @@
     ./3d-modeling.nix
     ./pentesting
     (mkDendriticModule "wl_shimeji" ./wl_shimeji.nix)
+    (mkDendriticModule "xplorer" ./xplorer.nix)
   ];
 }

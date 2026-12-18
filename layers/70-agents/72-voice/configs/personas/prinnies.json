@@ -8,7 +8,7 @@
     "kokoro_voice": "am_puck",
     "style_instructions": "(squeaky, nasal, hyperactive overworked minion, ending every sentence with '-dood!')",
     "reference_wav": "/var/lib/nfp/voices/prinnies_ref.wav",
-    "target_node": "z0r0",
+    "target_node": "sanji",
     "speed": 1.25,
     "pitch_shift": 4.5,
     "cadence": "fast",

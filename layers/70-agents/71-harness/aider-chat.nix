@@ -2,7 +2,7 @@
 # Module: aider-chat.nix
 # Purpose: Aider AI pair programming terminal harness wrapper with NFP router & auto-commit options.
 # Provider endpoints (ExtremeRouter primary + OmniRoute):
-#   extreme-router: http://z0r0.nfp.nix:20128/v1 (or http://127.0.0.1:20128/v1 on z0r0/sanji)
+#   extreme-router: http://luffy.nfp.nix:20128/v1 (or http://127.0.0.1:20128/v1 on luffy)
 #   omniroute:      http://luffy.nfp.nix:20129/v1 (or http://127.0.0.1:20129/v1 on luffy)
 # Note: Single-endpoint harness; endpoint switchable via routerEndpoint or OPENAI_API_BASE env aliases.
 # Option Path: programs.aider-chat (and layers.layer-71.harness.aider-chat)

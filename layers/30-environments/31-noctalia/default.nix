@@ -15,6 +15,7 @@ in
     (mkDendriticModule "noctalia-hyprland" ./hyprland.nix)
     (mkDendriticModule "noctalia-niri" ./niri.nix)
     (mkDendriticModule "noctalia-umbriel" ./umbriel.nix)
+    (mkDendriticModule "noctalia-quickshell-hud" ./quickshell-hud.nix)
   ];
 
   options.layers.layer-40.desktop.noctalia = {
@@ -634,8 +635,8 @@ in
               # ── Backdrop ─────────────────────────────────────────────
               backdrop = {
                 enabled = false; # Disabled: oversized blur regions behind notifications/dock/OSD
-                blur_intensity = 0.4;
-                tint_intensity = 0.6;
+                blur_intensity = 0.85;
+                tint_intensity = 0.35;
               };
 
               # ── Audio ────────────────────────────────────────────────
@@ -646,12 +647,19 @@ in
 
               # ── Four-Bar Cockpit Geometry & Theming ─────────────────
               bar = {
-                order = [
-                  "default"
-                  "bottom-bar"
-                  "left-bar"
-                  "right-bar"
-                ];
+                order =
+                  if (cfg.hud.enable && cfg.hud.optimizeNoctaliaBars) then
+                    [
+                      "default"
+                      "bottom-bar"
+                    ]
+                  else
+                    [
+                      "default"
+                      "bottom-bar"
+                      "left-bar"
+                      "right-bar"
+                    ];
               };
 
               # 1. Top Bar: Always visible primary system cockpit
@@ -667,14 +675,17 @@ in
                 margin_ends = 36;
                 margin_opposite_edge = 0;
                 reserve_space = true;
-                background_opacity = 0.82;
+                background_opacity = 0.36;
+                compositor_blur = true;
+                shadow = true;
                 border = "primary";
                 border_width = 1.5;
                 capsule = true;
-                capsule_border = "secondary";
+                capsule_border = "primary";
                 capsule_border_width = 1.5;
-                capsule_opacity = 0.85;
-                capsule_padding = 9.0;
+                capsule_opacity = 0.32;
+                capsule_padding = 8.0;
+                capsule_radius = 12;
                 concave_edge_corners = true;
                 radius = 28;
                 radius_top_left = 0;
@@ -719,14 +730,19 @@ in
                 margin_ends = 36;
                 margin_opposite_edge = 0;
                 reserve_space = true;
-                background_opacity = 0.82;
+                background_opacity =
+                  if (cfg.hud.enable && cfg.hud.optimizeNoctaliaBars) then 0.0 else 0.36;
                 border = "primary";
-                border_width = 1.5;
+                border_width =
+                  if (cfg.hud.enable && cfg.hud.optimizeNoctaliaBars) then 0.0 else 1.5;
+                shadow = !(cfg.hud.enable && cfg.hud.optimizeNoctaliaBars);
+                compositor_blur = !(cfg.hud.enable && cfg.hud.optimizeNoctaliaBars);
                 capsule = true;
-                capsule_border = "secondary";
+                capsule_border = "primary";
                 capsule_border_width = 1.5;
-                capsule_opacity = 0.85;
-                capsule_padding = 9.0;
+                capsule_opacity = 0.32;
+                capsule_padding = 8.0;
+                capsule_radius = 12;
                 concave_edge_corners = true;
                 radius = 28;
                 radius_bottom_left = 0;
@@ -742,14 +758,27 @@ in
                   scroll_down = "volume-down";
                   middle = "volume-mute";
                 };
-                start = [
-                  "session"
-                  "notes"
-                  "herdr"
-                ];
-                center = [
-                  "taskbar"
-                ];
+                start =
+                  if (cfg.hud.enable && cfg.hud.optimizeNoctaliaBars) then
+                    [
+                      "session"
+                      "notes"
+                      "herdr"
+                      "taskbar"
+                    ]
+                  else
+                    [
+                      "session"
+                      "notes"
+                      "herdr"
+                    ];
+                center =
+                  if (cfg.hud.enable && cfg.hud.optimizeNoctaliaBars) then
+                    [ ]
+                  else
+                    [
+                      "taskbar"
+                    ];
                 end = [
                   "cpu"
                   "gpu"
@@ -763,7 +792,7 @@ in
 
               # 3. Left Bar: Auto-hiding AI fleet, containers & telemetry
               bar.left-bar = {
-                enabled = true;
+                enabled = !(cfg.hud.enable && cfg.hud.optimizeNoctaliaBars);
                 position = "left";
                 layer = "overlay";
                 thickness = 44;
@@ -778,14 +807,17 @@ in
                 smart_auto_hide = true;
                 auto_hide_delay_ms = 250;
                 show_on_workspace_switch = true;
-                background_opacity = 0.82;
-                border = "hover";
+                background_opacity = 0.36;
+                compositor_blur = true;
+                shadow = true;
+                border = "primary";
                 border_width = 1.5;
                 capsule = true;
-                capsule_border = "secondary";
+                capsule_border = "primary";
                 capsule_border_width = 1.5;
-                capsule_opacity = 0.85;
-                capsule_padding = 9.0;
+                capsule_opacity = 0.32;
+                capsule_padding = 8.0;
+                capsule_radius = 12;
                 concave_edge_corners = true;
                 radius = 28;
                 radius_top_left = 0;
@@ -813,7 +845,7 @@ in
 
               # 4. Right Bar: Auto-hiding quick tools & productivity
               bar.right-bar = {
-                enabled = true;
+                enabled = !(cfg.hud.enable && cfg.hud.optimizeNoctaliaBars);
                 position = "right";
                 layer = "overlay";
                 thickness = 44;
@@ -828,14 +860,17 @@ in
                 smart_auto_hide = true;
                 auto_hide_delay_ms = 250;
                 show_on_workspace_switch = true;
-                background_opacity = 0.82;
-                border = "hover";
+                background_opacity = 0.36;
+                compositor_blur = true;
+                shadow = true;
+                border = "primary";
                 border_width = 1.5;
                 capsule = true;
-                capsule_border = "secondary";
+                capsule_border = "primary";
                 capsule_border_width = 1.5;
-                capsule_opacity = 0.85;
-                capsule_padding = 9.0;
+                capsule_opacity = 0.32;
+                capsule_padding = 8.0;
+                capsule_radius = 12;
                 concave_edge_corners = true;
                 radius = 28;
                 radius_top_right = 0;
@@ -1137,9 +1172,10 @@ in
                 battery = {
                   capsule = true;
                   capsule_border = "primary";
-                  capsule_fill = "on_primary";
-                  capsule_foreground = "on_primary";
-                  capsule_opacity = 0.92;
+                  capsule_fill = "surface";
+                  capsule_foreground = "on_surface";
+                  capsule_opacity = 0.34;
+                  capsule_radius = 12;
                   display_mode = "graphic";
                   scale = 1.1;
                 };
@@ -1147,32 +1183,36 @@ in
                   enabled = true;
                   capsule = true;
                   capsule_border = "primary";
-                  capsule_fill = "on_primary";
-                  capsule_foreground = "on_primary";
-                  capsule_opacity = 0.90;
+                  capsule_fill = "surface";
+                  capsule_foreground = "on_surface";
+                  capsule_opacity = 0.34;
+                  capsule_radius = 12;
                 };
                 brightness = {
                   enabled = true;
                   show_label = false;
                   capsule = true;
                   capsule_border = "primary";
-                  capsule_fill = "on_primary";
-                  capsule_foreground = "on_primary";
-                  capsule_opacity = 0.90;
+                  capsule_fill = "surface";
+                  capsule_foreground = "on_surface";
+                  capsule_opacity = 0.34;
+                  capsule_radius = 12;
                 };
                 clipboard = {
                   capsule = true;
                   capsule_border = "primary";
-                  capsule_fill = "on_primary";
-                  capsule_foreground = "on_primary";
-                  capsule_opacity = 0.91;
+                  capsule_fill = "surface";
+                  capsule_foreground = "on_surface";
+                  capsule_opacity = 0.34;
+                  capsule_radius = 12;
                 };
                 clock = {
                   capsule = true;
                   capsule_border = "primary";
-                  capsule_fill = "on_primary";
-                  capsule_foreground = "on_primary";
-                  capsule_opacity = 0.90;
+                  capsule_fill = "surface";
+                  capsule_foreground = "on_surface";
+                  capsule_opacity = 0.34;
+                  capsule_radius = 12;
                   format = "{:%a, %b %d %H:%M:%S}";
                   scale = 1.1;
                 };
@@ -1180,24 +1220,27 @@ in
                   type = "rylos/tailnet:bar";
                   capsule = true;
                   capsule_border = "primary";
-                  capsule_fill = "on_primary";
-                  capsule_foreground = "secondary";
-                  capsule_opacity = 0.90;
+                  capsule_fill = "surface";
+                  capsule_foreground = "on_surface";
+                  capsule_opacity = 0.34;
+                  capsule_radius = 12;
                 };
                 control-center = {
                   capsule = true;
                   capsule_border = "primary";
-                  capsule_fill = "on_primary";
-                  capsule_foreground = "secondary";
-                  capsule_opacity = 0.91;
+                  capsule_fill = "surface";
+                  capsule_foreground = "on_surface";
+                  capsule_opacity = 0.34;
+                  capsule_radius = 12;
                   custom_image = "/home/t0psh31f/.icons/Anime/1P/one-piece-jolly-roger-icons-by-crountch/png/256x256/Luffys flag.png";
                 };
                 launcher = {
                   capsule = true;
                   capsule_border = "primary";
-                  capsule_fill = "on_primary";
-                  capsule_foreground = "secondary";
-                  capsule_opacity = 0.89;
+                  capsule_fill = "surface";
+                  capsule_foreground = "on_surface";
+                  capsule_opacity = 0.34;
+                  capsule_radius = 12;
                   custom_image = "/home/t0psh31f/.icons/nixos-logo.png";
                   glyph = "brand-nixos";
                   scale = 1.25;
@@ -1205,9 +1248,10 @@ in
                 media = {
                   capsule = true;
                   capsule_border = "primary";
-                  capsule_fill = "on_primary";
-                  capsule_foreground = "secondary";
-                  capsule_opacity = 0.93;
+                  capsule_fill = "surface";
+                  capsule_foreground = "on_surface";
+                  capsule_opacity = 0.34;
+                  capsule_radius = 12;
                   color = "primary";
                   hide_when_no_media = true;
                   min_length = 116;
@@ -1216,31 +1260,39 @@ in
                 network = {
                   capsule = true;
                   capsule_border = "primary";
-                  capsule_fill = "on_primary";
-                  capsule_foreground = "on_primary";
-                  capsule_opacity = 0.90;
+                  capsule_fill = "surface";
+                  capsule_foreground = "on_surface";
+                  capsule_opacity = 0.34;
+                  capsule_radius = 12;
                   color = "primary";
                   enabled = true;
                   icon_color = "primary";
                 };
                 notifications = {
                   capsule = true;
+                  capsule_border = "primary";
+                  capsule_fill = "surface";
+                  capsule_foreground = "on_surface";
+                  capsule_opacity = 0.34;
+                  capsule_radius = 12;
                   hide_when_no_unread = true;
                 };
                 session = {
                   enabled = true;
                   capsule = true;
                   capsule_border = "primary";
-                  capsule_fill = "on_primary";
-                  capsule_foreground = "secondary";
-                  capsule_opacity = 0.90;
+                  capsule_fill = "surface";
+                  capsule_foreground = "on_surface";
+                  capsule_opacity = 0.34;
+                  capsule_radius = 12;
                 };
                 tray = {
                   capsule = true;
                   capsule_border = "primary";
-                  capsule_fill = "on_primary";
-                  capsule_foreground = "secondary";
-                  capsule_opacity = 0.93;
+                  capsule_fill = "surface";
+                  capsule_foreground = "on_surface";
+                  capsule_opacity = 0.34;
+                  capsule_radius = 12;
                   color = "secondary";
                   drawer = true;
                   icon_color = "secondary";
@@ -1248,27 +1300,30 @@ in
                 volume = {
                   capsule = true;
                   capsule_border = "primary";
-                  capsule_fill = "on_primary";
-                  capsule_foreground = "tertiary";
-                  capsule_opacity = 0.86;
-                  capsule_padding = 11;
+                  capsule_fill = "surface";
+                  capsule_foreground = "on_surface";
+                  capsule_opacity = 0.34;
+                  capsule_radius = 12;
+                  capsule_padding = 10;
                   scale = 1.1;
                 };
                 wallpaper = {
                   capsule = true;
                   capsule_border = "primary";
-                  capsule_fill = "on_primary";
-                  capsule_foreground = "secondary";
-                  capsule_opacity = 0.88;
+                  capsule_fill = "surface";
+                  capsule_foreground = "on_surface";
+                  capsule_opacity = 0.34;
+                  capsule_radius = 12;
                   color = "primary";
                   icon_color = "primary";
                 };
                 workspaces = {
                   capsule = true;
                   capsule_border = "primary";
-                  capsule_fill = "on_primary";
-                  capsule_foreground = "secondary";
-                  capsule_opacity = 0.90;
+                  capsule_fill = "surface";
+                  capsule_foreground = "on_surface";
+                  capsule_opacity = 0.34;
+                  capsule_radius = 12;
                   color = "primary";
                   label_source = "name";
                   show_labels = true;
@@ -1279,9 +1334,10 @@ in
                 taskbar = {
                   capsule = true;
                   capsule_border = "primary";
-                  capsule_fill = "on_primary";
-                  capsule_foreground = "secondary";
-                  capsule_opacity = 0.90;
+                  capsule_fill = "surface";
+                  capsule_foreground = "on_surface";
+                  capsule_opacity = 0.34;
+                  capsule_radius = 12;
                   show_running = true;
                 };
                 cat = {

@@ -113,7 +113,7 @@ in
     # getty@.service) are pinned as GC roots so they survive
     # nix-collect-garbage / nix-store --gc.
     #
-    # The existing gcroot-util-linux script in z0r0/default.nix pins
+    # The historical gcroot-util-linux script (formerly in archive/machines/z0r0/default.nix) pins
     # util-linux symlinks, but we also need to pin the systemd package
     # and the NixOS-generated getty wrapper paths.
 

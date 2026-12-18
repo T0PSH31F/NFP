@@ -14,5 +14,6 @@
     ./navidrome.nix
     ./slskd.nix
     ./soulsync.nix
+    ./immich.nix
   ];
 }

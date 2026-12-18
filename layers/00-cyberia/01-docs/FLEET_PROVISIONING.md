@@ -138,7 +138,7 @@ tailscale up --login-server https://headscale.grandlix.gang \
              --auth-key $(cat /persist/etc/nfp/headscale-preauth-key)
 ```
 
-Verify enrollment from z0r0:
+Verify enrollment from `luffy` (Headscale control plane):
 ```bash
 headscale nodes list
 ```

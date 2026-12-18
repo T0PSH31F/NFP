@@ -57,7 +57,7 @@ final: prev: {
   # disables specific sandbox-failing tests (test_webui, test_msg_curse, etc.).
   # Removing restores cache hit for glances.
 
-  # REMOVED (2026-08-07): openldap i686 doCheck overlay — z0r0/luffy are both
+  # REMOVED (2026-08-07): openldap i686 doCheck overlay — fleet hosts are all
   # x86_64-only; this conditional never fires and merely shadows the cached
   # upstream attr. Referenced nowhere in the repo.
 
@@ -339,7 +339,7 @@ final: prev: {
       # target: upstream commits to main, the fixed-output hash stops matching,
       # and every build fails with `hash mismatch in fixed-output derivation
       # ...-source.drv` (last: 2026-10-12, blocked hermes-agent -> system-path
-      # -> z0r0 toplevel for ~1h7m before surfacing). Branch refs are not
+      # -> host toplevel for ~1h7m before surfacing). Branch refs are not
       # immutable, so this WILL drift again unless pinned.
       # Repo now tags releases (v0.14.0 as of 2026-10-12) — prefer a tag over
       # a raw commit when bumping, and update `version` alongside it.
@@ -417,6 +417,7 @@ final: prev: {
   };
 
   wl_shimeji = final.callPackage ../83-packages/wl_shimeji/default.nix { };
+  xplorer = final.callPackage ../83-packages/xplorer/default.nix { };
   ai-usagebar = final.callPackage ../83-packages/ai-usagebar/default.nix { };
   headroom = final.headroom-ai;
 }

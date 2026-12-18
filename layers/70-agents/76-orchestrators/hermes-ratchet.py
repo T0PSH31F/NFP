@@ -95,55 +95,45 @@ def check_system_resources() -> Tuple[bool, str]:
 
 
 def find_pending_task() -> Optional[Dict[str, Any]]:
-    """Scan todo.md and feature_list.json for actionable tasks."""
-    # Priority 1: Check ## Hermes in todo.md
-    if TODO_FILE.exists():
+    """Scan unified nfp-todo boards (including NFP/TODO.md & EverOS todo.md) and feature_list.json."""
+    todo_script = REPO_ROOT / "layers/70-agents/75-mcp/nfp-todo-mcp.py"
+    cmd_base = [str(NFP_TODO_BIN)] if (NFP_TODO_BIN.exists() and os.access(NFP_TODO_BIN, os.X_OK)) else [sys.executable, str(todo_script)]
+    if todo_script.exists() or (NFP_TODO_BIN.exists() and os.access(NFP_TODO_BIN, os.X_OK)):
         try:
-            content = TODO_FILE.read_text(encoding="utf-8")
-            # First look for tasks assigned in ## Hermes
-            hermes_match = re.search(r"## Hermes\s*\n((?:[^\n#]+\n*)*)", content)
-            if hermes_match:
-                section_text = hermes_match.group(1)
-                for line in section_text.splitlines():
-                    task_match = re.search(r"-\s*\[\s*\]\s+(.+)$", line)
-                    if task_match:
-                        raw_task = task_match.group(1).strip()
-                        if not raw_task.startswith("[BLOCKED]"):
-                            return {
-                                "source": "todo.md",
-                                "title": raw_task,
-                                "type": "todo",
-                                "id": f"todo-{int(time.time())}",
-                            }
-
-            # Check if Erik delegated something with @hermes
-            erik_match = re.search(r"## Erik\s*\n((?:[^\n#]+\n*)*)", content)
-            if erik_match:
-                section_text = erik_match.group(1)
-                for line in section_text.splitlines():
-                    task_match = re.search(r"-\s*\[\s*\]\s+@hermes\s+(.+)$", line)
-                    if task_match:
-                        raw_task = task_match.group(1).strip()
-                        # Auto-claim via nfp-todo CLI if available
-                        if NFP_TODO_BIN.exists() and os.access(NFP_TODO_BIN, os.X_OK):
-                            try:
-                                subprocess.run(
-                                    [str(NFP_TODO_BIN), "--agent", "hermes", "claim", raw_task],
-                                    check=True,
-                                    capture_output=True,
-                                    text=True,
-                                    timeout=5,
-                                )
-                            except Exception:
-                                pass
+            proc = subprocess.run(
+                [*cmd_base, "list", "--status", "open", "--json"],
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+            if proc.returncode == 0 and proc.stdout.strip():
+                sections = json.loads(proc.stdout).get("sections", {})
+                for item in sections.get("hermes", []):
+                    raw_task = item.get("text", "").strip()
+                    if raw_task and not raw_task.startswith("[BLOCKED]") and "AWAITING-" not in raw_task and "READY-FOR-REVIEW" not in raw_task:
                         return {
-                            "source": "todo.md",
+                            "source": item.get("file", str(TODO_FILE)),
+                            "project": item.get("project"),
+                            "title": raw_task,
+                            "type": "todo",
+                            "id": f"todo-{int(time.time())}",
+                        }
+                for item in sections.get("erik", []):
+                    raw_task = item.get("text", "").strip()
+                    if re.search(r"(?:^|\s)@hermes\b", raw_task, re.I) and "(claimed by" not in raw_task:
+                        claim_args = [*cmd_base, "--agent", "hermes", "claim", raw_task[:45]]
+                        if item.get("project"):
+                            claim_args.extend(["--project", item["project"]])
+                        subprocess.run(claim_args, capture_output=True, text=True, timeout=5)
+                        return {
+                            "source": item.get("file", str(TODO_FILE)),
+                            "project": item.get("project"),
                             "title": raw_task,
                             "type": "todo",
                             "id": f"todo-{int(time.time())}",
                         }
         except Exception as e:
-            print(f"[hermes-ratchet] Error reading todo.md: {e}", file=sys.stderr)
+            print(f"[hermes-ratchet] Error querying nfp-todo: {e}", file=sys.stderr)
 
     # Priority 2: Check feature_list.json in repo root
     if FEATURE_LIST_FILE.exists():
@@ -372,12 +362,24 @@ def execute_cycle() -> bool:
                 check=True,
                 capture_output=True,
             )
-            # Update blackboard
+            # Update blackboard with deterministic verification evidence
             if task.get("type") == "todo" and NFP_TODO_BIN.exists() and os.access(NFP_TODO_BIN, os.X_OK):
-                subprocess.run(
-                    [str(NFP_TODO_BIN), "--agent", "hermes", "toggle", title],
-                    capture_output=True,
-                )
+                t_args = [
+                    str(NFP_TODO_BIN),
+                    "--agent",
+                    "hermes",
+                    "toggle",
+                    "--section",
+                    "hermes",
+                    "--state",
+                    "x",
+                    "--evidence",
+                    evidence[:200],
+                    title[:45],
+                ]
+                if task.get("project"):
+                    t_args.extend(["--project", task["project"]])
+                subprocess.run(t_args, capture_output=True)
             elif task.get("type") == "feature" and FEATURE_LIST_FILE.exists():
                 with open(FEATURE_LIST_FILE, "r+", encoding="utf-8") as f:
                     data = json.load(f)

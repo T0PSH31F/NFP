@@ -187,7 +187,7 @@ run_hardware_firmware() {
 run_mesh() {
   header "2. Inter-Node Mesh Reachability & Latency Matrix"
 
-  FLEET_NODES=("z0r0" "luffy" "sanji")
+  FLEET_NODES=("luffy" "sanji")
   DOMAIN="nfp.nix"
   CURRENT_HOST=$(hostname)
 
@@ -252,10 +252,10 @@ run_mesh() {
     "luffy:3008:Grafana:/api/health"
     "luffy:9090:Prometheus:/-/healthy"
     "luffy:3100:Loki:/ready"
-    "z0r0:20128:ExtremeRouter:/api/health"
+    "luffy:20128:ExtremeRouter:/api/health"
     "luffy:20129:OmniRoute:/api/health"
     "luffy:3050:Headplane:/admin/"
-    "z0r0:4318:OpenTelemetry-Collector:/"
+    "luffy:4318:OpenTelemetry-Collector:/"
   )
 
   for entry in "${SERVICES[@]}"; do

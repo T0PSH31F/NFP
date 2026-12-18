@@ -49,9 +49,12 @@
           gtk-application-prefer-dark-theme = 1;
           gtk-cursor-blink = true;
         };
-        gtk2.extraConfig = ''
-          gtk-application-prefer-dark-theme = 1
-        '';
+        gtk2 = {
+          configLocation = "${config.users.users.${config.layers.meta.primaryUser}.home}/.config/gtk-2.0/gtkrc";
+          extraConfig = ''
+            gtk-application-prefer-dark-theme = 1
+          '';
+        };
       };
 
       dconf.settings."org/gnome/desktop/interface" = {

@@ -1,6 +1,6 @@
 # layers/10-system/11-foundation/builders.nix
 # Purpose: Declarative Fleet Distributed Building Configuration
-# Enables z0r0, luffy, nami, and mobile nodes (nix-on-droid) to build packages in parallel.
+# Enables luffy, sanji, and mobile nodes (nix-on-droid) to build packages in parallel.
 
 {
   config,
@@ -15,14 +15,14 @@ let
   currentHost = config.networking.hostName;
   baseDomain = config.layers.meta.tailnetDomain or "nfp.nix";
 
-  # Master registry of potential build machines across the fleet (distributed equally across luffy, z0r0, sanji)
+  # Master registry of potential build machines across the fleet (luffy & sanji)
   allBuildMachines = [
     {
       hostName = "luffy.${baseDomain}";
       machineId = "luffy";
       system = "x86_64-linux";
-      maxJobs = 4;
-      speedFactor = 1;
+      maxJobs = 12;
+      speedFactor = 4;
       supportedFeatures = [
         "kvm"
         "big-parallel"
@@ -32,21 +32,7 @@ let
       sshUser = "root";
       sshKey = "/etc/ssh/ssh_host_ed25519_key";
     }
-    {
-      hostName = "z0r0.${baseDomain}";
-      machineId = "z0r0";
-      system = "x86_64-linux";
-      maxJobs = 4;
-      speedFactor = 2;
-      supportedFeatures = [
-        "kvm"
-        "big-parallel"
-        "nixos-test"
-        "benchmark"
-      ];
-      sshUser = "root";
-      sshKey = "/etc/ssh/ssh_host_ed25519_key";
-    }
+    # RETIRED (2026-12-11): z0r0 decommissioned (hardware merged into luffy).
     {
       hostName = "sanji.${baseDomain}";
       machineId = "sanji";
@@ -94,7 +80,7 @@ in
     enable = mkOption {
       type = types.bool;
       default = true;
-      description = "Enable distributed fleet compilation across z0r0, luffy, nami, and phone nodes.";
+      description = "Enable distributed fleet compilation across luffy, sanji, and phone nodes.";
     };
 
     enablePhoneBuilder = mkOption {
@@ -134,15 +120,8 @@ in
         IdentityFile ~/.ssh/id_ed25519
     '';
 
-    # Declarative host keys for all fleet machines to eliminate "Host key verification failed" in nix-daemon
+    # Declarative host keys for active fleet machines to eliminate "Host key verification failed" in nix-daemon
     programs.ssh.knownHosts = {
-      z0r0 = {
-        hostNames = [
-          "z0r0.${baseDomain}"
-          "100.64.0.1"
-        ];
-        publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBbma86jIAHhoKLb7xDbXqTxofk0dz3BnuZEXmQQokRo";
-      };
       luffy = {
         hostNames = [
           "luffy.${baseDomain}"

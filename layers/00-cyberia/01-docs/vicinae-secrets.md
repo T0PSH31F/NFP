@@ -116,7 +116,7 @@ To enable extensions that need API keys:
 
 3. Rebuild your system:
    ```bash
-   nix develop --command clan machines update z0r0
+   nix develop --command clan machines update sanji
    ```
 
 ## Extension Provider Names

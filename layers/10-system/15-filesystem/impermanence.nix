@@ -243,11 +243,10 @@ with lib;
     # Weekly scrubs detect silent bitrot on persist and data pools.
     # autoScrub.fileSystems must list *mountpoints*, not subvolumes.
     services.btrfs.autoScrub = {
-      enable = true;
-      interval = "weekly";
-      fileSystems = [
+      enable = lib.mkDefault true;
+      interval = lib.mkDefault "weekly";
+      fileSystems = lib.mkDefault [
         "/persist"
-        "/data"
       ];
     };
 

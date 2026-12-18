@@ -1,15 +1,9 @@
 #!/usr/bin/env python3
-"""Idempotently provision OmniRoute provider connections and the Failover combo.
+"""Idempotently provision OmniRoute provider nodes, keys, settings, and fleet failover combos.
 
-Runs from the omniroute systemd unit after `omniroute-ctl up`. Every operation is
-"create if missing", so repeated boots converge without duplicating rows.
-
-Secrets are never taken from argv:
-  --admin-password-file  SOPS-rendered file containing the dashboard password
-  --env-file             rendered OmniRoute env (provider API keys)
-
-Exit code is always 0 unless login itself fails; a provisioning failure must not
-wedge the unit (the container is already running by then).
+Runs from omniroute.service after `omniroute-ctl up` on luffy (:20129) or sanji (:20128).
+Priority 1: luffy ExtremeRouter over Tailscale (`xr/fleet-*`).
+Priority 2: direct SOPS API keys + local Ollama CUDA (sanji) / llama-server.
 """
 
 import argparse
@@ -20,26 +14,22 @@ import time
 import urllib.error
 import urllib.request
 
-# provider id -> env var holding its API key
-DIRECT_PROVIDERS = {
-    "groq": "GROQ_API_KEY",
-    "cerebras": "CEREBRAS_API_KEY",
-    "nvidia": "NVIDIA_API_KEY",
-    "nous-research": "NOUS_API_KEY",
-    "openrouter": "OPENROUTER_API_KEY",
-    "anthropic": "ANTHROPIC_API_KEY",
-    "gemini": "GEMINI_API_KEY",
-}
-
-NODE_NAME = "ExtremeRouter"
-NODE_PREFIX = "xr"
-COMBO_NAME = "Failover"
-COMBO_MODELS = [
-    "cerebras/gpt-oss-120b",
-    "groq/openai/gpt-oss-120b",
-    "gemini/gemini-3.8-flash",
-    "nvidia/deepseek-ai/deepseek-v4-flash-0731",
-    "xr/Penny-Pincher",
+DIRECT_PROVIDERS = [
+    ("chutes", "CHUTES_API_KEY_WE77", "Chutes WE77", 5),
+    ("chutes", "CHUTES_API_KEY_LL", "Chutes LL", 6),
+    ("groq", "GROQ_API_KEY", "Groq WE77", 5),
+    ("groq", "GROQ_API_KEY_LL", "Groq LL", 6),
+    ("cerebras", "CEREBRAS_API_KEY", "Cerebras WE77", 5),
+    ("cerebras", "CEREBRAS_API_KEY_LL", "Cerebras LL", 6),
+    ("mistral", "MISTRAL_API_KEY", "Mistral #1", 5),
+    ("mistral", "MISTRAL_API_KEY_2", "Mistral #2", 6),
+    ("nvidia", "NVIDIA_API_KEY", "Nvidia #1", 5),
+    ("nvidia", "NVIDIA_API_KEY_LL", "Nvidia LL", 6),
+    ("nous-research", "NOUS_API_KEY", "Nous", 5),
+    ("openrouter", "OPENROUTER_API_KEY", "OpenRouter", 5),
+    ("anthropic", "ANTHROPIC_API_KEY", "Anthropic", 5),
+    ("gemini", "GEMINI_API_KEY", "Gemini WE77", 5),
+    ("gemini", "GEMINI_API_KEY_LL", "Gemini LL", 6),
 ]
 
 
@@ -62,9 +52,7 @@ class Api:
     def __init__(self, base):
         self.base = base.rstrip("/")
         self.jar = http.cookiejar.CookieJar()
-        self.opener = urllib.request.build_opener(
-            urllib.request.HTTPCookieProcessor(self.jar)
-        )
+        self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar))
 
     def _req(self, method, path, payload=None, timeout=20):
         data = None
@@ -72,8 +60,7 @@ class Api:
         if payload is not None:
             data = json.dumps(payload).encode()
             headers["Content-Type"] = "application/json"
-        req = urllib.request.Request(self.base + path, data=data,
-                                     headers=headers, method=method)
+        req = urllib.request.Request(self.base + path, data=data, headers=headers, method=method)
         try:
             with self.opener.open(req, timeout=timeout) as r:
                 body = r.read().decode("utf-8", "replace")
@@ -86,17 +73,13 @@ class Api:
             except ValueError:
                 parsed = {"raw": body[:200]}
             return e.code, (parsed if isinstance(parsed, dict) else {"data": parsed})
-        except Exception as e:  # network / timeout
+        except Exception as e:
             return 0, {"error": str(e)}
 
-    def get(self, p):
-        return self._req("GET", p)
-
-    def post(self, p, payload):
-        return self._req("POST", p, payload)
-
-    def patch(self, p, payload):
-        return self._req("PATCH", p, payload)
+    def get(self, p): return self._req("GET", p)
+    def post(self, p, payload): return self._req("POST", p, payload)
+    def put(self, p, payload): return self._req("PUT", p, payload)
+    def patch(self, p, payload): return self._req("PATCH", p, payload)
 
 
 def wait_health(api, attempts=40):
@@ -108,11 +91,33 @@ def wait_health(api, attempts=40):
     return False
 
 
+def ensure_node(api, nodes, name, prefix, base_url):
+    node = next((n for n in nodes if n.get("prefix") == prefix or n.get("name") == name), None)
+    if node is None:
+        code, data = api.post("/api/provider-nodes", {
+            "name": name,
+            "prefix": prefix,
+            "apiType": "chat",
+            "baseUrl": base_url,
+        })
+        node = data.get("node") if code in (200, 201) else None
+        print(f"provision: node {name} create -> {code}")
+    elif node.get("baseUrl") != base_url:
+        payload = {"name": name, "prefix": prefix, "apiType": "chat", "baseUrl": base_url}
+        code, data = api.put(f"/api/provider-nodes/{node['id']}", payload)
+        if code == 405:
+            code, data = api.patch(f"/api/provider-nodes/{node['id']}", {"baseUrl": base_url})
+        print(f"provision: node {name} update baseUrl ({node.get('baseUrl')} -> {base_url}) -> {code}")
+    return node
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", default="http://127.0.0.1:20129")
     ap.add_argument("--admin-password-file", required=True)
     ap.add_argument("--env-file", required=True)
+    ap.add_argument("--luffy-url", default="http://100.64.0.3:20128/v1")
+    ap.add_argument("--local-ollama-url", default="")
     args = ap.parse_args()
 
     api = Api(args.base)
@@ -126,7 +131,6 @@ def main():
         print(f"provision: cannot read admin password: {e}", file=sys.stderr)
         return 0
     if not password:
-        print("provision: admin password empty; skipping", file=sys.stderr)
         return 0
 
     code, _ = api.post("/api/auth/login", {"password": password})
@@ -137,30 +141,24 @@ def main():
     env = read_env(args.env_file)
     upstream_key = env.get("EXTREMEROUTER_API_KEY", "")
 
-    # ── 1. ExtremeRouter node ────────────────────────────────────────────────
+    # 1. Provider Nodes (Primary luffy ExtremeRouter + Priority 2 direct nodes)
     code, data = api.get("/api/provider-nodes")
     nodes = data.get("nodes", []) if code == 200 else []
-    node = next((n for n in nodes if n.get("name") == NODE_NAME), None)
-    if node is None:
-        code, data = api.post("/api/provider-nodes", {
-            "name": NODE_NAME,
-            "prefix": NODE_PREFIX,
-            "apiType": "chat",
-            "baseUrl": "http://z0r0.nfp.nix:20128/v1",
-            "apiKey": upstream_key,
-        })
-        node = data.get("node") if code in (200, 201) else None
-        print(f"provision: node create -> {code}")
-    else:
-        print("provision: node exists")
+    xr_node = ensure_node(api, nodes, "ExtremeRouter", "xr", args.luffy_url)
+    ghm_node = ensure_node(api, nodes, "GitHubModels", "ghm", "https://models.github.ai/inference")
+    ollama_node = (
+        ensure_node(api, nodes, "LocalOllama", "local-ollama", args.local_ollama_url)
+        if args.local_ollama_url
+        else None
+    )
 
-    # ── 2. Connections (node + direct providers) ─────────────────────────────
+    # 2. Connections
     code, data = api.get("/api/providers")
     conns = data.get("connections", []) if code == 200 else []
-    have = {c.get("provider") for c in conns if c.get("isActive")}
+    have_pairs = {(c.get("provider"), c.get("name")) for c in conns if c.get("isActive")}
 
     def ensure_conn(provider, api_key, name, priority):
-        if not api_key or provider in have:
+        if not provider or not api_key or (provider, name) in have_pairs:
             return
         code, _ = api.post("/api/providers", {
             "provider": provider,
@@ -171,35 +169,88 @@ def main():
             "priority": priority,
         })
         if code in (200, 201):
-            # created connections default to inactive
             c2, d2 = api.get("/api/providers")
             for c in d2.get("connections", []):
-                if c.get("provider") == provider and not c.get("isActive"):
+                if c.get("provider") == provider and c.get("name") == name and not c.get("isActive"):
                     api.patch(f"/api/providers/{c['id']}", {"isActive": True})
-            print(f"provision: connection {provider} -> {code}")
+            print(f"provision: connection {provider}/{name} -> {code}")
 
-    if node:
-        ensure_conn(node["id"], upstream_key, NODE_NAME, 10)
-    for pid, var in DIRECT_PROVIDERS.items():
-        ensure_conn(pid, env.get(var, ""), pid.title(), 5)
+    if xr_node:
+        ensure_conn(xr_node["id"], upstream_key, "ExtremeRouter", 1)
+    if ghm_node:
+        ensure_conn(ghm_node["id"], env.get("GITHUB_MODELS_API", ""), "GitHubModels", 5)
+    if ollama_node:
+        ensure_conn(ollama_node["id"], "ollama", "LocalOllama", 10)
+    for pid, var, cname, prio in DIRECT_PROVIDERS:
+        ensure_conn(pid, env.get(var, ""), cname, prio)
 
-    # ── 3. Failover combo ────────────────────────────────────────────────────
+    # 3. Resilience & Round-Robin Settings
+    api.patch("/api/settings", {
+        "requestRetry": 1,
+        "maxRetryIntervalSec": 12,
+        "comboStrategy": "fallback",
+        "comboStickyRoundRobinLimit": 1,
+        "stickyRoundRobinLimit": 1,
+    })
+
+    # 4. Combos (Priority 1: luffy xr/* -> Priority 2: direct keys + local GPU Ollama)
+    local_uncensored = ["local-ollama/huihui_ai/qwen3.5-abliterated:4b", "local-ollama/huihui_ai/qwen2.5-abliterate:7b"] if ollama_node else []
+    local_fast = ["local-ollama/qwen3:4b"] if ollama_node else []
+
+    desired_combos = {
+        "fleet-uncensored": [
+            "xr/fleet-uncensored",
+            "chutes/dealignai/GLM-5.3-Flash-UNCENSORED-TEE",
+            "chutes/dealignai/DeepSeek-V4.1-Flash-1017-UNCENSORED-TEE",
+            "openrouter/openrouter/free",
+            "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
+            *local_uncensored,
+        ],
+        "fleet-architect": [
+            "xr/fleet-architect",
+            "gemini/gemini-3-flash-preview",
+            "gemini/gemini-3.1-pro-preview",
+            "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+            "mistral/magistral-medium-latest",
+            "mistral/magistral-small-latest",
+        ],
+        "fleet-fast-workers": [
+            "xr/fleet-fast-workers",
+            "groq/openai/gpt-oss-120b",
+            "groq/qwen/qwen3.8-27b",
+            "cerebras/gpt-oss-120b",
+            "ghm/openai/gpt-4o-mini",
+            *local_fast,
+        ],
+        "Failover": [
+            "xr/fleet-fast-workers",
+            "groq/openai/gpt-oss-120b",
+            "gemini/gemini-3-flash-preview",
+            "openrouter/openrouter/free",
+            *local_fast,
+        ],
+    }
+
     code, data = api.get("/api/combos")
     combos = data.get("combos", []) if code == 200 else []
-    if not any(c.get("name") == COMBO_NAME for c in combos):
-        code, _ = api.post("/api/combos", {
-            "name": COMBO_NAME,
-            "models": COMBO_MODELS,
+    for cname, models in desired_combos.items():
+        ex = next((c for c in combos if c.get("name") == cname), None)
+        payload = {
+            "name": cname,
+            "models": models,
             "strategyConfig": {
                 "fallbackStrategy": "fallback",
                 "thinking": {"type": "off"},
                 "workerCount": 1,
                 "enableTelemetry": True,
             },
-        })
-        print(f"provision: combo create -> {code}")
-    else:
-        print("provision: combo exists")
+        }
+        if ex:
+            code, _ = api.patch(f"/api/combos/{ex['id']}", payload)
+            print(f"provision: combo {cname} update -> {code}")
+        else:
+            code, _ = api.post("/api/combos", payload)
+            print(f"provision: combo {cname} create -> {code}")
 
     return 0
 

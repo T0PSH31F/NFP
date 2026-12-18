@@ -101,7 +101,7 @@ let
         🔤 Alphabetical Action Index
         🤠 Herdr AI Harness
         👻 Ghostty Splits & Terminal Shortcuts
-        🧰 z0r0 App & Tool Catalog
+        🧰 NFP App & Tool Catalog
         🐚 Nushell
         ⚡ Zellij (Legacy / Migration)
         📝 Neovim
@@ -131,7 +131,7 @@ let
             "🔤 Alphabetical Action Index") ${alphabetical_cheatsheet}/bin/alphabetical-cheatsheet ;;
             "🤠 Herdr AI Harness")     ${herdr_cheatsheet}/bin/herdr-cheatsheet ;;
             "👻 Ghostty Splits & Terminal Shortcuts") ${zsh_cheatsheet}/bin/zsh-cheatsheet ;;
-            "🧰 z0r0 App & Tool Catalog") ${z0r0_catalog_cheatsheet}/bin/z0r0-catalog-cheatsheet ;;
+            "🧰 NFP App & Tool Catalog") ${nfp_catalog_cheatsheet}/bin/nfp-catalog-cheatsheet ;;
             "🐚 Nushell")           ${nushell_cheatsheet}/bin/nushell-cheatsheet ;;
             "⚡ Zellij (Legacy / Migration)") ${zellij_cheatsheet}/bin/zellij-cheatsheet ;;
             "📝 Neovim")            ${nvim_cheatsheet}/bin/nvim-cheatsheet ;;
@@ -221,7 +221,7 @@ let
     zellij -s webshell          Create named session
     zellij ls                   List active sessions
     zellij attach webshell      Reattach to session
-    ssh z0r0 -t zellij a web    Attach via LAN/Tailscale
+    ssh sanji -t zellij a web   Attach via LAN/Tailscale
         "
         ${rofiTheme}
         echo "$CHEATSHEET" | rofi_with_theme -dmenu -p "Zellij Keybinds"
@@ -787,8 +787,8 @@ let
       --agent build|plan             Choose agent
 
     OUR SETUP (NFP)
-      Plugin: oh-my-opencode-slim (z0r0)
-      Config: layers/70-agents/71-coding/opencode.nix
+      Plugin: oh-my-opencode-slim (sanji / luffy)
+      Config: layers/70-agents/71-harness/opencode.nix
       MCP servers: context-mode, github, himalaya, mcp-nixos
 
     TIPS
@@ -854,9 +854,9 @@ let
       ~/.hermes/profiles/            Per-profile state
 
     OUR STACK (NFP)
-      z0r0: Laptop (i7-1260P, 16GB)
-      luffy: Server (i5-9th gen, down)
-      Deploy: clan machines update z0r0
+      sanji: Dell Precision 7680 (i7-13850HX, 16GB, RTX 1000 Ada)
+      luffy: Homelab (i9-9980XE, 62GB, Quadro P620)
+      Deploy: clan machines update sanji | luffy
       Secrets: SOPS + age keys at /persist/
 
     PROJECT: Streaming Liberation
@@ -1008,31 +1008,29 @@ let
   tag_groups_cheatsheet = pkgs.writeShellScriptBin "tag-groups-cheatsheet" ''
         ${rofiTheme}
         TAGS="
-    🏷️ ENABLED TAGS — z0r0
+    🏷️ ENABLED TAGS — sanji
     ─────────────────────────────────────────
       workstation   Base tools, themes, network
-      desktop       GUI environment (Hyprland)
+      desktop       GUI environment (Umbriel / Noctalia)
       development   Dev tools (git, nix, editors)
-      gaming        Steam, Lutris, emulators
+      gaming        Steam, GameMode, Lutris
       laptop        Power management, backlight
-      media         Jellyfin, *arr stack
-      ai-server     LLM backends, AI services
-      ai-agent      Hermes, OpenCode, MCP
-      intel-12th-gen CPU microcode, i915
+      ai-router     Local Jev classifier & routing
+      ai-inference  Ollama CUDA (RTX 1000 Ada)
+      agent-orchestrator Hermes, Pi, Jarvis PWA
 
     🏷️ ENABLED TAGS — luffy
     ─────────────────────────────────────────
-      workstation   Base tools, themes, network
-      desktop       GUI (headless + cage)
-      gaming        GPU drivers (NVIDIA)
       server        Server hardening, sshd
-      homelab       HA, SearXNG, Vaultwarden
-      cache-server  Nix binary cache
-      ai-server     AI backends + homepage
-      ai-agent      Full agent stack
-      development   Dev tools
-      media         Media services
-      intel-9th-gen CPU microcode
+      homelab       HA, SearXNG, Vaultwarden, Authentik
+      desktop       GUI (Umbriel / Noctalia)
+      ai-agent      Full agent & orchestrator stack
+      ai-server     ExtremeRouter, OmniRoute, Langfuse
+      pkb-node      brain-service, Honcho, GNO
+      gpu-compute   CUDA / NVIDIA Quadro P620
+      cache-server  Harmonia Nix binary cache
+      media         Jellyfin, *arr stack, Navidrome
+      intel-9th-gen CPU microcode (i9-9980XE)
 
     🏷️ AVAILABLE TAGS (idle)
     ─────────────────────────────────────────
@@ -1089,10 +1087,10 @@ let
         echo "$HERDR" | rofi_with_theme -dmenu -p "Herdr Keybinds" -filter ""
   '';
 
-  z0r0_catalog_cheatsheet = pkgs.writeShellScriptBin "z0r0-catalog-cheatsheet" ''
+  nfp_catalog_cheatsheet = pkgs.writeShellScriptBin "nfp-catalog-cheatsheet" ''
         ${rofiTheme}
         CATALOG="
-    🧰 Z0R0 COMPLETE APP & TOOL CATALOG (NFP WORKSTATION)
+    🧰 NFP COMPLETE APP & TOOL CATALOG (WORKSTATION)
     ═════════════════════════════════════════════════════════════════
 
     🌐 INTERNET, COMMUNICATION & BROWSERS
@@ -1160,7 +1158,7 @@ let
     Cmatrix / CBonsai / Pipes   Matrix Rain, ASCII Bonsai & Screen Saver
     Noctalia                    Material You Dynamic Color System
     "
-        echo "$CATALOG" | rofi_with_theme -dmenu -p "z0r0 App Catalog" -filter ""
+        echo "$CATALOG" | rofi_with_theme -dmenu -p "NFP App Catalog" -filter ""
   '';
 
   nushell_cheatsheet = pkgs.writeShellScriptBin "nushell-cheatsheet" ''
@@ -1315,7 +1313,7 @@ in
   environment.systemPackages = [
     cheatsheet_picker
     herdr_cheatsheet
-    z0r0_catalog_cheatsheet
+    nfp_catalog_cheatsheet
     zellij_cheatsheet
     nvim_cheatsheet
     yazi_cheatsheet

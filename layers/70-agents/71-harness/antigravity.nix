@@ -2,7 +2,7 @@
 # Module: antigravity.nix
 # Purpose: Google Antigravity Agentic IDE & CLI suite integration.
 # Provider endpoints (ExtremeRouter primary + OmniRoute + Jev):
-#   extreme-router: http://z0r0.nfp.nix:20128/v1 (or http://127.0.0.1:20128/v1 on z0r0/sanji)
+#   extreme-router: http://luffy.nfp.nix:20128/v1 (or http://127.0.0.1:20128/v1 on luffy)
 #   omniroute:      http://luffy.nfp.nix:20129/v1 (or http://127.0.0.1:20129/v1 on luffy)
 #   jev:            http://127.0.0.1:20127/v1 (Jev tier router)
 # Option Path: layers.layer-70.agent.antigravity

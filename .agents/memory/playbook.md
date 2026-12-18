@@ -69,6 +69,726 @@
 
 | Date | Incident Type | Context / Root Cause | Applied Countermeasure / Mutation | Gatekeeper Status |
 | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-17 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-17 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-17 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-17 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Request timed out.: Co (Count: 16) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"Unabl (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Connection error.: con (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-16 | Failed Tool: pi-task | Error: Process exited with code 1: xr/fleet-architect: mo (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 2) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 2) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 402: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: 404: {"message":"[open (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Permission denied on t (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: Prompt tokens limit ex (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-15 | Failed Tool: pi-task | Error: Process exited with code 1: This request requires  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-12 | Failed Tool: pi-task | Error: Process exited with code 1: 401 "API key required  (Count: 97) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-12 | Failed Tool: pi-task | Error: Process exited with code 1: 401: {"message":"[cere (Count: 18) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-12 | Failed Tool: pi-task | Error: Process exited with code 1: 401: {"message":"[cere (Count: 13) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-12 | Failed Tool: pi-task | Error: Process exited with code 1: 401: {"message":"[cere (Count: 4) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-12 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 3) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-12 | Failed Tool: pi-task | Error: Process exited with code 1: 401: {"message":"[cere (Count: 3) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-12 | Failed Tool: pi-task | Error: Process exited with code 1: 401: {"message":"[cere (Count: 3) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-12 | Failed Tool: pi-task | Error: Process exited with code 1: 401: {"message":"[cere (Count: 3) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-12 | Failed Tool: pi-task | Error: Process exited with code 1: 401: {"message":"[cere (Count: 2) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-12 | Failed Tool: pi-task | Error: Process exited with code 1: 401: {"message":"[cere (Count: 2) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-12 | Failed Tool: pi-task | Error: Process exited with code 1: 401: {"message":"[cere (Count: 2) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-12 | Failed Tool: pi-task | Error: Process exited with code 1: 401: {"message":"[cere (Count: 2) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-12 | Failed Tool: pi-task | Error: Process exited with code 1: 401: {"message":"[cere (Count: 2) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-12 | Failed Tool: pi-task | Error: Process exited with code 1: 401: {"message":"[cere (Count: 2) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-12 | Failed Tool: pi-task | Error: Process exited with code 1: 401: {"message":"[cere (Count: 2) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-12 | Failed Tool: pi-task | Error: Process exited with code 1: 401: {"message":"[cere (Count: 2) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-12 | Failed Tool: pi-task | Error: Process exited with code 1: Connection error.: con (Count: 2) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-12 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-12 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-12 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-12 | Failed Tool: pi-task | Error: Process exited with code 1: 401: {"message":"[cere (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-12 | Failed Tool: pi-task | Error: Process exited with code 1: 401: {"message":"[cere (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-12 | Failed Tool: pi-task | Error: Process exited with code 1: 401: {"message":"[cere (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-12 | Failed Tool: pi-task | Error: Process exited with code 1: 401: {"message":"[cere (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-12 | Failed Tool: pi-task | Error: Process exited with code 1: 401: {"message":"[cere (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-12 | Failed Tool: pi-task | Error: Process exited with code 1: 401: {"message":"[cere (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-12 | Failed Tool: pi-task | Error: Process exited with code 1: 401: {"message":"[cere (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-12 | Failed Tool: pi-task | Error: Process exited with code 1: 401: {"message":"[cere (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-12 | Failed Tool: pi-task | Error: Process exited with code 1: 401: {"message":"[cere (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-12 | Failed Tool: pi-task | Error: Process exited with code 1: 401: {"message":"[cere (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-12 | Failed Tool: pi-task | Error: Process exited with code 1: 401: {"message":"[cere (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-12 | Failed Tool: pi-task | Error: Process exited with code 1: 401: {"message":"[cere (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-12 | Failed Tool: pi-task | Error: Process exited with code 1: 401: {"message":"[cere (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-12 | Failed Tool: pi-task | Error: Process exited with code 1: 401: {"message":"[cere (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-12 | Failed Tool: pi-task | Error: Process exited with code 1: 401: {"message":"[cere (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-12 | Failed Tool: pi-task | Error: Process exited with code 1: 401: {"message":"[cere (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-12 | Failed Tool: pi-task | Error: Process exited with code 1: 401: {"message":"[cere (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-12 | Failed Tool: pi-task | Error: Process exited with code 1: 401: {"message":"[cere (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-12 | Failed Tool: pi-task | Error: Process exited with code 1: 401: {"message":"[cere (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-12 | Failed Tool: pi-task | Error: Process exited with code 1: 401: {"message":"[cere (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-04 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 4) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-04 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 3) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-04 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 3) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-04 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 2) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-04 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 2) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-04 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 2) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-04 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 2) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-04 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 2) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-04 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-04 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-04 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-04 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-04 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-04 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-04 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-04 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-04 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-04 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-04 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-04 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-04 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-04 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-04 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-04 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-04 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-04 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-04 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-04 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-04 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-04 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-04 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-04 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-04 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-04 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-04 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-04 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-04 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-03 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 9) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-03 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 6) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-03 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 6) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-03 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 2) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-03 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 2) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-03 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[cere (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-03 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-03 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-03 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-03 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-03 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-03 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-03 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-03 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[groq (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-03 | Failed Tool: pi-task | Error: Process exited with code 1: Warning: No project se (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-01 | Failed Tool: pi-task | Error: Process exited with code 1: Warning: No project se (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-01 | Failed Tool: pi-task | Error: Process exited with code 1: Warning: No project se (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-01 | Failed Tool: pi-task | Error: Process exited with code 1: Warning: No project se (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-01 | Failed Tool: pi-task | Error: Process exited with code 1: Warning: No project se (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-01 | Failed Tool: pi-task | Error: Process exited with code 1: Warning: No project se (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-01 | Failed Tool: pi-task | Error: Process exited with code 1: Warning: No project se (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-01 | Failed Tool: pi-task | Error: Process exited with code 1: Warning: No project se (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-01 | Failed Tool: pi-task | Error: Process exited with code 1: Warning: No project se (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-01 | Failed Tool: pi-task | Error: Process exited with code 1: Warning: No project se (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-01 | Failed Tool: pi-task | Error: Process exited with code 1: Warning: No project se (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
 | 2026-11-30 | Failed Tool: pi-task | Error: Process exited with code 1: Warning: Model "free-f (Count: 2) | Wrap tool execution with retry and timeout bounds | PASSED |
 | 2026-11-30 | Failed Tool: pi-task | Error: Process exited with code 1: 400: {"message":"[cere (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
 | 2026-11-30 | Failed Tool: pi-task | Error: Process exited with code 1: Warning: No project se (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |

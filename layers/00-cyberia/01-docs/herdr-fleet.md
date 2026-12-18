@@ -11,24 +11,24 @@ Herdr (`programs.herdr.enable = true`) runs headless servers and interactive cli
 ```mermaid
 graph TD
     subgraph Fleet [Herdr Fleet Mesh]
-        Sanji["sanji (100.64.0.6)<br/>Primary Workstation<br/>Herdr Client & Server"]
-        Luffy["luffy (100.64.0.3)<br/>Headscale Control Node<br/>Herdr Server"]
-        Z0r0["z0r0 (100.64.0.1)<br/>Agent Hub & Builder<br/>Herdr Server"]
+        Sanji["sanji (Workstation)<br/>Primary Workstation<br/>Herdr Client & Server"]
+        Luffy["luffy (Homelab / AI Hub)<br/>Headscale Control Node & Builder<br/>Herdr Server & Client"]
+        Chopper["chopper (Pixel 10 Pro XL)<br/>Mobile Agent Node<br/>Herdr Mobile / SSH"]
     end
 
     Sanji -->|herdr --machine luffy| Luffy
-    Sanji -->|herdr --machine z0r0| Z0r0
-    Luffy -->|Cross-Fleet Mesh| Z0r0
+    Luffy -->|herdr --machine sanji| Sanji
+    Sanji -->|herdr --machine chopper| Chopper
 ```
 
 ### 1. Registered Machines
 All machines authenticate with mutual ED25519 public keys and strict host-key verification:
 
-| Node Name | Tailnet Address | Herdr ID | Status |
+| Node Name | Tailnet Identity | Herdr ID | Status |
 |---|---|---|---|
-| **sanji** | `100.64.0.6` | Local Controller | Active |
-| **luffy** | `100.64.0.3` | `41912e5dcd29ebd8091b4c8dddc7e75f` | Reachable |
-| **z0r0** | `100.64.0.1` | `230b5d359beba0b2f2399146b43dcfff` | Reachable |
+| **sanji** | `t0psh31f@sanji` | Local Controller | Active |
+| **luffy** | `t0psh31f@luffy` | `41912e5dcd29ebd8091b4c8dddc7e75f` | Reachable |
+| **chopper** | `chopper` | `f73630733ee5d3537ffa6e81168db32c` | Mobile Node |
 
 ---
 
@@ -50,18 +50,18 @@ Inspect remote agent activities and workspace trees on peer nodes without openin
 # Query active workspaces on luffy
 herdr --machine luffy workspace list
 
-# Query active workspaces and tabs on z0r0
-herdr --machine z0r0 workspace list
+# Query active workspaces on sanji (from luffy)
+herdr --machine sanji workspace list
 ```
 
 ### 3. Remote Interactive Attachment
 Attach directly into a remote machine's persistent agent session with local keybindings:
 ```bash
 # Attach to default session on luffy
-herdr --remote t0psh31f@100.64.0.3
+herdr --machine luffy
 
-# Attach to named session on z0r0
-herdr --remote t0psh31f@100.64.0.1 --session agent-cluster
+# Attach to named session on sanji
+herdr --machine sanji --session default
 ```
 
 ### 4. Machine Lifecycle Commands

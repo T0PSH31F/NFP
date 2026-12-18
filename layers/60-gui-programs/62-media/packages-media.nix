@@ -23,6 +23,7 @@ in
       pkgs.motrix
       pkgs.orca
       pkgs.qbittorrent
+      pkgs.stremio-linux-shell
       pkgs.webtorrent_desktop
       pkgs.torrentstream
       pkgs.vlc-bittorrent

@@ -19,7 +19,7 @@ Inspects local node hardware baseline, kernel tuning, and thermal health:
 3. **Thermal Throttling**: Checks MSR / sysfs thermal throttling event counters (`/sys/devices/system/cpu/cpu*/thermal_throttle/*`).
 4. **GPU Acceleration**: Verifies DRM render nodes (`/dev/dri/renderD*`) and driver acceleration.
 5. **SSD Health & TRIM**: Audits `fstrim.timer` status and Btrfs corruption / I/O error counters via `btrfs device stats`.
-6. **Battery & Power Profiles**: For mobile workstations (`z0r0`, laptops), audits battery capacity, health degradation percentage, and power profile.
+6. **Battery & Power Profiles**: For mobile workstations (`sanji`, laptops), audits battery capacity, health degradation percentage, and power profile.
 
 ---
 
@@ -28,16 +28,15 @@ Inspects local node hardware baseline, kernel tuning, and thermal health:
 Probes the end-to-end Tailnet communication fabric across all fleet machines:
 
 1. **Tailscale Daemon Status**: Verifies local daemon connectivity and MagicDNS resolver state.
-2. **Ping & RTT Latency Matrix**: Measures ICMP response times across fleet nodes (`z0r0.nfp.nix`, `luffy.nfp.nix`, `sanji.nfp.nix`).
+2. **Ping & RTT Latency Matrix**: Measures ICMP response times across fleet nodes (`luffy.nfp.nix`, `sanji.nfp.nix`).
 3. **WireGuard Path Verification**: Differentiates direct peer-to-peer WireGuard connections from DERP relay fallbacks (`tailscale status`).
 4. **Service Reachability Matrix**:
    - Brain-Service (`luffy.nfp.nix:8010`)
    - Grafana Dashboard (`luffy.nfp.nix:3008`)
-   - Prometheus Metrics (`luffy.nfp.nix:9090`)
+   - VictoriaMetrics (`luffy.nfp.nix:8428`)
    - Loki Log Ingestion (`luffy.nfp.nix:3100`)
-   - ExtremeRouter (`z0r0.nfp.nix:20128`) & OmniRoute (`luffy.nfp.nix:20129`)
+   - ExtremeRouter (`luffy.nfp.nix:20128`) & OmniRoute (`luffy.nfp.nix:20129`)
    - Headplane Management (`luffy.nfp.nix:3050/admin/`)
-   - OpenTelemetry Collector (`z0r0.nfp.nix:4318`)
 
 ---
 

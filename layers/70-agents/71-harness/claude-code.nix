@@ -2,7 +2,7 @@
 # Module: claude-code.nix
 # Purpose: Anthropic Claude Code terminal agent harness wrapper.
 # Provider endpoints (ExtremeRouter primary + OmniRoute + Jev):
-#   extreme-router: http://z0r0.nfp.nix:20128/v1 (or http://127.0.0.1:20128/v1 on z0r0/sanji)
+#   extreme-router: http://luffy.nfp.nix:20128/v1 (or http://127.0.0.1:20128/v1 on luffy)
 #   omniroute:      http://luffy.nfp.nix:20129/v1 (or http://127.0.0.1:20129/v1 on luffy)
 #   jev:            http://127.0.0.1:20127/v1 (Jev tier router)
 # Option Path: layers.layer-70.agent.claude-code
@@ -47,14 +47,17 @@
     { osConfig, ... }:
     let
       cfg = osConfig.layers.layer-71.harness.claude-code;
-      claudeSettings = builtins.toJSON {
-        hasCompletedOnboarding = true;
-        apiKeyHelper = "cat /run/secrets/extremerouter_api_key 2>/dev/null || printf '%s' \"$ANTHROPIC_AUTH_TOKEN\"";
-        env = {
-          ANTHROPIC_BASE_URL = osConfig.layers.layer-78.llm-routers.endpoints.extremeRouter;
-          CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY = "1";
-        };
+      omniBaseUrl = lib.removeSuffix "/v1" osConfig.layers.layer-78.llm-routers.endpoints.omniRoute;
+      claudeBaseEnv = {
+        ANTHROPIC_BASE_URL = omniBaseUrl;
+        ANTHROPIC_MODEL = "auto/best-coding";
+        ANTHROPIC_DEFAULT_OPUS_MODEL = "auto/best-coding";
+        ANTHROPIC_DEFAULT_SONNET_MODEL = "auto/best-coding";
+        ANTHROPIC_DEFAULT_HAIKU_MODEL = "auto/best-fast";
+        CLAUDE_CODE_SUBAGENT_MODEL = "auto/best-coding";
+        CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY = "1";
       };
+      claudeBaseEnvFile = pkgs.writeText "claude-base-env.json" (builtins.toJSON claudeBaseEnv);
       claudeInstructions = ''
         # NFP Claude Code — Mandatory Operating & Voice Notification Directives
 
@@ -76,13 +79,58 @@
         ) pkgs.vscode-extension-anthropic-claude-code;
 
         file = {
-          ".claude/settings.json".text = claudeSettings;
           ".claude/CLAUDE.md".text = claudeInstructions;
         };
+
+        # Keep settings.json as a regular writable file so `/model` and preferences persist without EROFS.
+        activation.initClaudeSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+          OMNI_KEY=""
+          if [ -r "$HOME/.config/sops-nix/secrets/omniroute_api_key" ]; then
+            OMNI_KEY="$(cat "$HOME/.config/sops-nix/secrets/omniroute_api_key")"
+          elif [ -r "/run/secrets/omniroute_api_key" ]; then
+            OMNI_KEY="$(cat "/run/secrets/omniroute_api_key")"
+          fi
+          ${pkgs.python3}/bin/python3 - "${claudeBaseEnvFile}" "$OMNI_KEY" <<'PYEOF'
+          import json, os, sys
+
+          base_env_path, omni_key = sys.argv[1], sys.argv[2]
+          with open(base_env_path, "r", encoding="utf-8") as f:
+              base_env = json.load(f)
+          if omni_key:
+              base_env["ANTHROPIC_AUTH_TOKEN"] = omni_key
+
+          for p in [
+              os.path.expanduser("~/.claude/settings.json"),
+              os.path.expanduser("~/.config/claude/settings.json"),
+          ]:
+              os.makedirs(os.path.dirname(p), exist_ok=True)
+              data = {}
+              if os.path.lexists(p):
+                  try:
+                      with open(p, "r", encoding="utf-8") as f:
+                          loaded = json.load(f)
+                      if isinstance(loaded, dict):
+                          data = loaded
+                  except Exception:
+                      data = {}
+                  if os.path.islink(p):
+                      os.unlink(p)
+              data.pop("apiKeyHelper", None)
+              data["hasCompletedOnboarding"] = True
+              env = data.get("env")
+              if not isinstance(env, dict):
+                  env = {}
+              env.update(base_env)
+              data["env"] = env
+              with open(p, "w", encoding="utf-8") as f:
+                  json.dump(data, f, indent=2)
+                  f.write("\n")
+              os.chmod(p, 0o600)
+          PYEOF
+        '';
       };
 
       xdg.configFile = {
-        "claude/settings.json".text = claudeSettings;
         "claude/CLAUDE.md".text = claudeInstructions;
       };
     };

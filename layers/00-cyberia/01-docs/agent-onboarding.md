@@ -10,21 +10,21 @@
 
 | Machine | Role | Hardware | Hostname | Deploy Target |
 |---------|------|----------|----------|---------------|
-| **z0r0** | Laptop workstation, desktop, AI server, dev | LG 17Z90Q, Intel i7-1260P 12th gen, 16GB RAM, 1TB NVMe | `z0r0` | `root@127.0.0.1` (local) |
-| **luffy** | Server, homelab, cache, AI server | Intel 9th gen, remote | `luffy` | `root@100.80.146.120` (Tailscale) |
+| **luffy** | Homelab, AI router, cache, PKB, media | X299 i9-9980XE (36T), 62 GiB RAM, Quadro P620 | `luffy` | `root@100.64.0.3` (Tailscale) |
+| **sanji** | Mobile workstation, desktop, local inference | Dell Precision 7680, i7-13850HX, 16 GiB RAM, RTX 1000 Ada | `sanji` | `root@100.64.0.6` (Tailscale) |
 
 Both machines share the **NFP (Nix Flake Pirates)** flake. Changes to shared
-layers affect BOTH machines — be careful.
+layers affect BOTH machines — be careful. (`z0r0` retired 2026-12-11; hardware merged into `luffy` and config archived at `archive/machines/z0r0`.)
 
-- **NixOS**: 26.05 (Yarara), nixpkgs-unstable
+- **NixOS**: 26.05 / 27.05pre, nixpkgs-unstable
 - **Flake framework**: clan-core + flake-parts
-- **Flake location** (on z0r0): `/persist/home/t0psh31f/Clan/NFP`
-- **Kernel**: linux-zen-7.0.9 (z0r0), configurable via `layers.layer-10.system.hardware.kernel`
+- **Flake location**: `/persist/home/t0psh31f/Clan/NFP`
+- **Kernel**: `linux-zen` (`sanji`), `linux-cachyos` (`luffy`), configurable via `layers.layer-10.system.hardware.kernel`
 - **Agent Harness**: The repository uses the NFP Agent Harness as system of record — see [`harness.md`](file:///home/t0psh31f/Clan/NFP/layers/00-cyberia/01-docs/harness.md).
 
 ---
 
-## 2. Disk Layout (z0r0)
+## 2. Disk Layout (LUKS + Btrfs Impermanence)
 
 ```
 nvme0n1
@@ -149,12 +149,14 @@ NFP/
 ├── flake.nix              # flake-parts + clan-core, all inputs
 ├── clan.nix               # machine inventory, clan services (wifi, sshd, etc.)
 ├── machines/
-│   ├── z0r0/
-│   │   ├── default.nix    # z0r0-specific config (bootloader, layers, services)
+│   ├── sanji/
+│   │   ├── default.nix    # sanji-specific config (bootloader, layers, services)
 │   │   ├── hardware.nix   # LUKS, btrfs subvols, fstab, swap
 │   │   └── facter.json    # hardware facts (nixos-facter)
 │   └── luffy/
-│       └── default.nix
+│       ├── default.nix
+│       └── hardware.nix
+├── archive/machines/z0r0/ # retired 2026-12-11 (hardware merged into luffy)
 ├── layers/                # dendritic layered module system
 │   ├── 00-cyberia/        # templates, tests, clan inventory, devshells
 │   ├── 10-system/         # foundation, processor, users, filesystem, etc.
@@ -191,16 +193,16 @@ NFP/
 - `clan.nix` defines machine inventory with tags
 - Each machine imports `machines/<name>/default.nix` + tag profiles from `layers/90-profiles/tags/`
 - Tags enable feature modules automatically (e.g., "laptop" → battery, wireless)
-- Build: `nixos-rebuild boot --flake .#z0r0` (or `.#luffy`)
+- Build: `clan machines update sanji` (or `luffy`)
 
 ### Key shared files (affect BOTH machines):
 - `layers/10-system/11-foundation/base.nix` — core settings, boot.initrd.systemd, util-linux workaround
 - `layers/10-system/15-filesystem/impermanence.nix` — impermanence + rollback
 - All `layers/` modules are shared unless scoped
 
-### z0r0-specific files (safe to edit without affecting luffy):
-- `machines/z0r0/default.nix`
-- `machines/z0r0/hardware.nix`
+### Host-specific files:
+- `machines/sanji/default.nix` & `machines/sanji/hardware.nix`
+- `machines/luffy/default.nix` & `machines/luffy/hardware.nix`
 
 ---
 
@@ -231,7 +233,7 @@ security.wrappers.umount.source = lib.mkForce "${pkgs.util-linuxMinimal}/bin/umo
 This only fixes the **running system** (stage 2 suid wrappers). It does NOT
 fix `prepare-root` (stage 1.5) which uses the full `util-linux-2.42-bin`.
 
-**Permanent fix** (machines/z0r0/default.nix, section 06):
+**Permanent fix** (`layers/10-system/19-optimizations/session-resilience.nix`):
 An activation script creates gcroots for all `util-linux-2.42-bin` symlink
 targets at every boot, so `nix-store --gc` can't delete them.
 
@@ -239,8 +241,8 @@ targets at every boot, so `nix-store --gc` can't delete them.
 `nix-collect-garbage --delete-older-than 14d`. NEVER use `nix-store --gc`
 or `nix-store --gc --max-freed` without running `nixos-rebuild boot` first.
 
-### Issue 2: openrazer incompatible with linux 7.0.10
-Disabled in z0r0 config: `peripherals.razer.enable = lib.mkForce false`
+### Issue 2: openrazer incompatible with linux 7.x
+Disabled in `luffy` config: `peripherals.razer.enable = lib.mkForce false`
 
 ### Issue 3: LM Studio packaging error in unstable
 Disabled: `ai-services.lmstudio.enable = lib.mkForce false`
@@ -255,7 +257,7 @@ Disabled: `ai-services.lmstudio.enable = lib.mkForce false`
 Either use the helper:
 ```bash
 cd /persist/home/t0psh31f/Clan/NFP  # or wherever the flake is accessible
-./tools/mount-nfp.sh z0r0
+./layers/00-cyberia/09-tools/mount-nfp.sh luffy
 ```
 
 Or manually:
@@ -278,7 +280,7 @@ sudo mount /dev/nvme0n1p1 /mnt/boot
 sudo nixos-enter --root /mnt
 # Inside chroot:
 cd /persist/home/t0psh31f/Clan/NFP
-nixos-rebuild boot --flake .#z0r0
+nixos-rebuild boot --flake .#luffy
 exit
 ```
 
@@ -361,18 +363,18 @@ sudo ln -sfn /nix/store/bq88bkx76z609nxa7851j39n4b619y7q-util-linux-minimal-2.42
 ## 10. Rebuild Commands
 
 ```bash
-# From the running system:
+# From the running system (recommended):
 cd ~/Clan/NFP
-sudo nixos-rebuild boot --flake .#z0r0    # updates bootloader, doesn't switch
-sudo nixos-rebuild switch --flake .#z0r0  # updates bootloader + activates now
+clan machines update sanji
+clan machines update luffy
 
 # From a live USB (after mounting at /mnt):
 sudo nixos-enter --root /mnt
 cd /persist/home/t0psh31f/Clan/NFP
-nixos-rebuild boot --flake .#z0r0
+nixos-rebuild boot --flake .#luffy
 
-# Deploy to luffy remotely:
-sudo nixos-rebuild switch --flake .#luffy --target-host root@100.80.146.120
+# Deploy to luffy remotely via Tailscale:
+clan machines update luffy
 ```
 
 ---
@@ -383,7 +385,7 @@ sudo nixos-rebuild switch --flake .#luffy --target-host root@100.80.146.120
    `nixos-rebuild boot` first. The util-linux broken-reference bug will
    delete boot-critical paths. Use `nix-safe-gc` instead.
 
-2. **The flake is shared** between z0r0 and luffy. Changes to `layers/`
+2. **The flake is shared** between `luffy` and `sanji`. Changes to `layers/`
    or `base.nix` affect both. Scope machine-specific changes to
    `machines/<name>/default.nix`.
 

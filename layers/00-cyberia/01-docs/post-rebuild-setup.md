@@ -1,105 +1,77 @@
 # Post-Rebuild Setup & Health Verification Guide
 
-> Fleet hosts: `z0r0` (thin client daily driver), `luffy` (homelab / PKB / memory), `nami` (cloud 16GB VPS control plane)
+> Active Fleet Hosts: `sanji` (`100.64.0.6`, Dell Precision 7680 mobile workstation), `luffy` (`100.64.0.3`, X299 homelab / AI router / PKB hub), and `chopper` (`100.64.0.2`, Pixel 10 Pro XL mobile node).  
+> Retired hosts: `z0r0` (2026-12-11, hardware merged into `luffy`), `nami` (2026-10-14).
 
 ---
 
-## 1. ExtremeRouter Setup (nami / z0r0)
+## 1. ExtremeRouter & OmniRoute Verification (`luffy`)
 
-ExtremeRouter provides LLM routing, token compression, and fallback management.
-
-### First-Time Setup
-1. **Open dashboard**: `http://nami.nfp.nix:20128` (or `http://z0r0:20128`)
-2. **Connect providers** (Dashboard → Providers):
-   - **OpenRouter**: API key managed via `sops-nix` (`openrouter_api_key`)
-   - **Kiro AI**: Builder ID / Google OAuth
-   - **OpenCode Free**: Auto-discovers models without auth
-3. **Enable Token Savers** (Dashboard → Endpoint settings):
-   - **RTK Token Saver**: ON (reduces prompt token overhead)
-   - **Caveman Mode**: Toggle ON for ultra-terse response generation
-   - **Ponytail**: Toggle ON for YAGNI-first code generation
-
----
-
-## 2. Kong Gateway Verification (nami)
-
-Kong Gateway operates as the primary fleet ingress for LLM traffic (`layers/70-agents/78-llm-routers/kong-gateway.nix`).
+ExtremeRouter (`:20128`) and OmniRoute (`:20129`) run on `luffy` and serve the Tailnet.
 
 ```bash
-# Check Kong proxy status
-curl -s http://nami.nfp.nix:8090/health
+# Check ExtremeRouter models via Tailnet
+curl -sf http://luffy.nfp.nix:20128/v1/models | jq '.data | length'
 
-# Enumerate routed models
-curl -s http://nami.nfp.nix:8090/v1/models | jq .
-
-# Test coding route to ExtremeRouter
-curl -s -X POST http://nami.nfp.nix:8090/llm/coding/v1/chat/completions \
-  -H "Content-Type: application/json" \
-  -d '{"model":"auto","messages":[{"role":"user","content":"ping"}]}'
+# Check OmniRoute health on luffy
+curl -sf http://luffy.nfp.nix:20129/api/health
 ```
 
 ---
 
-## 3. Hermes Agent Verification (z0r0 / luffy)
+## 2. Jev System-1 Pre-Flight Proxy & Email Triage (`sanji` / `luffy`)
 
-Hermes operates from `layers/70-agents/71-harness/hermes/hermes.nix`.
+```bash
+# Local Jev System-1 proxy (:20127)
+curl -sf http://127.0.0.1:20127/health
+
+# Jev classifier engine (:20130)
+curl -sf http://127.0.0.1:20130/health
+```
+
+---
+
+## 3. Hermes Agent & Pi Durable Daemon Verification (`sanji` / `luffy`)
+
+Hermes operates from `layers/70-agents/71-harness/hermes/hermes.nix`, with `pi-durable-daemon` (`:8089`).
 
 ```bash
 # Check service status
-systemctl status hermes-agent hermes-dashboard hermes-workspace
+systemctl status hermes-agent hermes-dashboard pi-durable-daemon
 
 # Check Hermes dashboard API
-curl -s http://localhost:9119/api/health
+curl -sf http://127.0.0.1:9119/api/health
 
-# Verify A2A agent-to-agent communication
-hermes status
+# Check Pi durable A2A health
+curl -sf http://127.0.0.1:8089/healthz
 ```
 
 ---
 
-## 4. OpenCode Agent Verification (z0r0)
-
-OpenCode operates from `layers/70-agents/71-harness/opencode.nix`.
+## 4. Dictation (`voxtype-onnx` + Parakeet TDT v3) Verification (`sanji`)
 
 ```bash
-# Verify binary availability
-opencode --version
-
-# Verify provider configuration
-jq '.provider | keys' ~/.config/opencode/opencode.json
-
-# Check oh-my-opencode-slim configuration
-jq '.preset' ~/.config/opencode/oh-my-opencode-slim.json
+systemctl --user status voxtype
+voxtype info engines
 ```
 
 ---
 
-## 5. Brain Service PKB Verification (luffy)
+## 5. Brain Service PKB Verification (`luffy`)
 
-Brain Service RAG & PKB engine operates from `layers/70-agents/73-memory/brain-service.nix`.
+Brain Service RAG & PKB engine operates from `layers/70-agents/73-memory/brain-service.nix` on `luffy`.
 
 ```bash
-# Check API endpoint status on luffy
-curl -s http://192.168.1.54:8010/health
-
-# Query ingested notes manifest
-curl -s http://192.168.1.54:8010/manifest | jq '.files | length'
-
-# Test vector search query
-curl -s -X POST http://192.168.1.54:8010/query \
-  -H "Content-Type: application/json" \
-  -d '{"question": "How do I configure impermanence with BTRFS?"}'
+curl -sf http://luffy.nfp.nix:8010/healthz
 ```
 
 ---
 
 ## 6. Multi-Machine Fleet Validation
 
-Run the automated service and Homepage Dashboard link validator script:
-
 ```bash
-# Run fleet-wide fast service probes
 ./layers/00-cyberia/06-scripts/validate-services-and-homepage.sh --ci
+./layers/00-cyberia/06-scripts/validate-tailnet-mesh.sh
 ```
 
 ---
@@ -108,13 +80,17 @@ Run the automated service and Homepage Dashboard link validator script:
 
 | Service | Host | Port | Endpoint URL |
 |---------|------|------|--------------|
-| Kong Gateway (Proxy) | `nami` | 8090 | `http://nami.nfp.nix:8090` |
-| ExtremeRouter | `nami` / `z0r0` | 20128 | `http://nami.nfp.nix:20128` |
-| Hermes Workspace | `z0r0` | 3000 | `http://z0r0:3000` |
-| Hermes Dashboard | `z0r0` | 9119 | `http://z0r0:9119` |
+| ExtremeRouter | `luffy` | 20128 | `http://luffy.nfp.nix:20128` |
+| OmniRoute | `luffy` | 20129 | `http://luffy.nfp.nix:20129` |
+| Jev Pre-Flight Proxy | `sanji` / `luffy` | 20127 | `http://127.0.0.1:20127` |
+| Jev Engine | `sanji` / `luffy` | 20130 | `http://127.0.0.1:20130` |
+| Pi Durable Daemon | `sanji` / `luffy` | 8089 | `http://127.0.0.1:8089` |
+| Hermes Gateway / Dashboard | `sanji` / `luffy` | 8085 / 9119 | `http://127.0.0.1:9119` |
+| Jarvis PWA Command Center | `sanji` | 8096 | `http://sanji.nfp.nix:8096` |
 | Brain Service PKB | `luffy` | 8010 | `http://luffy.nfp.nix:8010` |
-| Open WebUI | `luffy` | 8088 | `http://luffy.nfp.nix:8088` |
-| Ollama LLM | `luffy` | 11434 | `http://luffy.nfp.nix:11434` |
-| Grafana | `z0r0` / `luffy` | 3008 | `http://z0r0:3008` |
-| Prometheus | `z0r0` | 9090 | `http://z0r0:9090` |
+| Langfuse | `luffy` | 3005 | `http://luffy.nfp.nix:3005` |
+| Ollama LLM | `sanji` / `luffy` | 11434 | `http://127.0.0.1:11434` |
+| Paperclip / AionUI / Mission Control | `luffy` | 3101 / 3006 / 3099 | `http://luffy.nfp.nix:3101` |
+| Polyfloor API | `luffy` | 7777 | `http://luffy.nfp.nix:7777` |
+| Grafana / VictoriaMetrics | `luffy` | 3008 / 8428 | `http://luffy.nfp.nix:3008` |
 | Headscale Control | `luffy` | 8086 | `http://luffy.nfp.nix:8086` |

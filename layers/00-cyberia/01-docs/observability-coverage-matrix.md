@@ -24,9 +24,8 @@ NFP adheres strictly to the following division of observability responsibilities
 
 | Host | Role | Node Exporter | Netdata (:19999) | Glances | Alloy Shipper | Loki Shipping | Prometheus Scrape | Healthcheck Target | Status |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **z0r0** | Workstation / AI Server | Yes (:9100) | **Yes** (Primary) | **Purged** | Yes | Yes (systemd journal) | Yes | Yes | Nominal |
-| **luffy** | Homelab Server / Control Plane | Yes (:9100) | **Yes** (Primary) | **Purged** | Yes | Yes (systemd journal) | Yes | Yes | Nominal |
-| **nami** | Mini Edge / Ingress | Yes (:9100) | **Yes** (Primary) | **Purged** | Yes | Yes (systemd journal) | Yes | Yes | Nominal |
+| **sanji** | Workstation / Local Inference | Yes (:9100) | **Yes** (Primary) | **Purged** | Yes | Yes (systemd journal) | Yes | Yes | Nominal |
+| **luffy** | Homelab / AI Router & PKB Hub | Yes (:9100) | **Yes** (Primary) | **Purged** | Yes | Yes (systemd journal) | Yes | Yes | Nominal |
 
 *Policy Note*: Glances has been completely disabled and removed across all host profiles, contracts, tests, and documentation. Netdata is the sole real-time engine for Grand Line Fleet Vitals.
 
@@ -59,16 +58,13 @@ NFP adheres strictly to the following division of observability responsibilities
 | **ntfy** | luffy | `http://ntfy.nfp.nix` | Yes (:8080) | Native | Health-only | Yes | Yes | Yes | No | N/A | Full coverage |
 | **n8n** | luffy | `http://n8n.nfp.nix` | Yes (:5678) | Native API | Health-only | Yes | Yes | Yes | No | N/A | Full coverage |
 | **Home Assistant** | luffy | `http://homeassistant.nfp.nix` | Yes (:8123) | Native API | Health-only | Yes | Yes | Yes | No | N/A | Full coverage |
-| **Hermes Dashboard** | z0r0 | `http://hermes.nfp.nix` | Yes (:9119) | Native API | Health-only | No | Yes | Yes | No | Langfuse | LLM spans forwarded to Langfuse |
-| **Polyfloor** | nami | `http://polyfloor.nfp.nix` | Yes (:8000) | Native API | Health-only | No | Yes | Yes | No | Langfuse | SSE event bus active |
-| **Paperclip** | nami | `http://paperclip.nfp.nix` | Yes (:3100) | Native API | `activeIssues`, `totalIssues` | No | Yes | Yes | No | Langfuse | Full coverage |
-| **AionUI** | nami | `http://aionui.nfp.nix` | Yes (:8084) | Native API | Health-only | No | Yes | Yes | No | Langfuse | Full coverage |
-| **Mission Control** | nami | `http://missioncontrol.nfp.nix` | Yes (:3008) | Native API | Health-only | No | Yes | Yes | No | Langfuse | Full coverage |
-| **Kong Gateway** | nami | `http://kong.nfp.nix` | Yes (:8001) | Native | Health-only | Yes | Yes | Yes | Yes | OTLP (future) | Prometheus scrape active |
-| **ExtremeRouter** | z0r0 | `http://extreme-router.nfp.nix` | Yes (:8002) | Native API | Health-only | No | Yes | Yes | No | Langfuse | Router health active |
-| **OmniRoute** | nami | `http://omniroute.nfp.nix` | Yes (:8003) | Native API | Health-only | No | Yes | Yes | No | Langfuse | Router health active |
-| **Open WebUI** | nami | `http://openwebui.nfp.nix` | Yes (:8080) | Native API | Health-only | No | Yes | Yes | No | Langfuse | Full coverage |
-| **SillyTavern** | nami | `http://sillytavern.nfp.nix` | Yes (:8000) | Native API | Health-only | No | Yes | Yes | No | Langfuse | Full coverage |
+| **Hermes Dashboard** | sanji | `http://hermes.nfp.nix` | Yes (:9119) | Native API | Health-only | No | Yes | Yes | No | Langfuse | LLM spans forwarded to Langfuse |
+| **Polyfloor** | luffy | `http://polyfloor.nfp.nix` | Yes (:7777) | Native API | Health-only | No | Yes | Yes | No | Langfuse | SSE event bus active |
+| **Paperclip** | luffy | `http://paperclip.nfp.nix` | Yes (:3101) | Native API | `activeIssues`, `totalIssues` | No | Yes | Yes | No | Langfuse | Full coverage |
+| **AionUI** | luffy | `http://aionui.nfp.nix` | Yes (:3006) | Native API | Health-only | No | Yes | Yes | No | Langfuse | Full coverage |
+| **Mission Control** | luffy | `http://missioncontrol.nfp.nix` | Yes (:3099) | Native API | Health-only | No | Yes | Yes | No | Langfuse | Full coverage |
+| **ExtremeRouter** | luffy | `http://extreme-router.nfp.nix` | Yes (:20128) | Native API | Health-only | No | Yes | Yes | No | Langfuse | Router health active |
+| **OmniRoute** | luffy | `http://omniroute.nfp.nix` | Yes (:20129) | Native API | Health-only | No | Yes | Yes | No | Langfuse | Router health active |
 | **Langfuse** | luffy | `http://langfuse.nfp.nix` | Yes (:3005) | Native | Health-only | Yes | Yes | Yes | Yes | Langfuse | LLM trace authority |
 | **Matrix Synapse** | luffy | `http://matrix.nfp.nix` | Yes (:8008) | Native (:9092) | Health-only | Yes | Yes | Yes | Yes | N/A | Full coverage |
 | **SearXNG** | luffy | `http://searxng.nfp.nix` | Yes (:8080) | Native API | Health-only | No | Yes | Yes | No | N/A | Full coverage |

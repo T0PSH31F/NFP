@@ -39,7 +39,7 @@ WHITELIST_FILE = os.path.join(STATE_DIR, "whitelisted_contacts.json")
 
 # Remote Backup Endpoints
 GDRIVE_REMOTE = "gdrive:Backups/Email/archives"
-NAS_HOST = "z0r0"
+NAS_HOST = "luffy"
 NAS_REMOTE_DIR = "/persist/home/t0psh31f/Backups/Email/archives"
 
 # Classification Keywords

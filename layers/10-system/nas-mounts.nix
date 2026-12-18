@@ -47,8 +47,8 @@ in
 
     host = mkOption {
       type = types.str;
-      default = "169.254.16.208";
-      description = "NAS hostname or IP address (Buffalo LinkStation active link-local address: 169.254.16.208)";
+      default = "192.168.1.20";
+      description = "NAS hostname or IP address (Punk_Hazard / Buffalo LinkStation LS-QL, MAC 00:1d:73:a5:18:51)";
     };
 
     protocol = mkOption {
@@ -86,57 +86,57 @@ in
 
     mountPoint = mkOption {
       type = types.str;
-      default = "/mnt/NAS1";
-      description = "System mount point for primary network NAS (NAS1 - 2TB Buffalo LinkStation)";
+      default = "/mnt/Punk_Hazard";
+      description = "System mount point for primary network NAS (Punk_Hazard - 2TB Buffalo LinkStation, formerly NAS1)";
     };
 
     backupDir = mkOption {
       type = types.str;
-      default = "/mnt/NAS1/backups/nfp-durable";
-      description = "Target backup directory on NAS for SQLite WAL replicas and snapshots";
+      default = "/mnt/Punk_Hazard/backups/nfp-durable";
+      description = "Target backup directory on Punk_Hazard NAS for SQLite WAL replicas and snapshots";
     };
 
     nas2 = {
       enable = mkOption {
         type = types.bool;
-        default = true;
-        description = "Enable secondary network NAS automount (NAS2 - 1TB Buffalo TeraStation)";
+        default = false;
+        description = "Enable secondary network NAS automount (Egghead_Island - 1TB Buffalo TeraStation, formerly NAS2). Disabled by default while hardware is offline.";
       };
 
       host = mkOption {
         type = types.str;
         default = "192.168.1.225";
-        description = "NAS2 hostname or IP address (Buffalo TeraStation HD-HTGL0BB)";
+        description = "Egghead_Island hostname or IP address (Buffalo TeraStation HD-HTGL0BB)";
       };
 
       share = mkOption {
         type = types.str;
         default = "share";
-        description = "NAS2 SMB share name to mount";
+        description = "Egghead_Island SMB share name to mount";
       };
 
       port = mkOption {
         type = types.int;
         default = 139;
-        description = "NAS2 SMB port (older TeraStation uses NetBIOS TCP port 139)";
+        description = "Egghead_Island SMB port (older TeraStation uses NetBIOS TCP port 139)";
       };
 
       smbVersion = mkOption {
         type = types.str;
         default = "1.0";
-        description = "NAS2 SMB protocol version (1.0 / NT1 for TeraStation HD-HTGL)";
+        description = "Egghead_Island SMB protocol version (1.0 / NT1 for TeraStation HD-HTGL)";
       };
 
       mountPoint = mkOption {
         type = types.str;
-        default = "/mnt/NAS2";
-        description = "System mount point for secondary network NAS (NAS2 - 1TB)";
+        default = "/mnt/Egghead_Island";
+        description = "System mount point for secondary network NAS (Egghead_Island - 1TB, formerly NAS2)";
       };
 
       credentialsFile = mkOption {
         type = types.nullOr types.path;
         default = null;
-        description = "Optional path to CIFS credentials file for NAS2";
+        description = "Optional path to CIFS credentials file for Egghead_Island";
       };
     };
 
@@ -338,11 +338,11 @@ in
       tmpfiles.rules = [
         "d ${cfg.mountPoint} 0775 root 100 - -"
         "L+ ${userHome}/NAS - - - - ${cfg.mountPoint}"
-        "L+ ${userHome}/NAS1 - - - - ${cfg.mountPoint}"
+        "L+ ${userHome}/Punk_Hazard - - - - ${cfg.mountPoint}"
       ]
       ++ optionals cfg.nas2.enable [
         "d ${cfg.nas2.mountPoint} 0775 root 100 - -"
-        "L+ ${userHome}/NAS2 - - - - ${cfg.nas2.mountPoint}"
+        "L+ ${userHome}/Egghead_Island - - - - ${cfg.nas2.mountPoint}"
       ]
       ++ optionals cfg.enableLitestream [
         "d ${cfg.backupDir} 0775 1000 100 - -"
@@ -376,11 +376,9 @@ in
         nfp-pi-durable-litestream = mkIf cfg.enableLitestream {
           description = "Litestream SQLite Live Replication Daemon for Pi & Jarvis Durable State";
           wantedBy = [ "multi-user.target" ];
-          after = [
-            "network.target"
-            "mnt-NAS1.mount"
-          ];
+          after = [ "network.target" ];
           wants = [ "network.target" ];
+          unitConfig.RequiresMountsFor = [ cfg.mountPoint ];
 
           serviceConfig = {
             User = primaryUser;
@@ -418,10 +416,8 @@ in
         # Periodic snapshot sync timer for offline / reboot survival
         nfp-pi-durable-nas-snapshot = mkIf cfg.enableLitestream {
           description = "Periodic SQLite Snapshot Sync to NAS Backup Directory";
-          after = [
-            "network.target"
-            "mnt-NAS1.mount"
-          ];
+          after = [ "network.target" ];
+          unitConfig.RequiresMountsFor = [ cfg.mountPoint ];
           serviceConfig = {
             Type = "oneshot";
             User = primaryUser;

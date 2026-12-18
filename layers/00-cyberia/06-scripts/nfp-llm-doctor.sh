@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # nfp-llm-doctor — Fleet LLM Router & CLI Harness Discovery Diagnostic
 # Tests model discovery, authentication headers, and endpoint health for:
-#   1. ExtremeRouter (z0r0.nfp.nix:20128 or 127.0.0.1:20128) & OmniRoute (:20129)
+#   1. ExtremeRouter (luffy.nfp.nix:20128 or 127.0.0.1:20128) & OmniRoute (:20129)
 #   2. Pi Coding Agent (~/.pi/agent/models.json + pi auth check + live /v1/models)
 #   3. Hermes Agent (/etc/hermes/config.yaml + live /v1/models)
 #   4. OpenCode (~/.config/opencode/opencode.json + live /v1/models)
@@ -16,7 +16,7 @@ PYTHON_BIN="$(command -v python3)"
 
 ROUTER_URL="${NFP_ROUTER_URL:-http://127.0.0.1:20128}"
 if ! curl -sf --max-time 2 "${ROUTER_URL}/api/health" >/dev/null 2>&1; then
-  ROUTER_URL="http://z0r0.nfp.nix:20128"
+  ROUTER_URL="http://luffy.nfp.nix:20128"
 fi
 
 OMNI_URL="${NFP_OMNIROUTE_URL:-http://127.0.0.1:20129}"

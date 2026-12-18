@@ -84,7 +84,7 @@ Text-backed task management integrated with Hyprland, Rofi, and Hermes:
 - **NixOS 26.05** (Yarara) with nixpkgs-unstable
 - **Clan-Core** fleet management framework
 - **Flake-parts** modular configuration
-- **Linux Zen** kernel on z0r0
+- **Linux Zen** kernel on `sanji` (and **CachyOS** kernel on `luffy`)
 - **Impermanence** with Btrfs rollback on every boot
 
 **Details**: Profile-Architecture.md
@@ -93,5 +93,5 @@ Text-backed task management integrated with Hyprland, Rofi, and Hermes:
 
 | Machine | Role | Tags |
 |---------|------|------|
-| **Z0r0** (LG Gram 17) | Laptop, media server, AI dev | laptop, workstation, ai-server, homelab, media-server, cache-server |
-| **Luffy** (Custom Desktop) | Primary workstation, homelab | desktop, workstation, ai-server, homelab |
+| **Luffy** (X299 i9-9980XE, 62 GiB) | Homelab, AI router, PKB hub, media | server, homelab, desktop, ai-agent, ai-server, pkb-node, gpu-compute, cache-server, media, intel-9th-gen |
+| **Sanji** (Precision 7680, 16 GiB, RTX 1000 Ada) | Mobile workstation, local inference | desktop, workstation, laptop, development, ai-router, ai-inference, agent-orchestrator |

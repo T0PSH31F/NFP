@@ -33,7 +33,7 @@ from persona_manager import PersonaConfig, PersonaManager
 
 PORT = int(os.environ.get("HERMES_LIVE_PORT", "8880"))
 HOST = os.environ.get("HERMES_LIVE_HOST", "127.0.0.1")
-ROUTER_BASE_URL = os.environ.get("ROUTER_BASE_URL") or "http://z0r0.nfp.nix:20128"
+ROUTER_BASE_URL = os.environ.get("ROUTER_BASE_URL") or "http://luffy.nfp.nix:20128"
 JEV_BASE_URL = os.environ.get("JEV_BASE_URL", "http://127.0.0.1:20127")
 STATE_DIR = os.environ.get("HERMES_VOICE_STATE_DIR", "/var/lib/hermes-voice")
 GLADOS_ONNX = os.environ.get("GLADOS_ONNX_MODEL", "/home/t0psh31f/Projects/GLaDOS/models/TTS/glados.onnx")
@@ -726,7 +726,7 @@ def main() -> None:
     parser.add_argument("--persona", type=str, default=None, help="Select persona ID or alias for session/demo")
     parser.add_argument("--switch-persona", type=str, default=None, help="Hot-swap active persona on running daemon")
     parser.add_argument("--list-personas", action="store_true", help="List available persona manifests as JSON")
-    parser.add_argument("--tts-node", type=str, default=None, help="Override target Tailscale TTS node (sanji, luffy, z0r0)")
+    parser.add_argument("--tts-node", type=str, default=None, help="Override target Tailscale TTS node (sanji, luffy)")
     args, unknown = parser.parse_known_args()
 
     PORT = args.port

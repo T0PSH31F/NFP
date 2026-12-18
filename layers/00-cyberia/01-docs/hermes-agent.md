@@ -116,7 +116,7 @@ Admin panel at `http://<host>:9119` with cyberpunk theme:
 ## Fleet Architecture (Multi-Machine)
 
 ```
-z0r0 (laptop, ai-server + ai-agent)    luffy (server 24/7, ai-server + ai-agent)
+sanji (laptop, workstation + agents)    luffy (server 24/7, ai-server + ai-agent)
 ├── Hermes Agent :8085                  ├── Hermes Agent :8085
 ├── Hermes Dashboard :9119              ├── Hermes Dashboard :9119
 ├── Hermes WebUI :3000                  ├── Hermes WebUI :3000

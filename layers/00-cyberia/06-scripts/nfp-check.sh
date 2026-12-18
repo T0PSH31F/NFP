@@ -154,13 +154,13 @@ eval)
   TARGET="${1:-all}"
   CURRENT_HOST="$(hostname -s 2>/dev/null || cat /etc/hostname 2>/dev/null || echo "unknown")"
 
-  # Workstation offload: offload to z0r0 or luffy when running on sanji or when requested
+  # Workstation offload: offload to luffy when running on sanji or when requested
   if [ "${LOCAL_EVAL}" = "0" ] && { [ "${CURRENT_HOST}" = "sanji" ] || [ -n "${REMOTE_HOST}" ] || [ "${NFP_REMOTE_EVAL:-0}" = "1" ]; }; then
     CANDIDATES=()
     if [ -n "${REMOTE_HOST}" ]; then
       CANDIDATES=("${REMOTE_HOST}")
     else
-      CANDIDATES=("100.64.0.1" "100.64.0.3")
+      CANDIDATES=("100.64.0.3")
     fi
 
     CHOSEN_HOST=""
@@ -185,8 +185,7 @@ eval)
         "${REPO_ROOT}/" "root@${CHOSEN_HOST}:${REMOTE_DIR}/"
 
       if [ "${TARGET}" = "all" ]; then
-        echo "==> Remotely evaluating all fleet machine toplevels (z0r0, luffy, sanji)"
-        run_with_timeout ssh "root@${CHOSEN_HOST}" "cd ${REMOTE_DIR} && nix eval --raw path:.#nixosConfigurations.z0r0.config.system.build.toplevel.drvPath >/dev/null"
+        echo "==> Remotely evaluating all fleet machine toplevels (luffy, sanji)"
         run_with_timeout ssh "root@${CHOSEN_HOST}" "cd ${REMOTE_DIR} && nix eval --raw path:.#nixosConfigurations.luffy.config.system.build.toplevel.drvPath >/dev/null"
         run_with_timeout ssh "root@${CHOSEN_HOST}" "cd ${REMOTE_DIR} && nix eval --raw path:.#nixosConfigurations.sanji.config.system.build.toplevel.drvPath >/dev/null"
       else
@@ -201,8 +200,7 @@ eval)
   fi
 
   if [ "${TARGET}" = "all" ]; then
-    echo "==> Evaluating all fleet machine toplevels (z0r0, luffy, sanji)"
-    run_with_timeout nix eval --raw .#nixosConfigurations.z0r0.config.system.build.toplevel.drvPath >/dev/null
+    echo "==> Evaluating all fleet machine toplevels (luffy, sanji)"
     run_with_timeout nix eval --raw .#nixosConfigurations.luffy.config.system.build.toplevel.drvPath >/dev/null
     run_with_timeout nix eval --raw .#nixosConfigurations.sanji.config.system.build.toplevel.drvPath >/dev/null
   else
@@ -218,7 +216,7 @@ flake)
     if [ -n "${REMOTE_HOST}" ]; then
       CANDIDATES=("${REMOTE_HOST}")
     else
-      CANDIDATES=("100.64.0.1" "100.64.0.3")
+      CANDIDATES=("100.64.0.3")
     fi
 
     CHOSEN_HOST=""
@@ -253,7 +251,7 @@ flake)
   run_with_timeout nix flake check
   ;;
 build)
-  ATTR="${1:-.#nixosConfigurations.z0r0.config.system.build.toplevel}"
+  ATTR="${1:-.#nixosConfigurations.luffy.config.system.build.toplevel}"
   echo "==> Building attribute: ${ATTR}"
   run_with_timeout nix build "${ATTR}"
   ;;

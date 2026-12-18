@@ -35,8 +35,8 @@
       file:///home/t0psh31f/Downloads Downloads
       file:///home/t0psh31f/Documents Documents
       file:///home/t0psh31f/GoogleDrive Google Drive
-      file:///mnt/NAS1 NAS1 (2TB)
-      file:///mnt/NAS2 NAS2 (1TB)
+      file:///mnt/Punk_Hazard Punk_Hazard (2TB)
+      file:///mnt/Egghead_Island Egghead_Island (1TB)
       file:///home/t0psh31f/Agents Agents
       file:///home/t0psh31f/Appimages Appimages
       file:///home/t0psh31f/Clan Clan
