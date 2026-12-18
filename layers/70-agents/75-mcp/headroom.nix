@@ -1,8 +1,10 @@
 # Tier: 75-mcp
 # Module: headroom.nix
-# Purpose: Headroom MCP server wrapper & context compression proxy.
+# Purpose: Headroom MCP server wrapper & opt-in context compression proxy.
+# Note: Standalone headroom-proxy (:8789) is disabled by default; ExtremeRouter (:20128)
+#       owns the single HTTP compression boundary to prevent double compression.
 # Option Path: services.ai-services.headroom
-# Enabling Host Tags: ai-agent, homelab
+# Enabling Host Tags: ai-agent, homelab (opt-in only)
 # RAM Footprint: medium (300MB-1GB)
 {
   config,
@@ -76,7 +78,6 @@ with lib;
         };
       };
 
-      # Open firewall port
-      networking.firewall.allowedTCPPorts = [ cfg.port ];
+      # Loopback-only proxy when explicitly enabled; do not open :8789 on firewall.
     };
 }

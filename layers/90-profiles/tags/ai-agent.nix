@@ -43,7 +43,9 @@
         enable = lib.mkDefault true;
         lxconnect.enable = lib.mkDefault true;
         jev.enable = lib.mkDefault true;
-        headroom.enable = lib.mkDefault true;
+        # Standalone headroom-proxy (:8789) is retired to avoid double compression;
+        # ExtremeRouter (:20128) owns HTTP compression and server-catalog.nix provides `headroom mcp serve`.
+        headroom.enable = lib.mkDefault false;
       };
 
       layer-76 = {

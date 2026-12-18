@@ -10,7 +10,7 @@ The `75-mcp` tier is responsible for Model Context Protocol (MCP) server integra
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `server-catalog.nix` | Declarative MCP server catalog, registering filesystem, GitHub, Postgres, and web search servers. | `layers.layer-75.mcp` | None | Declarative config generator | `ai-agent`, `workstation`, `desktop` |
 | `mcp.nix` | Legacy options bridge forwarding older `layers.layer-70.agent.mcp` settings to `layer-75`. | `layers.layer-70.agent.mcp` | None | Configuration bridge | `ai-agent` |
-| `headroom.nix` | Headroom MCP context optimizer & prompt compression proxy server. | `services.ai-services.headroom` | 8095 | Always-on systemd service | `ai-agent`, `homelab` |
+| `headroom.nix` | Headroom opt-in context compression proxy (disabled by default; ExtremeRouter `:20128` owns HTTP compression, `server-catalog.nix` provides `headroom mcp serve`). | `services.ai-services.headroom` | 8789 (disabled) | Opt-in systemd service | `ai-agent` (disabled by default) |
 | `mistral-mcp.nix` | Mistral MCP service daemon exposing Mistral model capabilities via MCP tool definitions. | `services.ai-services.mistral-mcp` | 8096 | Always-on systemd service | `ai-agent`, `homelab` |
 
 ## Tier Relationships
