@@ -1,35 +1,36 @@
 _:
 let
   machinesInventory = {
-    # Z0R0 — Remote Desktop workstation / Builder (dev, gaming, inference)
-    # Always-on services: none (ExtremeRouter enabled directly in machine config)
-    z0r0 = {
-      tags = [
-        "desktop"
-        "workstation"
-        "laptop"
-        "development"
-        "gaming"
-        "ai-agent"
-        "intel-12th-gen"
-      ];
-      deploy.targetHost = "root@100.64.0.1";
-    };
+    # RETIRED (2026-12-11): z0r0 decommissioned — hardware parts (i9-9980XE, 64GB RAM,
+    # 1TB NVMe) transferred into upgraded luffy. Archived in archive/machines/z0r0.
 
-    # LUFFY — Homelab server + local GUI desktop (memory, media, private data)
-    # Always-on services: brain-service, Honcho, Matrix, n8n, Kavita, media
+    # STAGED / DISABLED: franky — leftover pre-upgrade luffy chassis
+    # (Intel i7-9700F, Gigabyte B365M, 24GB RAM). Stored in staged/machines/franky/
+    # so clan-core does not auto-discover it until ready. Move to machines/franky/
+    # and uncomment here + in `machines` below only after /storage repair + z0r0 home
+    # backup + luffy 1TB NVMe transfer frees the 500GB NVMe and hardware is hooked up.
+    # franky = {
+    #   tags = [ "server" "intel-9th-gen" ];
+    #   deploy.targetHost = "root@<franky-tailnet-or-lan-ip>";
+    # };
+
+    # LUFFY — Upgraded X299 Homelab server + AI Router + local GUI desktop
+    # Hardware: Intel i9-9980XE (36 threads), 62 GiB RAM, Quadro P620, 6TB /Vegapunk_Records Btrfs pool
+    # Always-on services: ExtremeRouter, OmniRoute, brain-service, Honcho, Matrix, Navidrome/slskd, n8n, Kavita, nixarr
     # Desktop: retains local Noctalia-Hyprland GUI via desktop tag (hybrid server+desktop)
     luffy = {
       tags = [
         "server"
         "homelab"
         "desktop"
+        "development"
         "ai-agent"
         "ai-server"
         "pkb-node"
         "gpu-compute"
         "cache-server"
         "media"
+        "network-router"
         "intel-9th-gen"
       ];
       deploy.targetHost = "root@100.64.0.3"; # Tailnet (LAN fallback 192.168.1.54)
@@ -42,7 +43,11 @@ let
         "desktop"
         "workstation"
         "laptop"
+        "gaming"
         "development"
+        "intel-13th-gen"
+        "gpu-compute"
+        "ai-agent"
         "ai-router"
         "ai-inference"
         "agent-orchestrator"
@@ -67,16 +72,7 @@ in
           input = "clan-core";
         };
         roles.default.machines = {
-          z0r0 = {
-            settings = {
-              networks.home = {
-                enable = true;
-                autoConnect = true;
-                keyMgmt = "wpa-psk";
-              };
-            };
-          };
-          luffy = {
+          sanji = {
             settings = {
               networks.home = {
                 enable = true;
@@ -94,10 +90,6 @@ in
           input = "self";
         };
         roles.server.machines.luffy = { };
-        # DISABLED: luffy offline (last seen 28d ago) — http://luffy.d:5000
-        # was first substituter causing 5s timeout on every path lookup.
-        # Re-enable when luffy comes back online.
-        # roles.client.machines.z0r0 = { };
       };
 
       matrix-synapse = {
@@ -128,14 +120,6 @@ in
   # Tags-as-data: ALL layers + tag profiles imported unconditionally.
   # Tags control enablement via lib.mkIf guards, not import-site control flow.
   machines = {
-    z0r0 = {
-      machine.tags = machinesInventory.z0r0.tags;
-      imports = [
-        ./machines/z0r0/default.nix
-        ./all-layers.nix
-      ];
-    };
-
     luffy = {
       machine.tags = machinesInventory.luffy.tags;
       imports = [
