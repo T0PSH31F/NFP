@@ -76,10 +76,17 @@
 
   # Prevent display power-off / blanking when plugged in
   boot.kernelParams = [ "consoleblank=0" ];
-  # Allow proactive anonymous paging into zram0 (prio 100) and reserve 128 MiB
-  # for order>=3 kernel/DRM allocations so i915 UMA spikes cannot starve umbriel.
+  # Eliminate ZRAM + swapfile LRU inversion: use zswap + 1x RAM disk swapfile for hibernation
+  zramSwap.enable = lib.mkForce false;
+  boot.zswap = {
+    enable = true;
+    compressor = "zstd";
+    maxPoolPercent = 20;
+    shrinkerEnabled = true;
+  };
   boot.kernel.sysctl = {
     "vm.swappiness" = 60;
+    "vm.page-cluster" = 0;
     "vm.min_free_kbytes" = 131072;
   };
 
@@ -89,6 +96,8 @@
   # Intel 13th Gen Raptor Lake UHD (PCI:0:2:0) + Nvidia RTX 1000 Ada (PCI:1:0:0)
   hardware.nvidia = {
     enable = true;
+    open = lib.mkDefault true;
+    modesetting.enable = lib.mkDefault true;
     powerManagement.enable = lib.mkForce true; # Save/restore VRAM across hibernate
     powerManagement.finegrained = false; # Keep dGPU awake so physical HDMI port receives display clock
     prime = {

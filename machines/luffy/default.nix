@@ -68,7 +68,7 @@ in
   # ============================================================================
   boot.loader = {
     systemd-boot.enable = true;
-    systemd-boot.configurationLimit = lib.mkForce null; # Do not prune old generations
+    systemd-boot.configurationLimit = 15;
     efi.canTouchEfiVariables = true;
     timeout = 5;
   };
@@ -78,14 +78,15 @@ in
   ];
 
   nix.gc.automatic = lib.mkForce false; # Do not run automatic GC/delete generations
+  nix.optimise.automatic = true;
 
   # ============================================================================
   # 02 - LAYERED FEATURE FLAGS (Overrides)
   # ============================================================================
   layers = {
     layer-10.system = {
-      # Options: "latest" | "cachyos" | "zen"
-      hardware.kernel = "cachyos"; # Maximum performance for desktop
+      # Options: "latest" | "lts" | "cachyos" | "zen"
+      hardware.kernel = "lts"; # LTS stability for homelab server & NVIDIA 580 driver
       config.impermanence.enable = true;
       config.nas-mounts = {
         enable = true;
@@ -356,15 +357,16 @@ in
   # Larger /tmp tmpfs on 62 GiB host for parallel Nix/Rust/C++ builds
   boot.tmp.tmpfsSize = "16G";
 
-  # ZRAM + encrypted NVMe swap (~96 GiB zram0 + 32 GiB swap_crypted = ~128 GiB total swap, ~2x 62 GiB RAM)
-  zramSwap = {
+  # Use zswap + encrypted NVMe swap_crypted (avoids ZRAM + disk-swap LRU inversion)
+  zramSwap.enable = lib.mkForce false;
+  boot.zswap = {
     enable = true;
-    algorithm = "zstd";
-    memoryPercent = 155;
-    priority = 100;
+    compressor = "zstd";
+    maxPoolPercent = 20;
+    shrinkerEnabled = true;
   };
 
-  # Sysctl optimizations for 62 GiB RAM + 128 GiB zram/NVMe + SATA HDD storage pool (unset ratios so byte caps take effect)
+  # Sysctl optimizations for 62 GiB RAM + NVMe swap + SATA HDD storage pool (unset ratios so byte caps take effect)
   boot.kernel.sysctl = {
     "vm.swappiness" = 60;
     "vm.page-cluster" = 0;
@@ -384,9 +386,9 @@ in
     MemorySwapMax = "8G";
   };
   systemd.slices.background.sliceConfig = {
-    MemoryHigh = lib.mkForce "24G";
-    MemoryMax = lib.mkForce "32G";
-    MemorySwapMax = lib.mkForce "8G";
+    MemoryHigh = "28G";
+    MemoryMax = "36G";
+    MemorySwapMax = "8G";
   };
 
   # ============================================================================
@@ -789,24 +791,6 @@ in
           ln -s /Vegapunk_Records /storage
         fi
       '';
-      gcroot-util-linux = ''
-        mkdir -p /nix/var/nix/gcroots
-        _ulbin="${pkgs.util-linux.bin}"
-        if [ -d "$_ulbin/bin" ]; then
-          for link in "$_ulbin"/bin/*; do
-            [ -L "$link" ] || continue
-            target=$(readlink -f "$link" 2>/dev/null) || continue
-            case "$target" in
-              /nix/store/*)
-                storepath=$(echo "$target" | cut -d/ -f1-4)
-                name=$(basename "$storepath")
-                ln -sfn "$storepath" "/nix/var/nix/gcroots/util-linux-fix-$name"
-                ;;
-            esac
-          done
-        fi
-      '';
-
       clean-boot-entries = ''
         if [ -d /boot/loader/entries ]; then
           for f in /boot/loader/entries/*.conf; do
@@ -925,8 +909,9 @@ in
   # /data/.state/nixarr/autobrr/config.toml is defaults only
   # (checkForUpdates=false, host 0.0.0.0, port 7474 — no filters), so nothing
   # is lost by moving to the native module's StateDirectory.
-  # Enable ClamAV daemon + nightly malware scan on public gateway server
-  layers.layer-10.system.security.clamavDaemon = true;
+  # Replace resident clamd with nightly clamscan oneshot timer (MemoryMax=1500M)
+  layers.layer-10.system.security.clamavDaemon = false;
+  layers.layer-10.system.security.clamavNightlyScan = true;
 
   # Jev filesystem organizer (migrated from retired z0r0; dry-run proposals by default)
   services.fs-organizer-daemon = {

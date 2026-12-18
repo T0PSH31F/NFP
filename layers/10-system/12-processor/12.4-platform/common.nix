@@ -12,6 +12,7 @@ with lib;
     kernel = mkOption {
       type = types.enum [
         "latest"
+        "lts"
         "cachyos"
         "zen"
       ];
@@ -19,6 +20,7 @@ with lib;
       description = ''
         Select which kernel to use:
         - latest: Latest stable kernel from nixpkgs
+        - lts: Long-term support kernel for server stability
         - cachyos: CachyOS optimized kernel for performance
         - zen: Zen kernel for desktop responsiveness
       '';
@@ -35,6 +37,9 @@ with lib;
     boot.kernelPackages = mkMerge [
       # Latest stable kernel (default)
       (mkIf (config.layers.layer-10.system.hardware.kernel == "latest") pkgs.linuxPackages_latest)
+
+      # LTS kernel - stability for homelab/server and legacy NVIDIA drivers
+      (mkIf (config.layers.layer-10.system.hardware.kernel == "lts") pkgs.linuxPackages_lts)
 
       # CachyOS kernel - prebuilt & cached against nix-cachyos-kernel's pinned nixpkgs
       (mkIf (config.layers.layer-10.system.hardware.kernel == "cachyos")

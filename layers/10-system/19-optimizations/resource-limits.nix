@@ -20,16 +20,16 @@ in
 
   config = lib.mkIf cfg.enable {
     systemd = {
-      # Define a background slice for all non-interactive services
+      # Define a background slice for all non-interactive services (16 GiB workstation defaults; 62 GiB luffy overrides in machines/luffy)
       slices.background = {
         description = "Background Services Slice";
         sliceConfig = {
-          CPUWeight = 20; # Lower priority (Default is 100)
-          IOWeight = 20;
+          CPUWeight = lib.mkDefault 20; # Lower priority (Default is 100)
+          IOWeight = lib.mkDefault 20;
           # Prevent background services from eating all memory or thrashing disk swap
-          MemoryHigh = "8G";
-          MemoryMax = "10G";
-          MemorySwapMax = "2G";
+          MemoryHigh = lib.mkDefault "6G";
+          MemoryMax = lib.mkDefault "8G";
+          MemorySwapMax = lib.mkDefault "2G";
         };
       };
 
@@ -38,7 +38,7 @@ in
         # Matrix Synapse - Notoriously memory hungry
         matrix-synapse = {
           serviceConfig = {
-            Slice = lib.mkForce "background.slice";
+            Slice = lib.mkDefault "background.slice";
             MemoryHigh = "2G";
             MemoryMax = "3G";
           };
@@ -47,7 +47,7 @@ in
         # n8n - NodeJS based automation
         n8n = {
           serviceConfig = {
-            Slice = lib.mkForce "background.slice";
+            Slice = lib.mkDefault "background.slice";
             MemoryHigh = "1G";
             MemoryMax = "2G";
           };
@@ -62,7 +62,7 @@ in
         } =
           lib.mkIf (config.services.calibre-web-app.enable or false) {
             serviceConfig = {
-              Slice = lib.mkForce "background.slice";
+              Slice = lib.mkDefault "background.slice";
               MemoryHigh = "512M";
               MemoryMax = "1G";
             };
@@ -71,7 +71,7 @@ in
         # AI Services (Common ones)
         localai = {
           serviceConfig = {
-            Slice = lib.mkForce "background.slice";
+            Slice = lib.mkDefault "background.slice";
             MemoryHigh = "4G";
             MemoryMax = "6G";
           };
@@ -80,7 +80,7 @@ in
         # Ollama local inference manager (prevents memory thrashing / desktop lockup)
         ollama = {
           serviceConfig = {
-            Slice = lib.mkForce "background.slice";
+            Slice = lib.mkDefault "background.slice";
             MemoryHigh = "6G";
             MemoryMax = "7500M";
             MemorySwapMax = "1G";
@@ -89,7 +89,7 @@ in
 
         email-triage-daemon = {
           serviceConfig = {
-            Slice = lib.mkForce "background.slice";
+            Slice = lib.mkDefault "background.slice";
             MemoryHigh = "512M";
             MemoryMax = "1G";
           };
@@ -97,7 +97,7 @@ in
 
         pi-durable-daemon = {
           serviceConfig = {
-            Slice = lib.mkForce "background.slice";
+            Slice = lib.mkDefault "background.slice";
             MemoryHigh = "1G";
             MemoryMax = "2G";
           };
@@ -105,7 +105,7 @@ in
 
         hermes-agent = {
           serviceConfig = {
-            Slice = lib.mkForce "background.slice";
+            Slice = lib.mkDefault "background.slice";
             MemoryHigh = "1G";
             MemoryMax = "2G";
           };
@@ -114,7 +114,7 @@ in
         # Loki / Promtail / Prometheus
         loki = {
           serviceConfig = {
-            Slice = lib.mkForce "background.slice";
+            Slice = lib.mkDefault "background.slice";
             MemoryHigh = "512M";
             MemoryMax = "1G";
           };
@@ -122,7 +122,7 @@ in
 
         prometheus = {
           serviceConfig = {
-            Slice = lib.mkForce "background.slice";
+            Slice = lib.mkDefault "background.slice";
             MemoryHigh = "1G";
             MemoryMax = "2G";
           };
@@ -131,7 +131,7 @@ in
         # Syncthing peer-to-peer sync (compresses Go heap via memory pressure)
         syncthing = {
           serviceConfig = {
-            Slice = lib.mkForce "background.slice";
+            Slice = lib.mkDefault "background.slice";
             MemoryHigh = "800M";
             MemoryMax = "1200M";
           };
@@ -140,7 +140,7 @@ in
         # Wyoming Faster-Whisper local voice recognition
         wyoming-faster-whisper-local = {
           serviceConfig = {
-            Slice = lib.mkForce "background.slice";
+            Slice = lib.mkDefault "background.slice";
             MemoryHigh = "1500M";
             MemoryMax = "2G";
           };
@@ -149,7 +149,7 @@ in
         # GitHub Actions local runner
         github-runner-nfp-deployer = {
           serviceConfig = {
-            Slice = lib.mkForce "background.slice";
+            Slice = lib.mkDefault "background.slice";
             MemoryHigh = "2500M";
             MemoryMax = "3500M";
           };
@@ -158,7 +158,7 @@ in
         # PostgreSQL + pgvector database
         postgresql = {
           serviceConfig = {
-            Slice = lib.mkForce "background.slice";
+            Slice = lib.mkDefault "background.slice";
             MemoryHigh = "1500M";
             MemoryMax = "2G";
           };
@@ -167,16 +167,50 @@ in
         # Grafana metrics dashboard
         grafana = {
           serviceConfig = {
-            Slice = lib.mkForce "background.slice";
+            Slice = lib.mkDefault "background.slice";
             MemoryHigh = "400M";
             MemoryMax = "600M";
+          };
+        };
+
+        # Brain PKB service
+        brain-service = {
+          serviceConfig = {
+            Slice = lib.mkDefault "background.slice";
+            MemoryHigh = "1500M";
+            MemoryMax = "2G";
+          };
+        };
+
+        # Honcho, OmniRoute, Polyfloor containers
+        podman-honcho-api = {
+          serviceConfig = {
+            Slice = lib.mkDefault "background.slice";
+            MemoryHigh = "1G";
+            MemoryMax = "2G";
+          };
+        };
+
+        podman-omniroute = {
+          serviceConfig = {
+            Slice = lib.mkDefault "background.slice";
+            MemoryHigh = "512M";
+            MemoryMax = "1G";
+          };
+        };
+
+        podman-polyfloor = {
+          serviceConfig = {
+            Slice = lib.mkDefault "background.slice";
+            MemoryHigh = "1G";
+            MemoryMax = "2G";
           };
         };
       }
       // lib.optionalAttrs (config.layers.layer-78.llm-routers.jev.enable or false) {
         nfp-jev-classifier = {
           serviceConfig = {
-            Slice = lib.mkForce "background.slice";
+            Slice = lib.mkDefault "background.slice";
             MemoryHigh = "512M";
             MemoryMax = "1G";
           };
