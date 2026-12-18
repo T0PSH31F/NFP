@@ -166,6 +166,7 @@ in
       user = config.layers.meta.primaryUser or "t0psh31f";
       isDesktop = elem "desktop" (config.machine.tags or [ ]);
       npxCmd = if pkgs ? nodejs then lib.getExe' pkgs.nodejs "npx" else "npx";
+      uvCmd = if pkgs ? uv then lib.getExe pkgs.uv else "uv";
       posthogSecretPath =
         config.home-manager.users.${user}.sops.secrets.posthog_api_key.path
           or "/home/${user}/.config/sops-nix/secrets/posthog_api_key";
@@ -378,6 +379,29 @@ in
           cacheTtlSeconds = 0;
           description = "Hermes <-> Pi 24/7 Durable A2A delegation bridge";
         };
+        chopper-phone = {
+          enable = cfg.phone-mcp.enable or false;
+          transport = "stdio";
+          command = "${pkgs.python3}/bin/python3";
+          args = [ "${./phone-mcp.py}" ];
+          env = {
+            PHONE_HOST = cfg.phone-mcp.host;
+            PHONE_PORT = toString cfg.phone-mcp.port;
+            PHONE_ADB_PORT = toString cfg.phone-mcp.adbPort;
+            PHONE_TOKEN_FILE =
+              if cfg.phone-mcp.tokenFile != null then
+                cfg.phone-mcp.tokenFile
+              else
+                config.clan.core.vars.generators.chopper-bridge.files."api-token".path;
+            ADB_BIN = if pkgs ? android-tools then lib.getExe' pkgs.android-tools "adb" else "adb";
+          };
+          domain = "mobile";
+          risk = "write";
+          approval = "write";
+          maxResultBytes = 1048576;
+          cacheTtlSeconds = 0;
+          description = "Chopper (Google Pixel 10 Pro XL) permanent Tailnet/Termux:API/Shizuku UI & device automation MCP";
+        };
         codegraph = {
           enable = pkgs ? codegraph;
           transport = "stdio";
@@ -392,6 +416,36 @@ in
           maxResultBytes = 1048576;
           cacheTtlSeconds = 60;
           description = "Semantic CodeGraph AST property graph MCP server";
+        };
+        serena = {
+          enable = pkgs ? uv;
+          transport = "stdio";
+          command = uvCmd;
+          args = [
+            "tool"
+            "run"
+            "--from"
+            "git+https://github.com/oraios/serena"
+            "serena"
+            "start-mcp-server"
+          ];
+          domain = "code";
+          risk = "write";
+          approval = "write";
+          maxResultBytes = 1048576;
+          cacheTtlSeconds = 0;
+          description = "Serena LSP symbol-level code retrieval & editing MCP server (oraios/serena)";
+        };
+        context7 = {
+          enable = true;
+          transport = "streamable-http";
+          url = "https://mcp.context7.com/mcp";
+          domain = "docs";
+          risk = "read";
+          approval = "never";
+          maxResultBytes = 1048576;
+          cacheTtlSeconds = 300;
+          description = "Context7 up-to-date library & framework documentation MCP";
         };
         himalaya = {
           enable = (pkgs ? nodejs) && (pkgs ? himalaya);
@@ -509,13 +563,24 @@ in
           mcporter
           headroom-ai
         ])
+        ++ optional (pkgs ? uv) pkgs.uv
         ++ [
           (pkgs.writeShellScriptBin "nfp-todo" ''
             exec ${pkgs.python3}/bin/python3 ${./nfp-todo-mcp.py} "$@"
           '')
+          (pkgs.writeShellScriptBin "GladOS-alert.py" ''
+            exec ${pkgs.python3}/bin/python3 ${./glados-alert.py} "$@"
+          '')
+          (pkgs.writeShellScriptBin "glados-alert" ''
+            exec ${pkgs.python3}/bin/python3 ${./glados-alert.py} "$@"
+          '')
         ];
 
       home-manager.users.${user} = {
+        home.file.".local/bin/GladOS-alert.py" = {
+          source = ./glados-alert.py;
+          executable = true;
+        };
         xdg.configFile."mcp/config.json".text = builtins.toJSON {
           mcpServers = clientConfigs;
         };
