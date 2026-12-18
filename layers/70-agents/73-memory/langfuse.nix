@@ -27,16 +27,23 @@
     };
 
     databaseUrl = lib.mkOption {
-      type = lib.types.str;
-      default = "postgresql://postgres@host.containers.internal:5432/langfuse";
-      description = "PostgreSQL DB connection string for Langfuse v3 runtime";
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = "Optional PostgreSQL DB connection string override (defaults to DATABASE_URL from langfuse.env)";
+    };
+
+    allowSignUp = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Allow self-service user sign-up in Langfuse UI (disabled by default for security)";
     };
   };
 
   config =
     let
       cfg = config.services.infrastructure.langfuse;
-      envFile = config.clan.core.vars.generators.langfuse-v3.files."langfuse.env".path;
+      envFile = config.clan.core.vars.generators.langfuse-v4.files."langfuse.env".path;
+      pgPasswordFile = config.clan.core.vars.generators.langfuse-v4.files."pg_password".path;
       tailnetDomain = config.layers.meta.tailnetDomain or "nfp.nix";
       s3Env = {
         LANGFUSE_S3_EVENT_UPLOAD_BUCKET = "langfuse";
@@ -53,13 +60,17 @@
         LANGFUSE_S3_BATCH_EXPORT_ENDPOINT = "http://langfuse-minio:9000";
         LANGFUSE_S3_BATCH_EXPORT_FORCE_PATH_STYLE = "true";
       };
-      commonLangfuseEnv = s3Env // {
-        TZ = "UTC";
-        NODE_ENV = "production";
-        DATABASE_URL = cfg.databaseUrl;
-        CLICKHOUSE_CLUSTER_ENABLED = "false";
-        TELEMETRY_ENABLED = "false";
-      };
+      commonLangfuseEnv =
+        s3Env
+        // {
+          TZ = "UTC";
+          NODE_ENV = "production";
+          CLICKHOUSE_CLUSTER_ENABLED = "false";
+          TELEMETRY_ENABLED = "false";
+        }
+        // lib.optionalAttrs (cfg.databaseUrl != null) {
+          DATABASE_URL = cfg.databaseUrl;
+        };
     in
     lib.mkMerge [
       {
@@ -94,8 +105,11 @@
         };
       }
       (lib.mkIf cfg.enable {
-        clan.core.vars.generators.langfuse-v3 = {
+        clan.core.vars.generators.langfuse-v4 = {
           files."langfuse.env" = {
+            secret = true;
+          };
+          files."pg_password" = {
             secret = true;
           };
           script = ''
@@ -105,10 +119,13 @@
             CH_PW=$(${pkgs.openssl}/bin/openssl rand -hex 24)
             MINIO_PW=$(${pkgs.openssl}/bin/openssl rand -hex 24)
             REDIS_PW=$(${pkgs.openssl}/bin/openssl rand -hex 24)
+            PG_PW=$(${pkgs.openssl}/bin/openssl rand -hex 24)
+            printf '%s' "$PG_PW" > "$out/pg_password"
             cat > "$out/langfuse.env" <<EOF
             NEXTAUTH_SECRET=$NEXTAUTH
             SALT=$SALT
             ENCRYPTION_KEY=$ENC_KEY
+            DATABASE_URL=postgresql://langfuse:$PG_PW@host.containers.internal:5432/langfuse
             CLICKHOUSE_USER=clickhouse
             CLICKHOUSE_PASSWORD=$CH_PW
             CLICKHOUSE_URL=http://langfuse-clickhouse:8123
@@ -150,7 +167,7 @@
           serviceConfig = {
             Type = "oneshot";
             RemainAfterExit = true;
-            ExecStart = pkgs.writeShellScript "init-langfuse-v3" ''
+            ExecStart = pkgs.writeShellScript "init-langfuse-v4" ''
               set -euo pipefail
               install -d -m 0750 ${lib.escapeShellArg cfg.dataDir}
               install -d -m 0755 \
@@ -158,12 +175,20 @@
                 ${lib.escapeShellArg "${cfg.dataDir}/clickhouse/logs"} \
                 ${lib.escapeShellArg "${cfg.dataDir}/minio/langfuse"} \
                 ${lib.escapeShellArg "${cfg.dataDir}/redis"}
-              until ${pkgs.postgresql_16}/bin/pg_isready -q; do
+              until ${config.services.postgresql.package}/bin/pg_isready -q; do
                 sleep 1
               done
+              PG_PW="$(cat ${lib.escapeShellArg pgPasswordFile})"
               ${pkgs.util-linux}/bin/runuser -u postgres -- \
-                ${pkgs.postgresql_16}/bin/psql -d langfuse -c "GRANT ALL ON SCHEMA public TO postgres; ALTER SCHEMA public OWNER TO postgres;" || true
-              podman network exists langfuse || podman network create --interface-name podman-langfuse langfuse
+                ${config.services.postgresql.package}/bin/psql -v ON_ERROR_STOP=1 -v pg_pw="$PG_PW" -d langfuse <<'SQL'
+              SELECT format('CREATE ROLE langfuse LOGIN PASSWORD %L', :'pg_pw')
+              WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'langfuse') \gexec
+              SELECT format('ALTER ROLE langfuse WITH PASSWORD %L', :'pg_pw') \gexec
+              GRANT ALL PRIVILEGES ON DATABASE langfuse TO langfuse;
+              GRANT ALL ON SCHEMA public TO langfuse;
+              ALTER SCHEMA public OWNER TO langfuse;
+              SQL
+              podman network exists langfuse || podman network create --subnet 10.90.0.0/24 --interface-name podman-langfuse langfuse
             '';
           };
         };
@@ -269,7 +294,7 @@
               PORT = "3000";
               HOSTNAME = "0.0.0.0";
               NEXTAUTH_URL = "http://${config.networking.hostName}.${tailnetDomain}:${toString cfg.port}";
-              NEXT_PUBLIC_SIGN_UP_DISABLED = "false";
+              NEXT_PUBLIC_SIGN_UP_DISABLED = lib.boolToString (!cfg.allowSignUp);
             };
             extraOptions = [
               "--network=langfuse"
@@ -278,8 +303,8 @@
           };
         };
 
-        # Open firewall for Langfuse web & OTLP HTTP ingestion on Tailnet/LAN
-        networking.firewall.allowedTCPPorts = [ cfg.port ];
+        # Open firewall for Langfuse web & OTLP HTTP ingestion strictly on Tailnet
+        networking.firewall.interfaces."tailscale0".allowedTCPPorts = [ cfg.port ];
       })
     ];
 }

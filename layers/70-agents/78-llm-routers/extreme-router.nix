@@ -227,9 +227,20 @@ with lib;
           };
         };
 
+        clan.core.vars.generators.extreme-router-jwt = {
+          files."jwt.env" = {
+            secret = true;
+          };
+          script = ''
+            JWT_SECRET=$(${pkgs.openssl}/bin/openssl rand -hex 32)
+            cat > "$out/jwt.env" <<EOF
+            JWT_SECRET=$JWT_SECRET
+            EOF
+          '';
+        };
+
         sops.templates."extremerouter-secrets-env" = {
           content = ''
-            JWT_SECRET=${config.sops.placeholder.extremerouter_api_key}
             API_KEY_SECRET=${config.sops.placeholder.extremerouter_api_key}
             EXTREMEROUTER_API_KEY=${config.sops.placeholder.extremerouter_api_key}
             REQUIRE_API_KEY=${boolToString cfg.requireApiKey}
@@ -329,7 +340,10 @@ with lib;
           volumes = [
             "${cfg.dataDir}:/app/data"
           ];
-          environmentFiles = [ effectiveEnvFile ];
+          environmentFiles = [
+            effectiveEnvFile
+            config.clan.core.vars.generators.extreme-router-jwt.files."jwt.env".path
+          ];
           extraOptions = [
             "--health-cmd=node -e \"fetch('http://127.0.0.1:20128/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""
             "--health-interval=30s"

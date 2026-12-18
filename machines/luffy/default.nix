@@ -304,8 +304,6 @@ in
       wanInterface = "enp3s0"; # Connected to router (Area-51 R5 Killer E2500 NIC)
       vpnInterfaces = [
         "tailscale0"
-        "wg0"
-        "zt0"
       ];
       lanIp = "192.168.1.54"; # Must match IP reservation on router
     };

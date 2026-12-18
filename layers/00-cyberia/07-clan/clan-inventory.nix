@@ -24,7 +24,7 @@ in
         roles.server = {
           machines = allMachines;
           settings = {
-            certificate.enable = false;
+            certificate.enable = true;
             authorizedKeys = {
               "grandlix-key" =
                 "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJrQr8qxQTw45PNpsDNahVE23tpV3Zap+IKr6eVkL75Z t0psh31f@grandlix.gang";
