@@ -6,33 +6,25 @@
 
 | Machine | LAN IP | Tailnet DNS | Role | Services |
 |---------|--------|-------------|------|----------|
-| **z0r0** (LG Gram 17) | 192.168.1.39 | `z0r0.nfp.nix` (100.64.0.1) | Dev workstation, Tailnet client `--accept-dns=true` | Hermes, monitoring, Jellyfin stack, llama.cpp |
-| **luffy** (Custom Desktop) | 192.168.1.54 | `luffy.nfp.nix` (100.64.0.3) | Headscale control plane + AdGuard resolver (`100.64.0.3:53` Tailnet/LAN, DoH/DoT upstream), loopback `127.0.0.1` for luffy `--accept-dns=false` | Caddy (`*.lovelain.duckdns.org` WAN), Matrix, most *arr/media, all containers |
+| **sanji** (Dell Precision 7680) | 192.168.1.68 | `sanji.nfp.nix` (100.64.0.6) | Mobile workstation, local inference, Tailnet client (`--accept-dns=true`) | Ollama CUDA, Jev (`:20127`, `:20130`), Hermes, Pi (`:8089`), Jarvis PWA (`:8096`), `voxtype-onnx` |
+| **luffy** (X299 Homelab) | 192.168.1.54 | `luffy.nfp.nix` (100.64.0.3) | Headscale control plane + AdGuard (`100.64.0.3:53`), AI Router & PKB Hub | ExtremeRouter (`:20128`), OmniRoute (`:20129`), `brain-service` (`:8010`), Honcho, Langfuse (`:3005`), Paperclip/AionUI/Mission Control/Polyfloor, Caddy (`*.lovelain.duckdns.org`), Authentik, Matrix, `*arr`/media |
+
+> *Retired*: `z0r0` retired 2026-12-11 (hardware merged into `luffy`; `archive/machines/z0r0`).
 
 ---
 
-## z0r0 Services (Tailnet client — no local AdGuard)
+## sanji Services (Workstation & Local Inference)
 
-| Port | Service | URL | Default Login |
-|------|---------|-----|---------------|
-| 53 | *AdGuard via Tailnet* | `http://luffy.nfp.nix:53` (AdGuard on luffy `100.64.0.3:53`, DoH/DoT upstream) | `admin` / `admin` (luffy) |
-| 3002 | AdGuard Home (web via Tailnet) | `http://luffy.nfp.nix:3002` | `admin` / `admin` |
-| 3000 | Hermes Workspace | `http://z0r0:3000` | User `t0psh31f` |
-| 3001 | freellmapi (free LLM router, 339 models) | `http://z0r0:3001/v1` | First-run setup code in journal |
-| 3005 | Langfuse (LLM tracing) | `http://z0r0:3005` | Auto-generated (see sops) |
-| 3008 | Grafana | `http://z0r0:3008` | `admin` / sops `grafana_admin_password` |
-| 3080 | Prometheus | `http://z0r0:3090` | No auth |
-| 3100 | Loki | `http://z0r0:3100` | No auth |
-| 8080 | Signal-CLI REST API | `http://z0r0:8080` | No auth (json-rpc mode) |
-| 8081 | llama.cpp server | `http://z0r0:8081` | No auth |
-| 8642 | Hermes Agent API | `http://z0r0:8642` | Via env token |
-| 9119 | Hermes Dashboard | `http://z0r0:9119` | `admin` / sops-hashed password |
-| 61208 | Glances (system monitor) | `http://z0r0:61208` | No auth |
-
-### Also on z0r0 (no web UI):
-- **Jellyfin** — if enabled via media-stack tag, port 8096
-- **Ollama** — runs on luffy (port 11434), not z0r0. Access via Tailnet: `http://luffy.nfp.nix:11434` (`100.64.0.3`)
-- **Fleet Healthcheck Runner** — CLI `fleet-healthcheck-runner` (service `fleet-healthcheck.service`, probe targets generated from `nfp.services` contracts)
+| Port | Service | URL | Notes |
+|------|---------|-----|-------|
+| 53 | *AdGuard via Tailnet* | `http://luffy.nfp.nix:53` (AdGuard on `luffy` `100.64.0.3:53`) | — |
+| 8085 | Hermes Agent Gateway | `http://127.0.0.1:8085` | Local agent gateway |
+| 8089 | Pi Durable Daemon | `http://127.0.0.1:8089/healthz` | Persistent A2A worker |
+| 8096 | Jarvis PWA | `http://sanji.nfp.nix:8096` | Split-canvas command center |
+| 9119 | Hermes Dashboard | `http://127.0.0.1:9119` | Local dashboard |
+| 11434 | Ollama (CUDA) | `http://127.0.0.1:11434` | RTX 1000 Ada local inference |
+| 20127 | `nfp-jev-classifier` | `http://127.0.0.1:20127` | System-1 pre-flight proxy → `luffy:20128` |
+| 20130 | Jev Engine | `http://127.0.0.1:20130` | Email & discriminative triage |
 
 ---
 
@@ -121,7 +113,7 @@
 
 ---
 
-## Hermes Agent (z0r0 — 16 Personalities)
+## Hermes Agent (`sanji` & `luffy` — 20 Personalities)
 
 | Endpoint | Port | Purpose |
 |----------|------|---------|
@@ -262,7 +254,7 @@ Then ensure `environment.persistence."/persist".directories` includes
 
 ```bash
 sudo systemctl list-units --type=service --state=running | grep -c "\.service"
-# Should be 80+ on luffy, 40+ on z0r0
+# Should be 80+ on luffy, 40+ on sanji
 
 # Check for failed units
 sudo systemctl --failed
@@ -293,18 +285,18 @@ ss -tlnp
 | Service | Config Path |
 |---------|------------|
 | All services | `layers/20-services/<category>/<service>.nix` |
-| Hermes agent | `layers/70-agents/76-hermes-agent/hermes.nix` |
+| Hermes agent | `layers/70-agents/71-harness/hermes/hermes.nix` |
 | Reverse proxy (Caddy) | `layers/20-services/21-networking/caddy.nix` |
-| Machine-specific | `machines/z0r0/default.nix` or `machines/luffy/default.nix` |
+| Machine-specific | `machines/sanji/default.nix` or `machines/luffy/default.nix` |
 | Tag profiles | `layers/90-profiles/tags/<tag>.nix` |
 
 ## CLI-Only Services (No Web UI)
 
 | CLI Tool | Purpose | Primary Location | Command / Setup |
 |----------|---------|------------------|-----------------|
-| **OpenCode** | Multi-provider terminal AI agent | `layers/70-agents/71-coding/opencode.nix` | `opencode` |
-| **Claude Code** | Anthropic CLI agent | `layers/70-agents/` | `claude` |
-| **Hermes CLI** | Hermes autonomous agent CLI | `layers/70-agents/76-hermes-agent/` | `hermes` |
+| **OpenCode** | Multi-provider terminal AI agent | `layers/70-agents/71-harness/opencode.nix` | `opencode` |
+| **Claude Code** | Anthropic CLI agent | `layers/70-agents/71-harness/claude-code.nix` | `claude` |
+| **Hermes CLI** | Hermes autonomous agent CLI | `layers/70-agents/71-harness/hermes/` | `hermes` |
 | **pxpipe** | PyPI pipeline tool (intentionally non-Nix) | User environment (`pipx`/`uv`) | `pipx install pxpipe` (persisted in `/persist/home/*/.local`) |
 | **clan** | Clan machine deployment CLI | `flake.nix` | `clan machines update` |
 

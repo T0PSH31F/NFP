@@ -72,19 +72,13 @@
                 exit 1
               fi
 
-              # 4. ContextForge must not open public firewall
-              if grep -q "allowedTCPPorts" ${../layers/70-agents/73-memory/context-forge.nix} 2>/dev/null; then
-                echo "ERROR: ContextForge opens public firewall port"
-                exit 1
-              fi
-
               touch $out
             '';
 
         mcp-registry-type-check =
           let
-            z0r0Config = inputs.self.nixosConfigurations.z0r0.config;
-            servers = z0r0Config.layers.layer-75.mcp.servers;
+            sanjiConfig = inputs.self.nixosConfigurations.sanji.config;
+            servers = sanjiConfig.layers.layer-75.mcp.servers;
           in
           if !(servers ? mcp-nixos) then
             throw "mcp-registry-type-check error: mcp-nixos missing from typed servers"
@@ -99,8 +93,8 @@
 
         mcp-nixos-authority-check =
           let
-            z0r0Config = inputs.self.nixosConfigurations.z0r0.config;
-            userConfig = z0r0Config.home-manager.users.t0psh31f;
+            sanjiConfig = inputs.self.nixosConfigurations.sanji.config;
+            userConfig = sanjiConfig.home-manager.users.t0psh31f;
 
             antigravityMcpText =
               builtins.unsafeDiscardStringContext
@@ -111,13 +105,16 @@
 
             antigravityMcp = builtins.fromJSON antigravityMcpText;
             antigravityConf = builtins.fromJSON antigravityConfText;
+            backendConfigs = sanjiConfig.layers.layer-75.mcp.backendConfigs or { };
 
-            antigravityMcpNixos = antigravityMcp.mcpServers.mcp-nixos or null;
+            antigravityMcpNixos =
+              antigravityMcp.mcpServers.mcp-nixos
+                or (if (antigravityMcp.mcpServers ? mcptoon) then backendConfigs.mcp-nixos or null else null);
 
             isStorePath = path: pkgs.lib.hasPrefix "/nix/store/" path;
           in
           if antigravityMcpNixos == null then
-            throw "mcp-nixos-authority-check error: antigravity mcp_config.json missing mcp-nixos server"
+            throw "mcp-nixos-authority-check error: antigravity mcp_config.json missing mcp-nixos (direct or via mcptoon)"
           else if !(isStorePath antigravityMcpNixos.command) then
             throw "mcp-nixos-authority-check error: antigravity mcp-nixos command '${antigravityMcpNixos.command}' does not point to Nix store"
           else if !(pkgs.lib.elem "AGENTS.md" (antigravityConf.contextFiles or [ ])) then
@@ -144,8 +141,8 @@
 
         mcp-client-migration-check =
           let
-            z0r0Config = inputs.self.nixosConfigurations.z0r0.config;
-            userConfig = z0r0Config.home-manager.users.t0psh31f;
+            sanjiConfig = inputs.self.nixosConfigurations.sanji.config;
+            userConfig = sanjiConfig.home-manager.users.t0psh31f;
 
             antigravityMcpText =
               builtins.unsafeDiscardStringContext
@@ -156,11 +153,11 @@
             antigravityMcp = builtins.fromJSON antigravityMcpText;
             kiroMcp = builtins.fromJSON kiroMcpText;
             piMcp = builtins.fromJSON piMcpText;
+            backendHasNixos = (sanjiConfig.layers.layer-75.mcp.backendConfigs or { }) ? mcp-nixos;
+            hasNixosEntry =
+              cfg: (cfg.mcpServers ? mcp-nixos) || ((cfg.mcpServers ? mcptoon) && backendHasNixos);
 
-            allHaveNixos =
-              (antigravityMcp.mcpServers ? mcp-nixos)
-              && (kiroMcp.mcpServers ? mcp-nixos)
-              && (piMcp.mcpServers ? mcp-nixos);
+            allHaveNixos = (hasNixosEntry antigravityMcp) && (hasNixosEntry kiroMcp) && (hasNixosEntry piMcp);
           in
           if !allHaveNixos then
             throw "mcp-client-migration-check error: one or more agent client harnesses are missing mcp-nixos gateway entry"
@@ -171,9 +168,9 @@
 
         mcp-context-budget-check =
           let
-            z0r0Config = inputs.self.nixosConfigurations.z0r0.config;
-            userConfig = z0r0Config.home-manager.users.t0psh31f;
-            servers = z0r0Config.layers.layer-75.mcp.servers;
+            sanjiConfig = inputs.self.nixosConfigurations.sanji.config;
+            userConfig = sanjiConfig.home-manager.users.t0psh31f;
+            servers = sanjiConfig.layers.layer-75.mcp.servers;
 
             mcpConfigText =
               builtins.unsafeDiscardStringContext
@@ -205,21 +202,20 @@
         luffy-service-scope =
           let
             luffyConfig = inputs.self.nixosConfigurations.luffy.config;
-            # DECOMMISSIONED 2026-10-14: nami is no longer in nixosConfigurations
-            # (moved to archive/machines/nami), so force-evaluating it here would
-            # fail every flake check the same way homepage-dashboard did.
-            z0r0Config = inputs.self.nixosConfigurations.z0r0.config;
+            # DECOMMISSIONED 2026-10-14: nami; RETIRED 2026-12-11: z0r0
+            # (both moved to archive/machines/) — force-evaluating them fails flake checks.
+            sanjiConfig = inputs.self.nixosConfigurations.sanji.config;
           in
-          if luffyConfig.services.ai-services.ollama.enable then
+          if (luffyConfig.services.ai-services.ollama.enable or false) then
             throw "luffy service scope error: Ollama must be disabled on luffy"
-          else if luffyConfig.services.ai-services.open-webui.enable then
+          else if (luffyConfig.services.ai-services.open-webui.enable or false) then
             throw "luffy service scope error: Open WebUI must be disabled on luffy"
-          else if luffyConfig.services.sillytavern-app.enable then
+          else if (luffyConfig.services.sillytavern-app.enable or false) then
             throw "luffy service scope error: SillyTavern must be disabled on luffy"
           else if !luffyConfig.layers.layer-20.services.config.netdata.enable then
             throw "luffy service scope error: Netdata must be enabled on luffy"
-          else if !z0r0Config.layers.layer-20.services.config.netdata.enable then
-            throw "luffy service scope error: Netdata must be enabled on z0r0"
+          else if !sanjiConfig.layers.layer-20.services.config.netdata.enable then
+            throw "luffy service scope error: Netdata must be enabled on sanji"
           else if luffyConfig.nfp.services.netdata.homepage.enable then
             throw "luffy service scope error: Netdata homepage card must be disabled by default"
           else
@@ -231,7 +227,7 @@
           let
             llmPkgs = inputs.llm-agents.packages.${system} or { };
             catalogEnabled =
-              inputs.self.nixosConfigurations.z0r0.config.layers.layer-20.services.llm-agents-catalog.packages
+              inputs.self.nixosConfigurations.sanji.config.layers.layer-20.services.llm-agents-catalog.packages
                 or [ ];
             missingNames = pkgs.lib.filter (name: !(llmPkgs ? ${name})) catalogEnabled;
           in

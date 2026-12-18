@@ -233,8 +233,8 @@ with lib;
             API_KEY_SECRET=${config.sops.placeholder.extremerouter_api_key}
             EXTREMEROUTER_API_KEY=${config.sops.placeholder.extremerouter_api_key}
             REQUIRE_API_KEY=${boolToString cfg.requireApiKey}
-            LANGFUSE_PUBLIC_KEY=${config.sops.placeholder.langfuse_public_key}
-            LANGFUSE_SECRET_KEY=${config.sops.placeholder.langfuse_secret_key}
+            LANGFUSE_PUBLIC_KEY=${config.sops.placeholder.langfuse_public_key or ""}
+            LANGFUSE_SECRET_KEY=${config.sops.placeholder.langfuse_secret_key or ""}
             LANGFUSE_HOST=http://luffy.nfp.nix:3005
             LANGFUSE_BASE_URL=http://luffy.nfp.nix:3005
             OTEL_EXPORTER_OTLP_ENDPOINT=http://luffy.nfp.nix:3005/api/public/otel
@@ -361,7 +361,11 @@ with lib;
               --db ${cfg.dataDir}/db/data.sqlite \
               --api-key-file ${config.sops.secrets.extremerouter_api_key.path} \
               --machine-id-file ${cfg.dataDir}/machine-id \
-              --env-file ${config.sops.templates."omniroute-env".path} \
+              ${
+                lib.optionalString (
+                  config.sops.templates ? omniroute-env
+                ) "--env-file ${config.sops.templates.omniroute-env.path}"
+              } \
               --llama-url "http://host.containers.internal:8091/v1" \
               --seed-missing-combos || true
           '';
