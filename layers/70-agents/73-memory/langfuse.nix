@@ -1,9 +1,9 @@
 # Tier: 73-memory
 # Module: langfuse.nix
-# Purpose: Langfuse LLM observability, prompt management, and trace telemetry suite.
+# Purpose: Langfuse v3+ LLM observability, prompt management, and OTel trace telemetry suite.
 # Option Path: services.infrastructure.langfuse
 # Enabling Host Tags: pkb-node, homelab
-# RAM Footprint: heavy (>1GB)
+# RAM Footprint: heavy (>2GB: web + worker + ClickHouse UTC + Valkey + MinIO + host Postgres)
 {
   config,
   lib,
@@ -12,30 +12,60 @@
 }:
 {
   options.services.infrastructure.langfuse = {
-    enable = lib.mkEnableOption "Langfuse Observability Platform via OCI Container";
+    enable = lib.mkEnableOption "Langfuse v3+ Observability Platform via OCI Containers";
 
     port = lib.mkOption {
       type = lib.types.port;
       default = 3005;
-      description = "Port for Langfuse dashboard";
+      description = "Port for Langfuse web UI and OTLP HTTP ingestion";
+    };
+
+    dataDir = lib.mkOption {
+      type = lib.types.str;
+      default = "/storage/Services/langfuse";
+      description = "Persistent storage directory on /storage BTRFS pool for ClickHouse, MinIO, and Valkey";
     };
 
     databaseUrl = lib.mkOption {
       type = lib.types.str;
-      default = "postgresql://postgres@127.0.0.1:5432/langfuse";
-      description = "PostgreSQL DB connection string for Langfuse runtime";
+      default = "postgresql://postgres@host.containers.internal:5432/langfuse";
+      description = "PostgreSQL DB connection string for Langfuse v3 runtime";
     };
   };
 
   config =
     let
       cfg = config.services.infrastructure.langfuse;
+      envFile = config.clan.core.vars.generators.langfuse-v3.files."langfuse.env".path;
+      tailnetDomain = config.layers.meta.tailnetDomain or "nfp.nix";
+      s3Env = {
+        LANGFUSE_S3_EVENT_UPLOAD_BUCKET = "langfuse";
+        LANGFUSE_S3_EVENT_UPLOAD_REGION = "auto";
+        LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT = "http://langfuse-minio:9000";
+        LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE = "true";
+        LANGFUSE_S3_MEDIA_UPLOAD_BUCKET = "langfuse";
+        LANGFUSE_S3_MEDIA_UPLOAD_REGION = "auto";
+        LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT = "http://langfuse-minio:9000";
+        LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE = "true";
+        LANGFUSE_S3_BATCH_EXPORT_ENABLED = "true";
+        LANGFUSE_S3_BATCH_EXPORT_BUCKET = "langfuse";
+        LANGFUSE_S3_BATCH_EXPORT_REGION = "auto";
+        LANGFUSE_S3_BATCH_EXPORT_ENDPOINT = "http://langfuse-minio:9000";
+        LANGFUSE_S3_BATCH_EXPORT_FORCE_PATH_STYLE = "true";
+      };
+      commonLangfuseEnv = s3Env // {
+        TZ = "UTC";
+        NODE_ENV = "production";
+        DATABASE_URL = cfg.databaseUrl;
+        CLICKHOUSE_CLUSTER_ENABLED = "false";
+        TELEMETRY_ENABLED = "false";
+      };
     in
     lib.mkMerge [
       {
         nfp.services.langfuse = {
           enable = config.services.infrastructure.langfuse.enable;
-          host = config.networking.hostName;
+          host = "luffy";
           bind = "0.0.0.0";
           port = 3005;
           tailnetName = "langfuse";
@@ -47,10 +77,10 @@
           };
           homepage = {
             enable = true;
-            category = "usopp";
+            category = "luffy";
             order = 35;
             title = "Langfuse";
-            subtitle = "LLM Observability & Traces";
+            subtitle = "LLM Observability & OTel Traces (v3)";
             icon = "langfuse";
             metric = {
               mode = "native-api";
@@ -64,15 +94,36 @@
         };
       }
       (lib.mkIf cfg.enable {
-        clan.core.vars.generators.langfuse = {
+        clan.core.vars.generators.langfuse-v3 = {
           files."langfuse.env" = {
             secret = true;
           };
           script = ''
             NEXTAUTH=$(${pkgs.openssl}/bin/openssl rand -base64 32)
             SALT=$(${pkgs.openssl}/bin/openssl rand -hex 16)
-            echo "NEXTAUTH_SECRET=$NEXTAUTH" > "$out/langfuse.env"
-            echo "SALT=$SALT" >> "$out/langfuse.env"
+            ENC_KEY=$(${pkgs.openssl}/bin/openssl rand -hex 32)
+            CH_PW=$(${pkgs.openssl}/bin/openssl rand -hex 24)
+            MINIO_PW=$(${pkgs.openssl}/bin/openssl rand -hex 24)
+            REDIS_PW=$(${pkgs.openssl}/bin/openssl rand -hex 24)
+            cat > "$out/langfuse.env" <<EOF
+            NEXTAUTH_SECRET=$NEXTAUTH
+            SALT=$SALT
+            ENCRYPTION_KEY=$ENC_KEY
+            CLICKHOUSE_USER=clickhouse
+            CLICKHOUSE_PASSWORD=$CH_PW
+            CLICKHOUSE_URL=http://langfuse-clickhouse:8123
+            CLICKHOUSE_MIGRATION_URL=clickhouse://langfuse-clickhouse:9000
+            MINIO_ROOT_USER=minio
+            MINIO_ROOT_PASSWORD=$MINIO_PW
+            LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID=minio
+            LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY=$MINIO_PW
+            LANGFUSE_S3_MEDIA_UPLOAD_ACCESS_KEY_ID=minio
+            LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY=$MINIO_PW
+            LANGFUSE_S3_BATCH_EXPORT_ACCESS_KEY_ID=minio
+            LANGFUSE_S3_BATCH_EXPORT_SECRET_ACCESS_KEY=$MINIO_PW
+            REDIS_AUTH=$REDIS_PW
+            REDIS_CONNECTION_STRING=redis://default:$REDIS_PW@langfuse-redis:6379
+            EOF
           '';
         };
 
@@ -82,52 +133,152 @@
           databases.langfuse.create.enable = true;
         };
 
-        systemd.services.postgresql-langfuse-setup = {
-          description = "Ensure Postgres permissions for Langfuse";
+        systemd.services.langfuse-init = {
+          description = "Ensure Postgres permissions, /storage dirs, and podman network for Langfuse v3";
           wantedBy = [ "multi-user.target" ];
-          before = [ "podman-langfuse.service" ];
+          before = [
+            "podman-langfuse-clickhouse.service"
+            "podman-langfuse-redis.service"
+            "podman-langfuse-minio.service"
+            "podman-langfuse-worker.service"
+            "podman-langfuse.service"
+          ];
           after = [ "postgresql.service" ];
           requires = [ "postgresql.service" ];
+          unitConfig.RequiresMountsFor = [ "/storage" ];
+          path = [ pkgs.podman ];
           serviceConfig = {
-            User = "postgres";
             Type = "oneshot";
             RemainAfterExit = true;
-            ExecStart = pkgs.writeShellScript "setup-langfuse-db" ''
+            ExecStart = pkgs.writeShellScript "init-langfuse-v3" ''
+              set -euo pipefail
+              install -d -m 0750 ${lib.escapeShellArg cfg.dataDir}
+              install -d -m 0755 \
+                ${lib.escapeShellArg "${cfg.dataDir}/clickhouse/data"} \
+                ${lib.escapeShellArg "${cfg.dataDir}/clickhouse/logs"} \
+                ${lib.escapeShellArg "${cfg.dataDir}/minio/langfuse"} \
+                ${lib.escapeShellArg "${cfg.dataDir}/redis"}
               until ${pkgs.postgresql_16}/bin/pg_isready -q; do
                 sleep 1
               done
-              ${pkgs.postgresql_16}/bin/psql -d langfuse -c "GRANT ALL ON SCHEMA public TO postgres; ALTER SCHEMA public OWNER TO postgres;" || true
+              ${pkgs.util-linux}/bin/runuser -u postgres -- \
+                ${pkgs.postgresql_16}/bin/psql -d langfuse -c "GRANT ALL ON SCHEMA public TO postgres; ALTER SCHEMA public OWNER TO postgres;" || true
+              podman network exists langfuse || podman network create --interface-name podman-langfuse langfuse
             '';
           };
         };
 
-        virtualisation.oci-containers.containers.langfuse = {
-          image = "ghcr.io/langfuse/langfuse:2";
-          ports = [ "${toString cfg.port}:3000" ];
-          environmentFiles = [
-            config.clan.core.vars.generators.langfuse.files."langfuse.env".path
-          ];
-          environment = {
-            PORT = toString cfg.port;
-            HOSTNAME = "0.0.0.0";
-            NODE_ENV = "production";
-            NEXTAUTH_URL = "http://${config.networking.hostName}.${
-              config.layers.meta.tailnetDomain or "nfp.nix"
-            }:${toString cfg.port}";
-            NEXT_PUBLIC_SIGN_UP_DISABLED = "false";
-            NEXT_PUBLIC_LANGFUSE_CLOUD_EDITION = "local";
-            TELEMETRY_ENABLED = "false";
-            DATABASE_URL = cfg.databaseUrl;
+        networking.firewall.interfaces."podman-langfuse".allowedTCPPorts = [ 5432 ];
+
+        virtualisation.oci-containers.containers = {
+          langfuse-clickhouse = {
+            image = "docker.io/clickhouse/clickhouse-server:24.8-alpine";
+            autoStart = true;
+            ports = [ "127.0.0.1:8123:8123" ];
+            environmentFiles = [ envFile ];
+            environment = {
+              TZ = "UTC";
+              CLICKHOUSE_DB = "default";
+            };
+            volumes = [
+              "${cfg.dataDir}/clickhouse/data:/var/lib/clickhouse"
+              "${cfg.dataDir}/clickhouse/logs:/var/log/clickhouse-server"
+            ];
+            extraOptions = [
+              "--network=langfuse"
+              "--health-cmd=wget --no-verbose --tries=1 --spider http://127.0.0.1:8123/ping || exit 1"
+              "--health-interval=10s"
+              "--health-timeout=5s"
+              "--health-retries=5"
+            ];
           };
-          volumes = [
-            "/run/postgresql:/run/postgresql"
-          ];
-          extraOptions = [
-            "--network=host" # Access local postgres easily
-          ];
+
+          langfuse-redis = {
+            image = "docker.io/library/valkey:8-alpine";
+            autoStart = true;
+            cmd = [
+              "sh"
+              "-c"
+              "exec valkey-server --appendonly yes --requirepass \"$REDIS_AUTH\""
+            ];
+            environmentFiles = [ envFile ];
+            volumes = [
+              "${cfg.dataDir}/redis:/data"
+            ];
+            extraOptions = [
+              "--network=langfuse"
+              "--health-cmd=valkey-cli -a \"$REDIS_AUTH\" ping | grep -q PONG"
+              "--health-interval=10s"
+              "--health-timeout=5s"
+              "--health-retries=5"
+            ];
+          };
+
+          langfuse-minio = {
+            image = "docker.io/minio/minio:latest";
+            autoStart = true;
+            cmd = [
+              "server"
+              "/data"
+              "--console-address"
+              ":9001"
+            ];
+            environmentFiles = [ envFile ];
+            volumes = [
+              "${cfg.dataDir}/minio:/data"
+            ];
+            extraOptions = [
+              "--network=langfuse"
+              "--health-cmd=mc ready local || exit 1"
+              "--health-interval=10s"
+              "--health-timeout=5s"
+              "--health-retries=5"
+            ];
+          };
+
+          langfuse-worker = {
+            image = "ghcr.io/langfuse/langfuse-worker:3";
+            autoStart = true;
+            dependsOn = [
+              "langfuse-clickhouse"
+              "langfuse-redis"
+              "langfuse-minio"
+            ];
+            environmentFiles = [ envFile ];
+            environment = commonLangfuseEnv // {
+              PORT = "3030";
+              HOSTNAME = "0.0.0.0";
+            };
+            extraOptions = [
+              "--network=langfuse"
+              "--add-host=host.containers.internal:host-gateway"
+            ];
+          };
+
+          langfuse = {
+            image = "ghcr.io/langfuse/langfuse:3";
+            autoStart = true;
+            dependsOn = [
+              "langfuse-clickhouse"
+              "langfuse-redis"
+              "langfuse-minio"
+            ];
+            ports = [ "${toString cfg.port}:3000" ];
+            environmentFiles = [ envFile ];
+            environment = commonLangfuseEnv // {
+              PORT = "3000";
+              HOSTNAME = "0.0.0.0";
+              NEXTAUTH_URL = "http://${config.networking.hostName}.${tailnetDomain}:${toString cfg.port}";
+              NEXT_PUBLIC_SIGN_UP_DISABLED = "false";
+            };
+            extraOptions = [
+              "--network=langfuse"
+              "--add-host=host.containers.internal:host-gateway"
+            ];
+          };
         };
 
-        # Open firewall for the local port
+        # Open firewall for Langfuse web & OTLP HTTP ingestion on Tailnet/LAN
         networking.firewall.allowedTCPPorts = [ cfg.port ];
       })
     ];

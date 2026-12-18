@@ -175,7 +175,7 @@ with lib;
       {
         nfp.services.extreme-router = {
           enable = config.layers.layer-78.llm-routers.extreme-router.enable;
-          host = "z0r0";
+          host = "luffy";
           port = 20128;
           homepage = {
             enable = true;
@@ -205,12 +205,26 @@ with lib;
           }
         ];
 
-        # Sops secret & environment template for persistent JWT_SECRET and API_KEY_SECRET
-        sops.secrets.extremerouter_api_key = {
-          sopsFile = secretsFile;
-          owner = "root";
-          group = "root";
-          mode = "0400";
+        # Sops secret & environment template for persistent JWT_SECRET, API_KEY_SECRET, and Langfuse/OTEL
+        sops.secrets = {
+          extremerouter_api_key = {
+            sopsFile = secretsFile;
+            owner = "root";
+            group = "root";
+            mode = "0400";
+          };
+          langfuse_public_key = {
+            sopsFile = secretsFile;
+            owner = "root";
+            group = "root";
+            mode = "0400";
+          };
+          langfuse_secret_key = {
+            sopsFile = secretsFile;
+            owner = "root";
+            group = "root";
+            mode = "0400";
+          };
         };
 
         sops.templates."extremerouter-secrets-env" = {
@@ -219,6 +233,13 @@ with lib;
             API_KEY_SECRET=${config.sops.placeholder.extremerouter_api_key}
             EXTREMEROUTER_API_KEY=${config.sops.placeholder.extremerouter_api_key}
             REQUIRE_API_KEY=${boolToString cfg.requireApiKey}
+            LANGFUSE_PUBLIC_KEY=${config.sops.placeholder.langfuse_public_key}
+            LANGFUSE_SECRET_KEY=${config.sops.placeholder.langfuse_secret_key}
+            LANGFUSE_HOST=http://luffy.nfp.nix:3005
+            LANGFUSE_BASE_URL=http://luffy.nfp.nix:3005
+            OTEL_EXPORTER_OTLP_ENDPOINT=http://luffy.nfp.nix:3005/api/public/otel
+            OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+            OTEL_SERVICE_NAME=extreme-router
           '';
           owner = "root";
           group = "root";
@@ -297,6 +318,11 @@ with lib;
             ENABLE_RTK = boolToString cfg.enableRtk;
             ENABLE_HEADROOM = boolToString cfg.enableHeadroom;
             ENABLE_CAVEMAN = boolToString cfg.enableCaveman;
+            STREAM = "true";
+            MAX_RETRIES = "1";
+            TTFT_TIMEOUT_MS = "12000";
+            REASONING_TTFT_TIMEOUT_MS = "20000";
+            HEALTH_CHECK_INTERVAL_MS = "30000";
             CASCADE_AGENT_MODELS = "ollama/qwen3.5:9b,opencode/deepseek-v4,google/gemini-2.5-flash,openrouter/free,hermes/claude-sonnet-4.5,google/gemini-2.5-pro";
           }
           // cfg.extraEnvironment;
@@ -323,7 +349,7 @@ with lib;
         # harmlessly when the DB does not exist yet. Placed before the podman
         # unit because SQLite must not be written while the app is running.
         systemd.services.extreme-router-combos = {
-          description = "ExtremeRouter — merge free-tier connectors into combos";
+          description = "ExtremeRouter — seed SOPS API key and merge free-tier connectors into combos";
           before = [ "podman-extreme-router.service" ];
           wantedBy = [ "multi-user.target" ];
           serviceConfig = {
@@ -332,8 +358,48 @@ with lib;
           };
           script = ''
             ${pkgs.python3}/bin/python3 ${./extreme-router-combos.py} \
-              --db ${cfg.dataDir}/db/data.sqlite || true
+              --db ${cfg.dataDir}/db/data.sqlite \
+              --api-key-file ${config.sops.secrets.extremerouter_api_key.path} \
+              --machine-id-file ${cfg.dataDir}/machine-id \
+              --env-file ${config.sops.templates."omniroute-env".path} \
+              --llama-url "http://host.containers.internal:8091/v1" \
+              --seed-missing-combos || true
           '';
+        };
+
+        systemd.services.fleet-eval-optimizer = {
+          description = "NFP Fleet Eval, Pi/Hermes Watchdog & ExtremeRouter Combo Auto-Optimizer";
+          after = [
+            "network-online.target"
+            "podman-extreme-router.service"
+            "extreme-router-combos.service"
+          ];
+          wants = [
+            "network-online.target"
+            "podman-extreme-router.service"
+          ];
+          path = [ pkgs.systemd ];
+          serviceConfig = {
+            Type = "oneshot";
+            ExecStart = ''
+              ${pkgs.python3}/bin/python3 ${./fleet-eval-optimizer.py} \
+                --base-url http://127.0.0.1:${toString cfg.port} \
+                --api-key-file ${config.sops.secrets.extremerouter_api_key.path} \
+                --db ${cfg.dataDir}/db/data.sqlite \
+                --status-out ${cfg.dataDir}/eval-status.json \
+                --optimize
+            '';
+          };
+        };
+
+        systemd.timers.fleet-eval-optimizer = {
+          description = "Run NFP Fleet Eval & Pi/Hermes Watchdog every 30 minutes";
+          wantedBy = [ "timers.target" ];
+          timerConfig = {
+            OnBootSec = "3min";
+            OnUnitActiveSec = "30min";
+            Persistent = true;
+          };
         };
 
         networking.firewall.interfaces."tailscale0".allowedTCPPorts = [ cfg.port ];

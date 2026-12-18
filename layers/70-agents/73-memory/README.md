@@ -13,7 +13,7 @@ The `73-memory` tier provides long-term agent memory, Personal Knowledge Base (P
 | `everos.nix` | EverOS long-term memory consolidation & dream-cycle background engine. | `layers.layer-73.memory.everos` | 8092 | Always-on systemd service | `pkb-node`, `ai-agent`, `homelab` |
 | `gno.nix` | GNO (Gnosis Knowledge Node) graph-based knowledge lookup daemon. | `layers.layer-73.memory.gno` | 3456 | Always-on systemd service | `pkb-node`, `homelab` |
 | `honcho.nix` | Honcho user profile & memory state engine (containerized API, deriver, Redis). | `services.honcho` | 8000 (Internal) | Always-on OCI container service | `pkb-node`, `ai-agent`, `homelab` |
-| `langfuse.nix` | Langfuse LLM observability, prompt management, and trace telemetry suite. | `services.infrastructure.langfuse` | 3000 | Always-on OCI container service | `pkb-node`, `homelab` |
+| `langfuse.nix` | Langfuse v3+ LLM observability, prompt management, and OTel trace telemetry suite. | `services.infrastructure.langfuse` | 3005 | Always-on OCI container stack | `pkb-node`, `homelab` |
 | `memory-governance.nix` | Swarm memory governance, privacy filters, and policy enforcement daemon. | `layers.layer-73.memory.memory-governance` | None | Always-on systemd service | `pkb-node`, `ai-agent` |
 | `memory-vault.nix` | Memory Vault encrypted key-value store and memory snapshot manager. | `layers.layer-73.memory.memory-vault` | 8093 | Always-on systemd service | `pkb-node`, `ai-agent` |
 
