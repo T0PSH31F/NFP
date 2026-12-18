@@ -144,6 +144,12 @@
       routerEndpoints = config.layers.layer-78.llm-routers.endpoints;
       extremeRouterUrl = routerEndpoints.extremeRouter;
       omniRouteUrl = routerEndpoints.omniRoute;
+      isOmniPrimary =
+        !(config.layers.layer-78.llm-routers.extreme-router.enable or false)
+        && (config.services.ai-services.omniroute.enable or false);
+      localGatewayKeyPlaceholder =
+        if isOmniPrimary then config.sops.placeholder.omniroute_api_key else config.sops.placeholder.extremerouter_api_key;
+      localGatewayKeyEnv = if isOmniPrimary then "OMNIROUTE_API_KEY" else "EXTREMEROUTER_API_KEY";
 
       hermesDesktopPkg =
         if (inputs ? llm-agents && inputs.llm-agents ? outPath) then
@@ -544,8 +550,8 @@
             model:
               provider: extreme-router
               base_url: "${extremeRouterUrl}"
-              default: "DailyDrive"
-              fallback: "Free"
+              default: "fleet-architect"
+              fallback: "fleet-fast-workers"
               api_mode: chat_completions
 
             providers:
@@ -556,7 +562,7 @@
                 fetch_models: true
               extreme-router:
                 base_url: "${extremeRouterUrl}"
-                api_key: "''${EXTREMEROUTER_API_KEY}"
+                api_key: "''${${localGatewayKeyEnv}}"
                 request_timeout_seconds: 180
                 fetch_models: true
               jev:
@@ -582,7 +588,7 @@
                 fetch_models: true
               - name: extreme-router
                 base_url: "${extremeRouterUrl}"
-                api_key: "''${EXTREMEROUTER_API_KEY}"
+                api_key: "''${${localGatewayKeyEnv}}"
                 fetch_models: true
               - name: jev
                 base_url: "http://127.0.0.1:20127/v1"
@@ -608,7 +614,6 @@
               openrouter: round_robin
               nous: fill_first
               opencode: fill_first
-              freellmapi: fill_first
 
             toolsets:
               - hermes-cli
@@ -681,10 +686,8 @@
 
             terminal:
               docker_image: nikolaik/python-nodejs:python3.11-nodejs20
-              docker_forward_env:
-                - FREELMAPI_BASE_URL
-              docker_env:
-                FREELMAPI_BASE_URL: "http://host.docker.internal:3001/v1"
+              docker_forward_env: []
+              docker_env: {}
               singularity_image: docker://nikolaik/python-nodejs:python3.11-nodejs20
               modal_image: nikolaik/python-nodejs:python3.11-nodejs20
               daytona_image: nikolaik/python-nodejs:python3.11-nodejs20
@@ -878,6 +881,8 @@
           OPENAI_API_KEY=${config.sops.placeholder.extremerouter_api_key}
           EXTREMEROUTER_API_KEY=${config.sops.placeholder.extremerouter_api_key}
           OMNIROUTE_API_KEY=${config.sops.placeholder.omniroute_api_key}
+          OPENROUTER_API_KEY=${config.sops.placeholder.openrouter_api_key_2}
+          NOUS_API_KEY=${config.sops.placeholder.nous_api_key}
         '';
       };
 
@@ -919,7 +924,7 @@
           OLLAMA_API_KEY=${config.sops.placeholder.ollama_api_key}
           ANTHROPIC_API_KEY=${config.sops.placeholder.anthropic_api_key}
           # ExtremeRouter & OmniRoute integration
-          OPENAI_API_KEY=${config.sops.placeholder.extremerouter_api_key}
+          OPENAI_API_KEY=${localGatewayKeyPlaceholder}
           EXTREMEROUTER_API_KEY=${config.sops.placeholder.extremerouter_api_key}
           EXTREMEROUTER_BASE_URL=${extremeRouterUrl}
           OPENAI_BASE_URL=${extremeRouterUrl}
@@ -982,8 +987,9 @@
           # ── Langfuse Tracing ─────────────────────────────────────────
           HERMES_LANGFUSE_PUBLIC_KEY=${config.sops.placeholder.langfuse_public_key}
           HERMES_LANGFUSE_SECRET_KEY=${config.sops.placeholder.langfuse_secret_key}
-          HERMES_LANGFUSE_BASE_URL=http://127.0.0.1:3005
+          HERMES_LANGFUSE_BASE_URL=http://luffy.nfp.nix:3005
           HERMES_LANGFUSE_ENV=production
+          OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318
 
           # ── API Server ───────────────────────────────────────────────
           API_SERVER_KEY=${config.sops.placeholder.opencode_token}

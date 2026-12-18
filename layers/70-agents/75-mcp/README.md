@@ -15,5 +15,9 @@ The `75-mcp` tier is responsible for Model Context Protocol (MCP) server integra
 
 ## Tier Relationships
 
-- **Consumed by Harnesses**: MCP server definitions from `server-catalog.nix` are imported and exposed to agent harnesses in `71-harness` (OpenCode, Hermes, Antigravity) via `~/.config/opencode/mcp.json` and Hermes tool registries.
-- **Connects to Services & Memory**: MCP tool adapters interface with databases in `25-data` and memory services in `73-memory` (Brain-service, ContextForge).
+- **Consumed by Harnesses**: MCP server definitions from `server-catalog.nix` (including `serena` LSP symbol editing, `context7` library docs, `codegraph`, `mcp-nixos`, `brain-service`, `honcho`, `nfp-todo`) are unified behind `mcptoon` and exposed to agent harnesses in `71-harness` (OpenCode, Hermes, Antigravity).
+- **Connects to Services & Memory**: MCP tool adapters interface with databases in `25-data` and memory services in `73-memory` (`brain-service`, `honcho`).
+- **Browser Layer Routing**:
+  - `CamoFox` (`:9377`): Reserved for anti-bot / multi-account browser sessions.
+  - `Crawl4AI` (`:32775`): Static / bulk web scraping.
+  - `Skyvern` (`:32776`): Flagged redundant and retired from `machines/luffy/containers.nix`.
