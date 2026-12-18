@@ -13,6 +13,7 @@ in
 {
   options.layers.layer-10.system.security = {
     clamavDaemon = lib.mkEnableOption "ClamAV resident daemon and nightly scheduled scan";
+    clamavNightlyScan = lib.mkEnableOption "Nightly ClamAV clamscan oneshot timer (MemoryMax=1500M, no resident clamd)";
   };
 
   config = {
@@ -41,8 +42,29 @@ in
           "/var/tmp"
           "/var/lib/calibre-web"
           "/var/lib/filebrowser"
-          "/storage/Media/qbittorrent"
+          "/Vegapunk_Records/Media/qbittorrent"
         ];
+      };
+    };
+
+    systemd.services.clamav-nightly-scan = lib.mkIf (cfg.clamavNightlyScan && !cfg.clamavDaemon) {
+      description = "Nightly ClamAV oneshot malware scan";
+      after = [ "clamav-freshclam.service" ];
+      serviceConfig = {
+        Type = "oneshot";
+        MemoryMax = "1500M";
+        Nice = 19;
+        IOSchedulingClass = "idle";
+        ExecStart = "${pkgs.clamav}/bin/clamscan -r -i --max-filesize=100M --max-scansize=250M /home /var/lib/calibre-web /var/lib/filebrowser /Vegapunk_Records/Media/qbittorrent";
+      };
+    };
+
+    systemd.timers.clamav-nightly-scan = lib.mkIf (cfg.clamavNightlyScan && !cfg.clamavDaemon) {
+      description = "Nightly ClamAV oneshot scan timer";
+      wantedBy = [ "timers.target" ];
+      timerConfig = {
+        OnCalendar = "*-*-* 04:00:00";
+        Persistent = true;
       };
     };
 

@@ -9,6 +9,7 @@
   boot = {
     kernelModules = [ "kvm-intel" ];
     initrd = {
+      systemd.enable = true;
       availableKernelModules = [
         "vmd"
         "xhci_pci"
@@ -24,8 +25,11 @@
         bypassWorkqueues = true;
       };
     };
-    kernelParams = [ "systemd.gpt_auto=0" ];
+    kernelParams = [
+      "systemd.gpt_auto=0"
+    ];
   };
+  boot.resumeDevice = "/dev/mapper/crypted";
 
   # Filesystems (btrfs subvolumes with zstd compression)
   fileSystems = {
@@ -95,10 +99,12 @@
     };
   };
 
-  # Swap Configuration (32GB backing disk swap beneath zram)
+  # Swap Configuration (1x RAM = 16 GiB nodatacow swapfile in @persist, outside @home)
   swapDevices = [
     {
       device = "/persist/swapfile";
+      size = 16 * 1024;
+      options = [ "discard=once" ];
       priority = 10;
     }
   ];

@@ -2,6 +2,7 @@
 # System optimization, stability, and performance tuning
 {
   lib,
+  pkgs,
   ...
 }:
 {
@@ -28,10 +29,17 @@
       "vm.vfs_cache_pressure" = lib.mkDefault 50;
       "vm.dirty_ratio" = lib.mkDefault 10;
       "vm.dirty_background_ratio" = lib.mkDefault 5;
-      "vm.oom_kill_allocating_task" = lib.mkDefault 1;
+      # Score processes via oom_score instead of killing whichever process
+      # hits an order>=3 page fault (which previously killed the compositor).
+      "vm.oom_kill_allocating_task" = lib.mkDefault 0;
+      # Keep kswapd/compaction proactive so GPU UMA + zram maintain order>=3 pages.
+      "vm.watermark_scale_factor" = lib.mkDefault 100;
       "fs.inotify.max_user_watches" = lib.mkForce 524288;
 
       # Network buffers (Performance tuning for LAN & WAN)
+      "net.core.default_qdisc" = lib.mkDefault "fq";
+      "net.ipv4.tcp_congestion_control" = lib.mkDefault "bbr";
+      "net.ipv4.tcp_mtu_probing" = lib.mkDefault 1;
       "net.core.rmem_max" = lib.mkDefault 134217728;
       "net.core.wmem_max" = lib.mkDefault 134217728;
       "net.ipv4.tcp_rmem" = lib.mkDefault "4096 87380 67108864";
@@ -57,6 +65,8 @@
   systemd = {
     oomd = {
       enable = lib.mkDefault true;
+      enableRootSlice = lib.mkDefault true;
+      enableSystemSlice = lib.mkDefault true;
       enableUserSlices = lib.mkDefault true;
       settings.OOM = {
         SwapUsedLimit = lib.mkDefault "85%";
@@ -69,6 +79,10 @@
     user.slices.session.sliceConfig = {
       ManagedOOMPreference = lib.mkDefault "omit";
     };
+
+    # Protect critical remote access & mesh daemons from oomd
+    services.sshd.serviceConfig.ManagedOOMPreference = lib.mkDefault "avoid";
+    services.tailscaled.serviceConfig.ManagedOOMPreference = lib.mkDefault "avoid";
 
     # Faster boot: do not block on udev settle or network
     services.systemd-udev-settle.enable = lib.mkDefault false;
@@ -88,7 +102,7 @@
       enableNotifications = true;
       extraArgs = [
         "--prefer"
-        "^(Web Content|Isolated Web Co|QtWebEngineProc|electron|chromium|firefox|brave)$"
+        "^(Web Content|Isolated Web Co|QtWebEngineProc|electron|chromium|firefox|brave|voxtype|llama-server)$"
         "--avoid"
         "^(Hyprland|hyprland|umbriel|Umbriel|noctalia|Noctalia|sshd|systemd|greetd|extreme-router|omniroute|brain-service|caddy|calibre-web|nix-daemon|nix|nix-build|clan|nixos-rebuild|glados.*|jarvis.*|agy|ghostty|neovim|nvim)$"
         "--ignore"
@@ -102,9 +116,9 @@
     # Conflict resolution: keep systembus-notify enabled for smartd / desktop alerts
     systembus-notify.enable = lib.mkForce true;
 
-    # Explicitly disable conflicting power services (managed elsewhere)
-    thermald.enable = lib.mkForce false;
-    auto-cpufreq.enable = lib.mkForce false;
+    # Allow per-host/hardware layers to enable thermald/auto-cpufreq without mkForce conflicts
+    thermald.enable = lib.mkDefault false;
+    auto-cpufreq.enable = lib.mkDefault false;
 
     # SSD TRIM support
     fstrim = {
@@ -112,10 +126,12 @@
       interval = lib.mkDefault "weekly";
     };
 
-    # SMART monitoring for disk health
+    # SMART monitoring for disk health & scheduled self-tests
     smartd = {
       enable = lib.mkDefault true;
       autodetect = true;
+      notifications.systembus-notify.enable = lib.mkDefault true;
+      defaults.monitored = lib.mkDefault "-a -o on -S on -n standby,q -s (S/../.././02|L/../../7/04) -W 4,45,55";
     };
 
     # Fail2ban for basic SSH/auth security
@@ -132,4 +148,6 @@
       ];
     };
   };
+
+  environment.systemPackages = [ pkgs.smartmontools ];
 }
