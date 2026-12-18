@@ -43,7 +43,7 @@
 | `https://headscale.lovelain.duckdns.org` | 8086 | Headscale | CLI `headscale` on luffy |
 | `https://matrix.lovelain.duckdns.org` | 8443 | Matrix Synapse | Admin: `t0psh31f` |
 | `https://element.lovelain.duckdns.org` | 8444 | Element Web | Login via Matrix |
-| `https://crawl4ai.lovelain.duckdns.org` | 32775 | Crawl4AI | No auth |
+| `https://crawl4ai.nfp.nix` | 32775 | Crawl4AI | Tailnet-only (no public WAN route) |
 | `https://skyvern.lovelain.duckdns.org` | 32776 | Skyvern UI | Set on first login |
 | `https://simstudio.lovelain.duckdns.org` | 32790 | Sim Studio | No auth |
 | `https://maxkb.lovelain.duckdns.org` | 32784 | MaxKB | `admin` / `admin` |

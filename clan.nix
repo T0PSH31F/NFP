@@ -90,6 +90,7 @@ in
           input = "self";
         };
         roles.server.machines.luffy = { };
+        roles.client.machines.sanji = { };
       };
 
       matrix-synapse = {
@@ -125,41 +126,6 @@ in
       imports = [
         ./machines/luffy/default.nix
         ./all-layers.nix
-        (
-          {
-            inputs,
-            pkgs,
-            lib,
-            ...
-          }:
-          {
-            # nixarr-py rebuild: nixarr/lib/nixarr-py/python-deps.nix keys a
-            # Jellyfin OpenAPI-spec hash table that stops at 10.11.11, but
-            # current nixpkgs ships jellyfin 12.2. Every nixarr settings-sync
-            # unit (prowlarr, radarr, sonarr, …) forces nixarr-py, so luffy
-            # fails to evaluate with `attribute '"12.2"' missing`.
-            #
-            # jellyfin-py is only a generated API client for Jellyfin<->radarr
-            # app-config mapping, so building it against the newest spec nixarr
-            # actually hashes (10.11.11) is safe. The real Jellyfin *server*
-            # stays at 12.2 — only the API-client input spec is pinned back.
-            nixarr.nixarr-py.package = lib.mkForce (
-              pkgs.python3Packages.buildPythonPackage {
-                pname = "nixarr-py";
-                version = "0.1.0";
-                pyproject = true;
-                src = inputs.nixarr.outPath + "/nixarr/lib/nixarr-py";
-                build-system = [ pkgs.python3Packages.setuptools ];
-                dependencies = pkgs.callPackage (inputs.nixarr.outPath + "/nixarr/lib/nixarr-py/python-deps.nix") {
-                  jellyfin = pkgs.jellyfin.overrideAttrs (_old: {
-                    version = "10.11.11";
-                    __intentionallyOverridingVersion = true;
-                  });
-                };
-              }
-            );
-          }
-        )
       ];
     };
 

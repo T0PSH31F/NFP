@@ -69,19 +69,13 @@
   # Insecure-but-required pins. Prune entries when the dependent package moves
   # to a supported version.
   nixpkgs.config.permittedInsecurePackages = [
-    "beekeeper-studio-5.5.7"
-    "beekeeper-studio-6.1.4" # current nixpkgs version (insecure-listed)
-    "olm-3.2.16"
-    "nodejs-20.20.2"
-    "nodejs-slim-20.20.2"
-    "webull-desktop-9.3.0"
-    "webull-desktop-9.15.0"
-    "qutebrowser-3.7.0" # eMudhra TLS advisory in nixpkgs 26.11 (enabled on z0r0)
-    "electron-40.10.5"
-    "electron-41.10.3"
-    "electron-41.10.6"
-    "electron-41.10.7" # hermes-desktop / hermes-one / paseo-desktop (electron_41 pin)
-    "pnpm-10.29.2"
+    "beekeeper-studio-6.1.4" # layers/60-gui-programs/64-development/dev-tools.nix
+    "olm-3.2.16" # matrix-synapse / mautrix bridges / element-web
+    "webull-desktop-9.15.0" # layers/60-gui-programs/63-documents/default.nix
+    "qutebrowser-3.7.0" # layers/60-gui-programs/61-browsers/qutebrowser.nix (eMudhra TLS advisory)
+    "electron-40.10.5" # active EOL electron_40 consumer in sanji closure
+    "electron-41.10.7" # hermes-desktop / hermes-one / paseo-desktop
+    "pnpm-10.29.2" # layers/50-cli-tui-programs/packages-dev.nix
   ];
 
   # Bootloader & Boot Animation

@@ -91,7 +91,8 @@ with lib;
         };
       };
 
-      networking.firewall.allowedTCPPorts = [ cfg.sttPort ] ++ (lib.optional cfg.useXTTSv2 cfg.ttsPort);
+      networking.firewall.interfaces."tailscale0".allowedTCPPorts =
+        [ cfg.sttPort ] ++ (lib.optional cfg.useXTTSv2 cfg.ttsPort);
 
       environment.persistence."/persist" =
         lib.mkIf (config.layers.layer-10.system.config.impermanence.enable or false)

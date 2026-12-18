@@ -3,25 +3,21 @@
 
   nixConfig = {
     extra-substituters = [
-      "https://cache.nixos.org"
       "https://cache.lantian.pub/lantian"
       "https://cache.numtide.com"
       "https://hyprland.cachix.org"
       "https://nix-community.cachix.org"
       "https://noctalia.cachix.org"
-      "https://numtide.cachix.org"
       "https://vicinae.cachix.org"
       "https://niri.cachix.org"
       "https://yazelix.cachix.org"
     ];
     extra-trusted-public-keys = [
-      "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
       "lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ="
       "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
       "hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc="
       "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
       "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
-      "numtide.cachix.org-1:vSxzZPSh9OCpqJc572Mk9BdbrGMNSbR4F5O4/jVtHK8="
       "vicinae.cachix.org-1:1kDrfienkGHPYbkpNj1mWTr7Fm1+zcenzgTizIcI3oc="
       "niri.cachix.org-1:Wv0OmO7PsuocRKzfDoJ3mulSl7Z6oezYhGhR+3W2964="
       "yazelix.cachix.org-1:ZgxIjQvaP0VTWL8Racx27mpUNzDJ97xC2y7QWYjmGNM="
@@ -71,6 +67,7 @@
     # ── Desktop & UI Runtimes ───────────────────────────────────
     dsh-nix = {
       url = "github:Samuka007/dsh-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
     niri = {
       url = "github:sodiboo/niri-flake";
@@ -170,7 +167,6 @@
       # substituter + trusted key, which are already configured system-wide.
       inputs = {
         flake-parts.follows = "flake-parts";
-        treefmt-nix.follows = "clan-core/treefmt-nix";
         systems.follows = "systems";
       };
     };
@@ -302,17 +298,7 @@
               localSystem = system;
               config = {
                 allowUnfree = true;
-                permittedInsecurePackages = [
-                  "beekeeper-studio-5.5.7"
-                  "olm-3.2.16"
-                  "nodejs-20.20.2"
-                  "nodejs-slim-20.20.2"
-                  "webull-desktop-9.3.0"
-                  "electron-40.10.5"
-                  "electron-41.10.3"
-                  "electron-41.10.6"
-                  "pnpm-10.29.2"
-                ];
+                permittedInsecurePackages = [ ];
               };
             };
         };

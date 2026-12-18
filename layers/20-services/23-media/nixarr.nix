@@ -5,6 +5,7 @@
   config,
   lib,
   pkgs,
+  inputs,
   ...
 }:
 with lib;
@@ -35,6 +36,24 @@ in
   };
 
   config = mkIf cfg.enable {
+    # nixarr-py rebuild: nixarr/lib/nixarr-py/python-deps.nix keys a Jellyfin
+    # OpenAPI-spec hash table that stops at 10.11.11 while nixpkgs ships 12.2.
+    nixarr.nixarr-py.package = lib.mkForce (
+      pkgs.python3Packages.buildPythonPackage {
+        pname = "nixarr-py";
+        version = "0.1.0";
+        pyproject = true;
+        src = inputs.nixarr.outPath + "/nixarr/lib/nixarr-py";
+        build-system = [ pkgs.python3Packages.setuptools ];
+        dependencies = pkgs.callPackage (inputs.nixarr.outPath + "/nixarr/lib/nixarr-py/python-deps.nix") {
+          jellyfin = pkgs.jellyfin.overrideAttrs (_old: {
+            version = "10.11.11";
+            __intentionallyOverridingVersion = true;
+          });
+        };
+      }
+    );
+
     # NixOS Nixarr module options
     nixarr = {
       enable = true;
@@ -283,10 +302,86 @@ in
           }
         );
 
-    systemd.services.jellyfin = mkIf (config.layers.layer-20.services.auth.authentik.enable or false) {
-      after = [ "jellyfin-sso-config.service" ];
-      requires = [ "jellyfin-sso-config.service" ];
+    users.users.jellyfin.extraGroups = [
+      "video"
+      "render"
+    ];
+
+    systemd.services.jellyfin-plugins-config = {
+      description = "Register Jellyfin Netflix-experience plugin repositories (Jellyfin Enhanced, Intro Skipper, Gelato)";
+      wantedBy = [ "multi-user.target" ];
+      before = [ "jellyfin.service" ];
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+      };
+      script = ''
+                SYS_XML="${cfg.stateDir}/jellyfin/config/system.xml"
+                if [ -f "$SYS_XML" ]; then
+                  ${pkgs.python3}/bin/python3 - "$SYS_XML" <<'PY'
+        import os
+        import sys
+        import xml.etree.ElementTree as ET
+
+        sys_xml = sys.argv[1]
+        repos = [
+            ("Jellyfin Stable", "https://repo.jellyfin.org/files/plugin/manifest.json"),
+            ("Jellyfin Enhanced", "https://raw.githubusercontent.com/n00bcodr/jellyfin-plugins/main/manifest.json"),
+            ("Intro Skipper", "https://intro-skipper.org/manifest.json"),
+            ("Gelato", "https://raw.githubusercontent.com/lostb1t/Gelato/refs/heads/gh-pages/repository.json"),
+        ]
+
+        try:
+            tree = ET.parse(sys_xml)
+        except ET.ParseError as exc:
+            print(f"Skipping plugin repository seed; failed to parse {sys_xml}: {exc}", file=sys.stderr)
+            sys.exit(0)
+
+        root = tree.getroot()
+        repos_el = root.find("PluginRepositories")
+        if repos_el is None:
+            repos_el = ET.SubElement(root, "PluginRepositories")
+
+        existing_urls = {
+            (el.findtext("Url") or "").strip()
+            for el in repos_el.findall("RepositoryInfo")
+        }
+
+        changed = False
+        for name, url in repos:
+            if url not in existing_urls:
+                info = ET.SubElement(repos_el, "RepositoryInfo")
+                ET.SubElement(info, "Name").text = name
+                ET.SubElement(info, "Url").text = url
+                ET.SubElement(info, "Enabled").text = "true"
+                changed = True
+
+        if changed:
+            ET.indent(tree, space="  ")
+            tmp_path = sys_xml + ".tmp"
+            tree.write(tmp_path, encoding="utf-8", xml_declaration=True)
+            os.chmod(tmp_path, 0o644)
+            os.replace(tmp_path, sys_xml)
+        PY
+                  chown jellyfin:media "$SYS_XML" || true
+                fi
+      '';
     };
+
+    systemd.services.jellyfin = mkMerge [
+      {
+        after = [ "jellyfin-plugins-config.service" ];
+        wants = [ "jellyfin-plugins-config.service" ];
+      }
+      (mkIf (config.layers.layer-20.services.auth.authentik.enable or false) {
+        after = [ "jellyfin-sso-config.service" ];
+        requires = [ "jellyfin-sso-config.service" ];
+      })
+      (mkIf (config.hardware.nvidia.enable or false) {
+        serviceConfig.PrivateDevices = mkForce false;
+        environment.LD_LIBRARY_PATH = mkDefault "/run/opengl-driver/lib";
+      })
+    ];
 
     services.audiobookshelf = {
       host = lib.mkForce "0.0.0.0";

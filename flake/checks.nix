@@ -32,10 +32,19 @@
               touch $out
             '';
 
-        docs-drift = pkgs.runCommand "check-docs-drift" { } ''
-          test -f ${../layers/00-cyberia/01-docs/ports.md}
-          touch $out
-        '';
+        docs-drift =
+          pkgs.runCommand "check-docs-drift"
+            {
+              nativeBuildInputs = [
+                pkgs.bash
+                pkgs.gnugrep
+                pkgs.coreutils
+              ];
+            }
+            ''
+              bash ${../.}/layers/00-cyberia/06-scripts/check-ports-drift.sh
+              touch $out
+            '';
 
         homepage-lovable-archived = pkgs.runCommand "check-homepage-lovable-archived" { } ''
           if [ -d "${../.}/layers/00-cyberia/02-assets/Homepage-Dashboard" ]; then
@@ -46,6 +55,42 @@
         '';
 
         mcp-containment-check =
+          let
+            inherit (pkgs) lib;
+            agentContainers = [
+              "honcho-api"
+              "honcho-deriver"
+              "langfuse"
+              "langfuse-worker"
+              "langfuse-clickhouse"
+              "langfuse-redis"
+              "langfuse-minio"
+              "extreme-router"
+              "omniroute"
+              "mission-control"
+              "sim-studio-ui"
+              "spacedrive"
+              "xttsv2"
+              "localai"
+              "gno"
+            ];
+            checkLatestOnHost =
+              hostName:
+              let
+                containers = inputs.self.nixosConfigurations.${hostName}.config.virtualisation.oci-containers.containers or { };
+                bad = lib.filterAttrs (
+                  name: c: lib.elem name agentContainers && lib.hasSuffix ":latest" (c.image or "")
+                ) containers;
+              in
+              if bad != { } then
+                throw "mcp-containment-check error on ${hostName}: :latest OCI image tag in ${builtins.toJSON (lib.mapAttrs (_: v: v.image) bad)}"
+              else
+                hostName;
+            _checkedHosts = map checkLatestOnHost [
+              "sanji"
+              "luffy"
+            ];
+          in
           pkgs.runCommand "check-mcp-containment"
             {
               nativeBuildInputs = [
@@ -71,6 +116,15 @@
                 echo "ERROR: Known nonexistent npm package referenced in layers/70-agents"
                 exit 1
               fi
+
+              # 4. No unpinned git+https:// MCP entries (must include @<40-char-sha>)
+              if grep -rnE '"git\+https://[^"@]+"' ${../layers/70-agents/75-mcp} >/dev/null 2>&1; then
+                echo "ERROR: Unpinned git+https:// MCP dependency (missing @<40-char-sha>) found in layers/70-agents/75-mcp"
+                exit 1
+              fi
+
+              # 5. Evaluated agent OCI containers on sanji & luffy must not use :latest
+              echo "Verified pinned agent OCI images on: ${lib.concatStringsSep ", " _checkedHosts}"
 
               touch $out
             '';
@@ -376,6 +430,31 @@
               echo "tailnet-dns-guard: all 8 checks passed"
               touch $out
             '';
+
+        port-collision-check =
+          let
+            inherit (pkgs) lib;
+            checkHost =
+              hostName:
+              let
+                svcs = inputs.self.nixosConfigurations.${hostName}.config.nfp.services or { };
+                enabled = lib.filterAttrs (_: s: (s.enable or false) && (s.port or 0) > 0) svcs;
+                byPort = lib.groupBy (name: toString enabled.${name}.port) (builtins.attrNames enabled);
+                collisions = lib.filterAttrs (_port: names: builtins.length names > 1) byPort;
+              in
+              if collisions != { } then
+                throw "port-collision-check error on ${hostName}: ${builtins.toJSON collisions}"
+              else
+                hostName;
+            checked = map checkHost [
+              "sanji"
+              "luffy"
+            ];
+          in
+          pkgs.runCommand "check-port-collision" { } ''
+            echo "port-collision-check passed for: ${lib.concatStringsSep ", " checked}"
+            touch $out
+          '';
       };
     };
 }

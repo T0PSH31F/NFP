@@ -89,7 +89,7 @@ with lib;
       # Containers
       virtualisation.oci-containers.containers = {
         honcho-api = {
-          image = "ghcr.io/plastic-labs/honcho:latest"; # nicepkg/honcho on ghcr no longer exists (403)
+          image = "ghcr.io/plastic-labs/honcho@sha256:950a1695fd3b855900283c66f425f3a599ae4809b01e0c671a7d43e3d4e0d8b0"; # nicepkg/honcho on ghcr no longer exists (403)
           ports = [ "0.0.0.0:${toString cfg.port}:8000" ];
           environment = {
             CACHE__ENABLED = "true";
@@ -121,7 +121,7 @@ with lib;
         };
 
         honcho-deriver = mkIf cfg.enableDeriver {
-          image = "ghcr.io/plastic-labs/honcho:latest"; # nicepkg/honcho on ghcr no longer exists (403)
+          image = "ghcr.io/plastic-labs/honcho@sha256:950a1695fd3b855900283c66f425f3a599ae4809b01e0c671a7d43e3d4e0d8b0"; # nicepkg/honcho on ghcr no longer exists (403)
           cmd = [
             "/app/.venv/bin/python3"
             "-m"
@@ -160,7 +160,7 @@ with lib;
         };
       };
 
-      # Tailscale-only exposure so all fleet agents (sanji, z0r0, luffy) can reach Honcho
+      # Tailscale-only exposure so all fleet agents (sanji, luffy) can reach Honcho
       networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ cfg.port ];
 
       # Data directory

@@ -59,7 +59,7 @@ jobs:
         run: jq -e '.features | all(has("id") and has("verification") and has("state") and has("claimedBy") and has("blockedReason") and (.evidence | all(type == "object" and has("sha") and has("command") and has("output") and has("at"))))' feature_list.json
       - name: Evaluate fleet host configurations
         run: |
-          for host in luffy sanji z0r0; do
+          for host in luffy sanji; do
             nix eval --raw ".#nixosConfigurations.${host}.config.system.build.toplevel.drvPath" > /dev/null
           done
       - name: Run non-VM flake checks
@@ -144,7 +144,7 @@ jobs:
           chmod 700 "$RUNNER_TEMP/bin/ssh"
           export PATH="$RUNNER_TEMP/bin:$PATH"
           self=$(uname -n)
-          for host in luffy sanji z0r0; do
+          for host in luffy sanji; do
             if [ "$host" != "$self" ]; then
               clan machines update --host-key-check accept-new --build-host root@luffy.nfp.nix --upload-inputs --option builders "" --option max-jobs 1 "$host"
             fi
