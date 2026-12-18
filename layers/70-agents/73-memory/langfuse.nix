@@ -264,6 +264,7 @@
             ];
             extraOptions = [
               "--network=langfuse"
+              "--user=0:0"
               "--memory=512m"
             ];
           };

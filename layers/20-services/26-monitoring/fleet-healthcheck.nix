@@ -236,6 +236,7 @@ in
         description = "Contract-Driven Fleet Healthcheck Runner";
         after = [ "network-online.target" ];
         wants = [ "network-online.target" ];
+        path = [ pkgs.bash ];
         serviceConfig = {
           Type = "oneshot";
           ExecStart = "${runnerScript}/bin/fleet-healthcheck-runner";

@@ -8,24 +8,21 @@ _:
       ports = [ "32790:3000" ];
     };
 
-    spacedrive = {
-      image = "ghcr.io/spacedriveapp/spacedrive/server@sha256:fd3bc896f3a5b8e429e008cedde361d6b9468c48d8c81996fdb1d99e90e0837b";
-      ports = [
-        "32768:7373"
-        "32769:8080"
-      ];
-      volumes = [ "/var/lib/spacedrive:/data" ];
-      environment = {
-        SD_AUTH = "disabled";
-      };
-    };
+    # Removed: spacedrive (disabled per operator request)
+    # spacedrive = {
+    #   image = "ghcr.io/spacedriveapp/spacedrive/server@sha256:fd3bc896f3a5b8e429e008cedde361d6b9468c48d8c81996fdb1d99e90e0837b";
+    #   ports = [
+    #     "32768:7373"
+    #     "32769:8080"
+    #   ];
+    #   volumes = [ "/var/lib/spacedrive:/data" ];
+    #   environment = {
+    #     SD_AUTH = "disabled";
+    #   };
+    # };
 
     # Removed: homepage-dashboard
     # Replaced by the declarative NixOS native service at port 3007.
     # Caddy now reverse-proxies lovelain.duckdns.org → localhost:3007.
   };
-
-  systemd.tmpfiles.rules = [
-    "d /var/lib/spacedrive 0755 root root -"
-  ];
 }

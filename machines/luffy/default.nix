@@ -158,7 +158,7 @@ in
   layers.layer-20.services.config.flaresolverr.enable = true;
   layers.layer-20.services.config.romm.remoteRoms.enable = true;
   layers.layer-20.services.config.jackett.enable = false;
-  layers.layer-20.services.config.netdata.enable = true;
+  layers.layer-20.services.config.netdata.enable = lib.mkForce false;
 
   services.feishin = {
     enable = true;
@@ -179,13 +179,13 @@ in
       remoteHost = "luffy.nfp.nix";
     };
     aionui = {
-      enable = true;
-      client.enable = true;
+      enable = false;
+      client.enable = false;
       remoteHost = "luffy.nfp.nix";
     };
     mission-control = {
-      enable = true;
-      client.enable = true;
+      enable = false;
+      client.enable = false;
       remoteHost = "luffy.nfp.nix";
     };
   };

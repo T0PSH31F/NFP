@@ -194,7 +194,7 @@
     environmentFile = config.sops.templates."omniroute-env".path;
   };
 
-  layers.layer-20.services.config.netdata.enable = true;
+  layers.layer-20.services.config.netdata.enable = lib.mkForce false;
   layers.layer-76.orchestrators = {
     paperclip = {
       enable = false;
@@ -203,12 +203,12 @@
     };
     aionui = {
       enable = false;
-      client.enable = true;
+      client.enable = false;
       remoteHost = "luffy.nfp.nix";
     };
     mission-control = {
       enable = false;
-      client.enable = true;
+      client.enable = false;
       remoteHost = "luffy.nfp.nix";
     };
   };
