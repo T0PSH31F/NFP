@@ -350,9 +350,21 @@ in
   # 02.1 - HARDWARE & PERFORMANCE OPTIMIZATION (Area-51 R5: i9-9980XE + 62 GiB RAM + Quadro P620)
   # ============================================================================
   powerManagement.cpuFreqGovernor = lib.mkDefault "schedutil";
-  # Disable laptop TLP on desktop server so USB storage (luffy_storage_nate) isn't autosuspended
+  # Disable laptop TLP on desktop server so USB storage (e.g. Backup_1) isn't autosuspended
   services.tlp.enable = lib.mkForce false;
   services.thermald.enable = true;
+
+  # Alienware Area-51 R5 LED controller (187c:0550) via OpenRGB + I2C
+  services.hardware.openrgb = {
+    enable = true;
+    package = pkgs.openrgb-with-all-plugins;
+    motherboard = "intel";
+  };
+  hardware.i2c.enable = true;
+  services.udev.extraRules = ''
+    SUBSYSTEM=="usb", ATTRS{idVendor}=="187c", ATTRS{idProduct}=="0550", TAG+="uaccess"
+    KERNEL=="hidraw*", ATTRS{idVendor}=="187c", ATTRS{idProduct}=="0550", TAG+="uaccess"
+  '';
 
   # Larger /tmp tmpfs on 62 GiB host for parallel Nix/Rust/C++ builds
   boot.tmp.tmpfsSize = "16G";
