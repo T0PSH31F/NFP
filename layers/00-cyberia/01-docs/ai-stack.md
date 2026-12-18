@@ -6,48 +6,40 @@
 
 ```mermaid
 graph TB
-    subgraph "LLM Routing"
-        FR[freellmapi<br/>:3003]
-        OR[OpenRouter]
-        GC[Gemini/Cerebras/Groq/Nous<br/>via Hermes providers]
+    subgraph "LLM Routing (luffy + sanji)"
+        JEV[nfp-jev-classifier<br/>:20127]
+        XR[ExtremeRouter<br/>luffy:20128]
+        OR[OmniRoute<br/>luffy:20129]
     end
 
     subgraph "Agent Layer"
         H[hermes-agent<br/>:8085 gateway<br/>:9119 dashboard]
-        HC[hermes CLI]
-        HD[hermes desktop<br/>Electron app]
+        PI[pi-durable-daemon<br/>:8089]
+        OC[opencode / claude-code]
     end
 
-    subgraph "MCP Servers"
+    subgraph "MCP Gateway (mcptoon)"
+        SR[serena<br/>LSP symbol code]
+        C7[context7<br/>library docs]
+        CG[codegraph<br/>AST graph]
         BM[brain-service MCP<br/>PKB RAG]
-        MM[mistral-mcp<br/>Mistral AI]
-        NC[ncp<br/>semantic MCP gateway]
-        FG[forage-mcp<br/>tool discovery]
         HM[himalaya-mcp<br/>email]
     end
 
     subgraph "Tools & Infrastructure"
         O[Ollama :11434<br/>local embeddings]
         PG[PostgreSQL :5432<br/>PGVector]
-        CB[CamoFox :9377<br/>anti-detection browser]
+        CB[CamoFox :9377<br/>anti-bot browser]
+        C4[Crawl4AI :32775<br/>static scraping]
         S[Signal :8080]
         M[Matrix]
-        LF[Langfuse :3005<br/>LLM tracing]
+        LF[Langfuse v3 :3005<br/>OTel + ClickHouse]
     end
 
-> [!NOTE]
-> Langfuse does not expose a native Prometheus `/metrics` endpoint upstream. Metrics are queryable via the HTTP API (`GET /api/public/metrics` on port 3005) or displayed via Homepage `customapi` widget rather than direct Prometheus scraping.
-
-    subgraph "Terminal Sandboxes"
-        D[Docker]
-        MO[Modal]
-        DY[Daytona]
-    end
-
-    H --> FR & OR & GC
-    H --> BM & MM & NC & FG & HM
-    H --> CB & S & M & LF
-    H --> D & MO & DY
+    H & PI & OC --> JEV & XR & OR
+    H & PI & OC --> SR & C7 & CG & BM & HM
+    H --> CB & C4 & S & M
+    XR --> LF
     BM --> O & PG
 ```
 
@@ -55,15 +47,18 @@ graph TB
 
 | Port | Service | Purpose | Config File |
 |------|---------|---------|-------------|
-| **3003** | freellmapi | OpenAI-compatible LLM router (28 free providers, 339 models) | `layers/20-services/22-ai/freellmapi.nix` |
-| **5432** | PostgreSQL (PGVector) | Vector store for brain-service PKB | — |
-| **8010** | brain-service | PKB RAG API — PDF/EPUB/HTML/MD ingestion + query | `layers/20-services/22-ai/brain-service.nix` |
-| **8080** | Signal REST API | Signal messaging bridge | — |
-| **8085** | hermes MCP gateway | Tool orchestration protocol | `layers/70-agents/76-hermes-agent/hermes.nix` |
-| **9119** | hermes dashboard | Admin panel (cyberpunk theme, no auth) | `layers/70-agents/76-hermes-agent/hermes.nix` |
-| **9377** | CamoFox browser | Anti-detection Firefox (jo-inc fork), VNC at `:6080` | `layers/20-services/24-communication/camofox-browser.nix` |
-| **11434** | Ollama | Local embeddings (`nomic-embed-text`) | — |
-| **3005** | Langfuse | LLM observability & tracing | — |
+| **5432** | PostgreSQL (PGVector) | Vector store for brain-service PKB & Langfuse metadata | `layers/20-services/25-data/postgresql-vectordb.nix` |
+| **8010** | brain-service | PKB RAG API — PDF/EPUB/HTML/MD ingestion + query | `layers/70-agents/73-memory/brain-service.nix` |
+| **8080** | Signal REST API | Signal messaging bridge | `layers/20-services/24-communication/` |
+| **8085** | hermes MCP gateway | Tool orchestration protocol | `layers/70-agents/71-harness/hermes/hermes.nix` |
+| **8089** | pi-durable-daemon | 24/7 durable Pi coding agent | `layers/70-agents/71-harness/pi-coding-agent.nix` |
+| **9119** | hermes dashboard | Admin panel | `layers/70-agents/71-harness/hermes/dashboard.nix` |
+| **9377** | CamoFox browser | Anti-detection Firefox (anti-bot/multi-account sessions), VNC at `:6080` | `layers/20-services/24-communication/camofox-browser.nix` |
+| **11434** | Ollama | Local inference & embeddings (`nomic-embed-text`) | `layers/70-agents/74-ai-infra/ollama.nix` |
+| **3005** | Langfuse (v3+) | LLM observability & OTel tracing (ClickHouse UTC + Valkey + MinIO on `/storage`) | `layers/70-agents/73-memory/langfuse.nix` |
+| **20127** | nfp-jev-classifier | System-1 pre-flight proxy → `luffy:20128` | `layers/70-agents/78-llm-routers/jev.nix` |
+| **20128** | ExtremeRouter | Primary multi-provider LLM router (RTK + Headroom + Caveman) | `layers/70-agents/78-llm-routers/extreme-router.nix` |
+| **20129** | OmniRoute | Fallback LLM router & quota engine | `layers/70-agents/78-llm-routers/omniroute.nix` |
 
 ## Agent Layer
 
@@ -85,16 +80,18 @@ The primary AI agent. Runs as a systemd service under the `hermes` user with sta
 
 **Environment:** All API keys injected via sops template at `/run/secrets/hermes-env`.
 
-### MCP Servers (registered with Hermes)
+### MCP Servers (Unified behind `mcptoon` in `server-catalog.nix`)
 
-| Server | Command | Purpose |
-|--------|---------|---------|
-| **brain-service** | `brain-mcp` (system binary) | Query/ingest personal knowledge base. Tools: `brain_query`, `brain_remember`, `brain_ingest_book`, `brain_ingest_directory`, `brain_list_books` |
-| **mistral** | `npx -y mistral-mcp@latest` | Full Mistral AI surface (HTTP mode, managed by systemd) |
-| **ncp** | `npx -y @portel/ncp` | Semantic MCP gateway — reduces tool context overhead |
-| **forage** | `npx -y forage-mcp` | Self-improving tool discovery & installation |
-| **himalaya** | `node /home/t0psh31f/Projects/himalaya-mcp/dist/index.js` | Email integration via himalaya CLI |
-| **freellmapi** | `bash -c '...'` (placeholder) | URL: `http://127.0.0.1:3003/mcp` once Hermes supports HTTP MCP transport |
+| Server | Transport / Command | Purpose |
+|--------|---------------------|---------|
+| **serena** | `uv tool run --from git+https://github.com/oraios/serena serena start-mcp-server` | LSP symbol-level code retrieval & editing |
+| **context7** | `https://mcp.context7.com/mcp` (streamable HTTP) | Up-to-date library & framework documentation |
+| **codegraph** | `codegraph serve --mcp` | Semantic CodeGraph AST property graph |
+| **brain-service** | `brain_remote_mcp.py` | Query/ingest PKB (`luffy.nfp.nix:8010`) |
+| **honcho** | `honcho_remote_mcp.py` | Longitudinal user/session memory (`luffy.nfp.nix:8000`) |
+| **nfp-todo** | `nfp-todo-mcp.py --mcp` | Shared multi-agent Todo blackboard |
+| **mcp-nixos** | `mcp-nixos` | Immutable NixOS package & option queries |
+| **himalaya** | `node .../himalaya-mcp/dist/index.js` | Email integration via himalaya CLI |
 
 ### Terminal Sandbox Config
 
@@ -107,12 +104,6 @@ container_memory = 5120;     # 5GB
 container_disk = 51200;       # 50GB
 container_persistent = true;
 docker_run_as_host_user = true;
-docker_forward_env = [
-  "FREELMAPI_BASE_URL"        # Forwarded to terminal containers
-];
-docker_env = {
-  FREELMAPI_BASE_URL = "http://host.docker.internal:3003/v1";
-};
 ```
 
 ### Personalities (16 available)
@@ -141,57 +132,6 @@ Default is `jarvis`. Set via: `export HERMES_PERSONA=<name>`
 | `teacher` | Patient, explanatory |
 | `technical` | Detailed, precise |
 | `uwu` | *nuzzles your code* OwO |
-
----
-
-## freellmapi — Free-Tier LLM Router
-
-OpenAI-compatible endpoint aggregating 28 free LLM providers (339 models).
-
-**Endpoint:** `http://127.0.0.1:3003/v1`
-**Web UI:** (first-run setup via browser at `http://127.0.0.1:3003`)
-
-### Configuration
-
-- **Service:** `layers/20-services/22-ai/freellmapi.nix`
-- **Runtime:** Node.js 24 (switched from nodejs_22 to fix better-sqlite3 V8 ABI mismatch)
-- **Database:** SQLite at `/var/lib/freellmapi/freeapi.db`
-- **Encryption key:** Set via `ENCRYPTION_KEY` env var (auto-generated, stored in nix config)
-
-### Usage
-
-```bash
-# List models
-curl http://127.0.0.1:3003/v1/models
-
-# Chat completion (with API key)
-curl http://127.0.0.1:3003/v1/chat/completions \
-  -H "Authorization: Bearer <api-key>" \
-  -H "Content-Type: application/json" \
-  -d '{"model":"gpt-3.5-turbo","messages":[{"role":"user","content":"Hello"}]}'
-```
-
-### Fallback Provider Config
-
-In Hermes config, freellmapi is the **primary fallback provider**:
-
-```nix
-fallback_providers = [ "freellmapi" "openrouter" "nous" ];
-```
-
-### Container Access
-
-Terminal containers spawned by Hermes can reach freellmapi via:
-```
-FREELMAPI_BASE_URL=http://host.docker.internal:3003/v1
-```
-
-### First-Run Setup
-
-1. Visit `http://127.0.0.1:3003` in a browser
-2. Use the setup code shown in the journal: `journalctl -u freellmapi | grep "setup code"`
-3. Create the first admin account
-4. Generate API keys for programmatic access
 
 ---
 
@@ -315,15 +255,15 @@ This section tracks all modifications made to the initial flake setup.
 | 2026-07-20 | mistral-mcp | `HOME` not set; `npx -y` couldn't write to `/.npm` cache | Added `HOME = "/tmp"` to service environment |
 | 2026-07-20 | mistral-mcp | `npx` downloads require `node` for package scripts; `sh` for npm lifecycle | Added `pkgs.bash` and `pkgs.nodejs_22` to service PATH |
 | 2026-07-20 | option namespace | `freellmapi` and `mistral-mcp` options under wrong namespace | Changed from `services.freellmapi` / `services.mistral-mcp` to `services.ai-services.*` |
-| 2026-07-20 | deployment | `clan machines update z0r0` tries SSH to `192.168.1.39` (own IP), fails | Changed `deploy.targetHost` from `root@192.168.1.39` to `root@127.0.0.1` |
+| 2026-07-20 | deployment | `clan machines update z0r0` (historical, `z0r0` retired 2026-12-11) | Replaced by `sanji` + `luffy` fleet topology |
 
 ### Config Changes
 
 | Change | File | Purpose |
 |--------|------|---------|
-| Added `FREELMAPI_BASE_URL` to container env | `hermes.nix` | Terminal containers can reach freellmapi via `host.docker.internal` |
-| Generated SSH key for root | `/root/.ssh/` | Enables `clan machines update` SSH to localhost |
-| Changed z0r0 deploy target | `clan.nix` | Local deployment via 127.0.0.1 instead of 192.168.1.39 |
+| Added `FREELMAPI_BASE_URL` to container env | `hermes.nix` | Terminal containers can reach router |
+| Generated SSH key for root | `/root/.ssh/` | Enables `clan machines update` SSH deployment |
+| Archived `z0r0` machine config | `archive/machines/z0r0` | Hardware merged into `luffy` (2026-12-11) |
 
 ---
 
@@ -380,7 +320,8 @@ journalctl -u mistral-mcp -n 20
 journalctl -u brain-service -n 20
 
 # Deploy changes
-clan machines update z0r0         # Apply flake changes
+clan machines update sanji        # Apply flake changes to sanji
+clan machines update luffy        # Apply flake changes to luffy
 
 # Hermes CLI
 hermes --version                   # Should show v0.18.0
@@ -405,4 +346,5 @@ curl http://127.0.0.1:3003/v1/models  # List available models
 | `layers/20-services/22-ai/brain-service.nix` | Brain-service PKB systemd service |
 | `layers/20-services/24-communication/camofox-browser.nix` | CamoFox browser service |
 | `clan.nix` | Machine inventory, deploy targets, inventory services |
-| `machines/z0r0/default.nix` | Machine-specific overrides, ai-services enable |
+| `machines/sanji/default.nix` | `sanji` overrides, Ollama CUDA, Jev, Jarvis PWA |
+| `machines/luffy/default.nix` | `luffy` overrides, ExtremeRouter, OmniRoute, PKB & orchestrators |
