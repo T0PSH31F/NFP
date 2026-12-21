@@ -40,9 +40,13 @@ TOOLS = [{
 }]
 
 ARCHITECT_CANDIDATES = [
+    "nanogpt/moonshotai/kimi-k2.7-code",
+    "nanogpt/z-ai/glm-5.3-flash",
+    "nanogpt/minimax/minimax-m4",
+    "nanogpt/nvidia/nemotron-3-ultra-550b-a55b",
+    "nanogpt/mistralai/devstral-2-123b-instruct-2512",
     "gemini/gemini-3.1-pro-preview",
     "gemini/gemini-3-flash-preview",
-    "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
     "openrouter/openrouter/free",
     "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
     "groq/openai/gpt-oss-120b",
@@ -51,9 +55,11 @@ ARCHITECT_CANDIDATES = [
 ]
 
 FAST_WORKER_CANDIDATES = [
+    "nanogpt/z-ai/glm-5.3-flash",
+    "nanogpt/minimax/minimax-m3.1-flash",
+    "nanogpt/openai/gpt-oss-120b",
     "groq/openai/gpt-oss-120b",
     "groq/qwen/qwen3.8-27b",
-    "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
     "cf/@cf/zai-org/glm-4.7-flash",
     "cf/@cf/meta/llama-3.3-70b-instruct-fp8-fast",
     "openrouter/openrouter/free",
@@ -219,12 +225,29 @@ def probe_model(base_url: str, api_key: str, model: str, timeout: int = 15, tool
         return {"model": model, "ok": False, "tool_ok": False, "ms": ms, "status": type(e).__name__}
 
 
-def find_local_llama_id(con: sqlite3.Connection) -> str:
+def find_provider_node_ids(con: sqlite3.Connection) -> dict[str, str]:
+    ids: dict[str, str] = {}
     for nid, name, data_raw in con.execute("SELECT id, name, data FROM providerNodes").fetchall():
         d = json.loads(data_raw or "{}")
-        if d.get("prefix") == "llamacpp" or name == "LocalLlama":
-            return nid
-    return ""
+        prefix = d.get("prefix")
+        if prefix:
+            ids[prefix] = nid
+        if name == "LocalLlama" and "llamacpp" not in ids:
+            ids["llamacpp"] = nid
+        if name == "NanoGPT" and "nanogpt" not in ids:
+            ids["nanogpt"] = nid
+    return ids
+
+
+def resolve_node_legs(models: list[str], node_ids: dict[str, str]) -> list[str]:
+    out = []
+    for m in models:
+        prefix, sep, rest = m.partition("/")
+        if sep and prefix in node_ids and node_ids[prefix]:
+            out.append(f"{node_ids[prefix]}/{rest}")
+        else:
+            out.append(m)
+    return out
 
 
 def rank_models(candidates: list[str], results: dict[str, dict], preserve_top: str = "") -> list[str]:
@@ -240,16 +263,22 @@ def rank_models(candidates: list[str], results: dict[str, dict], preserve_top: s
     return sorted(candidates, key=score)
 
 
-def optimize_combos(db_path: str, results: dict[str, dict]) -> list[str]:
+def optimize_combos(db_path: str, results: dict[str, dict], node_ids: dict[str, str] | None = None) -> list[str]:
     if not os.path.exists(db_path):
         return []
     con = sqlite3.connect(db_path)
-    llama_id = find_local_llama_id(con)
+    nids = node_ids or find_provider_node_ids(con)
+    llama_id = nids.get("llamacpp", "")
     llama_leg = f"{llama_id}/qwen3-30b-a3b-abliterated" if llama_id else "llamacpp/qwen3-30b-a3b-abliterated"
 
+    arch_resolved = resolve_node_legs(ARCHITECT_CANDIDATES, nids)
+    fast_resolved = resolve_node_legs(FAST_WORKER_CANDIDATES, nids)
+    dormant_resolved = resolve_node_legs(DORMANT_BACKUPS, nids)
+    top_arch = resolve_node_legs(["nanogpt/moonshotai/kimi-k2.7-code"], nids)[0]
+
     desired = {
-        "fleet-architect": rank_models(ARCHITECT_CANDIDATES, results, preserve_top="gemini/gemini-3.1-pro-preview") + [llama_leg],
-        "fleet-fast-workers": rank_models(FAST_WORKER_CANDIDATES, results) + DORMANT_BACKUPS + [llama_leg],
+        "fleet-architect": rank_models(arch_resolved, results, preserve_top=top_arch) + [llama_leg],
+        "fleet-fast-workers": rank_models(fast_resolved, results) + dormant_resolved + [llama_leg],
     }
 
     updated = []
@@ -294,12 +323,21 @@ def main() -> int:
     for combo in ("fleet-architect", "fleet-fast-workers", "fleet-uncensored"):
         combo_evals[combo] = probe_model(args.base_url, api_key, combo, timeout=20, tool_mode=True)
 
-    unique_legs = list(dict.fromkeys(ARCHITECT_CANDIDATES + FAST_WORKER_CANDIDATES))
+    node_ids: dict[str, str] = {}
+    if os.path.exists(args.db):
+        try:
+            con_ro = sqlite3.connect(f"file:{args.db}?mode=ro", uri=True)
+            node_ids = find_provider_node_ids(con_ro)
+            con_ro.close()
+        except Exception:
+            pass
+
+    unique_legs = list(dict.fromkeys(resolve_node_legs(ARCHITECT_CANDIDATES + FAST_WORKER_CANDIDATES, node_ids)))
     leg_evals = {}
     for leg in unique_legs:
         leg_evals[leg] = probe_model(args.base_url, api_key, leg, timeout=12, tool_mode=True)
 
-    updated_combos = optimize_combos(args.db, leg_evals) if args.optimize else []
+    updated_combos = optimize_combos(args.db, leg_evals, node_ids=node_ids) if args.optimize else []
 
     report = {
         "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),

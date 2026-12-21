@@ -7,7 +7,7 @@
     "voice_model": "en_us_prinny_squeaky",
     "kokoro_voice": "am_puck",
     "style_instructions": "(squeaky, nasal, hyperactive overworked minion, ending every sentence with '-dood!')",
-    "reference_wav": "/var/lib/nfp/voices/prinnies_ref.wav",
+    "reference_wav": "configs/voices/samples/f5_prinnies.wav",
     "target_node": "sanji",
     "speed": 1.25,
     "pitch_shift": 4.5,

@@ -30,6 +30,21 @@
     fallback = true;
   };
 
+  sops.secrets.nix_github_access_token = {
+    sopsFile = ../../00-cyberia/03-treasure/secrets/external_services.yaml;
+    key = "nix_github_access_token";
+  };
+  sops.templates."nix-access-tokens.conf" = {
+    mode = "0400";
+    owner = "root";
+    content = ''
+      access-tokens = github.com=${config.sops.placeholder.nix_github_access_token}
+    '';
+  };
+  nix.extraOptions = ''
+    !include ${config.sops.templates."nix-access-tokens.conf".path}
+  '';
+
   # Ensure user local bin (~/.local/bin) is available in system environment PATH
   environment.localBinInPath = true;
 

@@ -118,6 +118,7 @@ def main():
     ap.add_argument("--env-file", required=True)
     ap.add_argument("--luffy-url", default="http://100.64.0.3:20128/v1")
     ap.add_argument("--local-ollama-url", default="")
+    ap.add_argument("--local-magnitude-url", default="")
     args = ap.parse_args()
 
     api = Api(args.base)
@@ -151,6 +152,11 @@ def main():
         if args.local_ollama_url
         else None
     )
+    magnitude_node = (
+        ensure_node(api, nodes, "LocalMagnitude", "local-magnitude", args.local_magnitude_url)
+        if args.local_magnitude_url
+        else None
+    )
 
     # 2. Connections
     code, data = api.get("/api/providers")
@@ -181,6 +187,8 @@ def main():
         ensure_conn(ghm_node["id"], env.get("GITHUB_MODELS_API", ""), "GitHubModels", 5)
     if ollama_node:
         ensure_conn(ollama_node["id"], "ollama", "LocalOllama", 10)
+    if magnitude_node:
+        ensure_conn(magnitude_node["id"], "magnitude", "LocalMagnitude", 11)
     for pid, var, cname, prio in DIRECT_PROVIDERS:
         ensure_conn(pid, env.get(var, ""), cname, prio)
 

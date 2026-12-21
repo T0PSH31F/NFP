@@ -16,7 +16,7 @@ in
 
     port = mkOption {
       type = types.port;
-      default = 3456;
+      default = 3458;
       description = "API server port";
     };
 
@@ -28,7 +28,7 @@ in
 
     apiEndpoint = mkOption {
       type = types.str;
-      default = "http://localhost:3456";
+      default = "http://localhost:3458";
       description = "API endpoint URL";
     };
 

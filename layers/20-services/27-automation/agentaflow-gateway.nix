@@ -66,7 +66,7 @@ in
         User = "t0psh31f";
         Group = "users";
         WorkingDirectory = cfg.gatewayDir;
-        EnvironmentFile = cfg.environmentFile;
+        EnvironmentFile = "-${cfg.environmentFile}";
         ExecStart = "${cfg.gatewayDir}/.venv/bin/uvicorn gateway.main:app --host ${cfg.host} --port ${toString cfg.port}";
         Restart = "always";
         RestartSec = "5s";
@@ -89,8 +89,8 @@ in
         User = "t0psh31f";
         Group = "users";
         WorkingDirectory = cfg.booksDir;
-        EnvironmentFile = cfg.environmentFile;
-        ExecStart = "${cfg.booksDir}/.venv/bin/python harness/mcp_server.py --transport streamable-http --host 127.0.0.1 --port 8765";
+        EnvironmentFile = "-${cfg.environmentFile}";
+        ExecStart = "${cfg.booksDir}/.venv/bin/python harness/mcp_server.py --transport streamable-http --host 127.0.0.1 --port 8766";
         Restart = "always";
         RestartSec = "5s";
         WatchdogSec = "60s";
@@ -112,7 +112,7 @@ in
         User = "t0psh31f";
         Group = "users";
         WorkingDirectory = cfg.gatewayDir;
-        EnvironmentFile = cfg.environmentFile;
+        EnvironmentFile = "-${cfg.environmentFile}";
         ExecStart = "${cfg.gatewayDir}/.venv/bin/python gateway/canary_verify.py";
         WatchdogSec = "60s";
       };

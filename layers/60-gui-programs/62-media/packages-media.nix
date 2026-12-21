@@ -24,6 +24,8 @@ in
       pkgs.orca
       pkgs.qbittorrent
       pkgs.stremio-linux-shell
+      pkgs.stremio-service # Local Stremio streaming backend service
+      pkgs.galaxy-buds-client # Desktop client for Samsung Galaxy Buds configuration & telemetry
       pkgs.webtorrent_desktop
       pkgs.torrentstream
       pkgs.vlc-bittorrent

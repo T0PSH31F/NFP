@@ -94,8 +94,6 @@
               command = lib.getExe osConfig.layers.layer-75.mcp.mcptoon.package;
               args = [
                 "serve"
-                "--format"
-                osConfig.layers.layer-75.mcp.mcptoon.format
               ];
               env = {
                 MCPTOON_CONFIG_FILE = osConfig.layers.layer-75.mcp.mcptoon.configPath;

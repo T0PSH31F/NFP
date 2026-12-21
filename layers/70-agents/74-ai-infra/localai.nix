@@ -20,7 +20,7 @@ with lib;
 
     port = mkOption {
       type = types.int;
-      default = 8081;
+      default = 8101;
       description = "LocalAI port";
     };
   };

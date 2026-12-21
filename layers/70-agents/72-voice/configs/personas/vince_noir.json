@@ -7,7 +7,7 @@
     "voice_model": "en_gb_quirky",
     "kokoro_voice": "bm_lewis",
     "style_instructions": "(quirky, theatrical, eccentric British inflection)",
-    "reference_wav": "/var/lib/nfp/voices/vince_noir_ref.wav",
+    "reference_wav": "configs/voices/samples/f5_vince_noir.wav",
     "target_node": "luffy",
     "speed": 1.08,
     "pitch_shift": 1,

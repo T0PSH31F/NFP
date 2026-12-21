@@ -270,7 +270,6 @@ in
           )
           socat
           libsecret
-          python3
           ai-usagebar
 
           # Color generation helper — extracts colors from noctalia theme JSON

@@ -13,6 +13,7 @@ import os
 import pwd
 import re
 import shutil
+import subprocess
 import sys
 import tarfile
 import time
@@ -322,6 +323,94 @@ def rename_gibberish_from_contents(src_path):
     return fname
 
 
+def probe_dimensions(src_path):
+    try:
+        out = subprocess.check_output(
+            ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0:s=x", src_path],
+            stderr=subprocess.DEVNULL, text=True, timeout=6,
+        ).strip()
+        if "x" in out:
+            w, h = out.splitlines()[0].split("x")[:2]
+            return int(w), int(h)
+    except Exception:
+        pass
+    return None, None
+
+
+def aspect_res_bucket(w, h):
+    if not w or not h:
+        return "Unknown_Res"
+    exact = {
+        (3840, 2160): "4K_3840x2160",
+        (3440, 1440): "3440x1440",
+        (2560, 1440): "2K_2560x1440",
+        (1920, 1080): "1920x1080",
+        (1280, 720): "1280x720",
+        (1024, 768): "1024x768",
+    }
+    if (w, h) in exact:
+        return exact[(w, h)]
+    r = w / h
+    if r >= 2.2:
+        return "Ultrawide"
+    if 1.70 <= r <= 1.85:
+        return "16x9"
+    if 1.55 <= r < 1.70:
+        return "16x10"
+    if 1.28 <= r <= 1.40:
+        return "4x3"
+    if 0.95 <= r <= 1.05:
+        return "1x1"
+    if 0.50 <= r <= 0.62:
+        return "9x16"
+    return "Portrait" if r < 0.95 else "Other_Aspect"
+
+
+def wallpaper_colorscheme(src_path):
+    try:
+        raw = subprocess.check_output(
+            ["ffmpeg", "-v", "error", "-i", src_path, "-vf", "scale=1:1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+            stderr=subprocess.DEVNULL, timeout=6,
+        )
+        if len(raw) >= 3:
+            r, g, b = raw[0], raw[1], raw[2]
+            lum = 0.299 * r + 0.587 * g + 0.114 * b
+            sat = max(r, g, b) - min(r, g, b)
+            if sat < 22:
+                return "Dark" if lum < 95 else ("Light" if lum > 180 else "Monochrome")
+            if lum < 65:
+                return "Dark"
+            if r > g + 35 and r > b + 35:
+                return "Warm_Red_Orange"
+            if b > r + 30 or g > r + 30:
+                return "Cool_Blue_Green"
+            if sat > 140:
+                return "Neon_Vibrant"
+            return "Balanced"
+    except Exception:
+        pass
+    return "Unsorted_Color"
+
+
+def visual_subcat(full_low):
+    if any(k in full_low for k in ("selfie", "dcim", "pxl_", "img_20", "vid_20", "camera", "personal", "family", "vacation", "chopper")):
+        return "Personal"
+    if any(k in full_low for k in ("meme", "reddit", "discord", "twitter", "tiktok", "instagram", "shitpost", "reaction")):
+        return "Memes"
+    return "General"
+
+
+VIP_KEYWORDS = (
+    "cybersecurity", "cyber_security", "pentest", "penetration", "hacking", "hacker",
+    "osint", "exploit", "redteam", "red_team", "blueteam", "infosec", "malware",
+    "reverse_engineering", "lockpick", "opsec", "fraud", "carding", "scam", "phishing",
+    "social_engineering", "anonymity", "darkweb", "tor_", "tails",
+)
+NSFW_KEYWORDS = ("hentai", "18+", "nsfw", "doujin", "erotica", "adult_only", "xxx", "rule34")
+ADMIN_DOC_KEYWORDS = ("receipt", "invoice", "contract", "agreement", "form", "tax", "bank", "statement", "lease", "warranty", "bill")
+BOOK_PDF_KEYWORDS = ("isbn", "edition", "chapter", "oreilly", "packt", "manning", "nostarch", "apress", "wiley", "springer", "textbook", "handbook", "manual", "guide")
+
+
 def route_file(src_path, category, rel_path, storage_root):
     fname = rename_gibberish_from_contents(src_path)
     lower = fname.lower()
@@ -338,11 +427,12 @@ def route_file(src_path, category, rel_path, storage_root):
             rel_dst = dst_dir[len("/storage/"):] if dst_dir.startswith("/storage/") else dst_dir.lstrip("/")
             return os.path.join(storage_root, rel_dst, fname)
 
-    # 1. Calibre eBooks & Komga comics
-    if ext in EBOOK_EXTENSIONS:
-        return os.path.join(storage_root, "Calibre", "auto_add", fname)
-    if ext in COMIC_EXTENSIONS:
-        return os.path.join(storage_root, "Media", "library", "books", fname)
+    # 1. Calibre eBooks, VIP (Cybersecurity/Fraud/18+), & Komga comics
+    is_vip = any(k in full_low for k in VIP_KEYWORDS) or any(k in full_low for k in NSFW_KEYWORDS)
+    if ext in EBOOK_EXTENSIONS or ext in COMIC_EXTENSIONS:
+        if is_vip:
+            return os.path.join(storage_root, "Calibre", "vip-ingest", fname)
+        return os.path.join(storage_root, "Calibre", "cwa-ingest", fname)
 
     # 2. ROMs & Emulator firmware
     if ext in ROM_EXTENSIONS:
@@ -368,26 +458,32 @@ def route_file(src_path, category, rel_path, storage_root):
             return os.path.join(storage_root, "Media", "library", "movies", fname)
         return os.path.join(storage_root, "Games", "PC", fname)
 
-    # 3. Images / Photos (preserve subdirs from Pictures/Photos)
-    if ext in IMAGE_EXTENSIONS:
-        rel_dir = os.path.dirname(rel_path)
-        if category in ("Pictures", "Photos") and rel_dir:
-            return os.path.join(storage_root, "Pictures", rel_dir, fname)
-        if "wallpaper" in src_path.lower():
-            return os.path.join(storage_root, "Pictures", "Wallpapers", fname)
-        return os.path.join(storage_root, "Pictures", fname)
+    # 3. GIFs -> Videos/GIFs/<subcat>/<aspect_res>
+    if ext == ".gif":
+        w, h = probe_dimensions(src_path)
+        return os.path.join(storage_root, "Videos", "GIFs", visual_subcat(full_low), aspect_res_bucket(w, h), fname)
 
-    # 4. Videos
+    # 3b. Images / Photos (Wallpapers by colorscheme -> aspect_res; Personal/Memes/General -> aspect_res)
+    if ext in IMAGE_EXTENSIONS:
+        w, h = probe_dimensions(src_path)
+        ar = aspect_res_bucket(w, h)
+        if any(k in full_low for k in ("wallpaper", "background", ".backgrounds", "desktop", "ultrawide")):
+            return os.path.join(storage_root, "Pictures", "Wallpapers", wallpaper_colorscheme(src_path), ar, fname)
+        return os.path.join(storage_root, "Pictures", visual_subcat(full_low), ar, fname)
+
+    # 4. Videos (Media/ ONLY for IMDB/TMDB/AniList *arr TV & Movies; everything else -> Videos/)
     if ext in VIDEO_EXTENSIONS:
-        if SHOW_RE.search(fname):
+        is_tutorial = any(k in full_low for k in ("tutorial", "course", "lecture", "lesson", "bootcamp", "udemy", "howto", "obs_", "screen_recording"))
+        if not is_tutorial and SHOW_RE.search(fname):
             return os.path.join(storage_root, "Media", "library", "shows", fname)
-        try:
-            big_video = os.path.getsize(src_path) >= 400 * 1024 * 1024
-        except OSError:
-            big_video = False
-        if any(m in lower for m in MOVIE_MARKERS) or (ext == ".mkv" and big_video):
+        if not is_tutorial and (any(m in lower for m in MOVIE_MARKERS) or re.search(r"\b(19|20)\d{2}\b.*(1080p|2160p|720p|bluray|webrip|web-dl|hevc|x265)", lower)):
             return os.path.join(storage_root, "Media", "library", "movies", fname)
-        return os.path.join(storage_root, "Media", "home_videos", fname)
+        w, h = probe_dimensions(src_path)
+        ar = aspect_res_bucket(w, h)
+        if is_tutorial:
+            return os.path.join(storage_root, "Videos", "Tutorials", ar, fname)
+        sub = visual_subcat(full_low)
+        return os.path.join(storage_root, "Videos", sub if sub != "General" else "Clips", ar, fname)
 
     # 5. Audio
     if ext in AUDIO_EXTENSIONS:
@@ -397,13 +493,20 @@ def route_file(src_path, category, rel_path, storage_root):
     if category == "Games":
         return os.path.join(storage_root, "Games", "PC", fname)
 
-    # 7. Documents, code, spreadsheets, databases
-    rel_dir = os.path.dirname(rel_path)
-    if category == "Documents" and rel_dir:
-        return os.path.join(storage_root, "Documents", rel_dir, fname)
-
-    if ext in DOC_EXTENSIONS:
-        return os.path.join(storage_root, "Documents", "Guides_and_Tutorials", get_doc_topic(fname), fname)
+    # 7. Documents: VIP Guides/18+ -> Calibre VIP; Qualified Books -> Calibre CWA; General/Personal -> /storage/Documents
+    if ext in DOC_EXTENSIONS or ext in (".opdf",):
+        if is_vip:
+            return os.path.join(storage_root, "Calibre", "vip-ingest", fname)
+        if any(k in full_low for k in ADMIN_DOC_KEYWORDS):
+            return os.path.join(storage_root, "Documents", "Personal_Admin", fname)
+        if ext == ".pdf":
+            try:
+                fsize = os.path.getsize(src_path)
+            except OSError:
+                fsize = 0
+            if any(k in full_low for k in BOOK_PDF_KEYWORDS) or fsize >= 2 * 1024 * 1024:
+                return os.path.join(storage_root, "Calibre", "cwa-ingest", fname)
+        return os.path.join(storage_root, "Documents", "General", fname)
     if ext in SPREADSHEET_EXTENSIONS:
         return os.path.join(storage_root, "Documents", "Spreadsheets", fname)
     if ext in CODE_SUBDIRS:

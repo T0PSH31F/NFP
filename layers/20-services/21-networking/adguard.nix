@@ -122,15 +122,21 @@ in
           # Bootstrap DNS for DoH/DoT hostname resolution (encryption happens at DoH/DoT layer,
           # not raw IP). WireGuard protects Tailnet transport separately.
           bootstrap_dns = [
-            "9.9.9.9"
             "1.1.1.1"
+            "9.9.9.9"
           ];
-          # Encrypted upstream transport: DoH (https://) and DoT (tls://) only.
-          # Quad9 + Cloudflare DoH — both well-maintained, filtered at AdGuard level.
+          # Encrypted upstream transport using IP literals so brief ISP blips never
+          # stall DoH/DoT bootstrap resolution for 30-86s.
+          upstream_mode = "parallel";
+          upstream_timeout = "3s";
+          cache_optimistic = true;
           upstream_dns = [
-            "https://dns.quad9.net/dns-query"
-            "https://cloudflare-dns.com/dns-query"
-            "tls://dns.quad9.net"
+            "https://1.1.1.1/dns-query"
+            "tls://1.1.1.1"
+          ];
+          fallback_dns = [
+            "1.1.1.1"
+            "9.9.9.9"
           ];
         };
         filtering = {
@@ -173,6 +179,12 @@ in
           # zone — it remains resolvable by Headscale MagicDNS only. No nfp.nix rewrite here
           # proves no DNS loop and correct forwarding integration.
         };
+        user_rules = [
+          "@@||captive.apple.com^"
+          "@@||mask.icloud.com^"
+          "@@||mask-h2.icloud.com^"
+          "@@||gspe1-ssl.ls.apple.com^"
+        ];
         filters = [
           {
             enabled = true;
@@ -222,8 +234,14 @@ in
           iptables -C nixos-fw -p $_proto -s $_src --dport 53 -j nixos-fw-accept 2>/dev/null \
             || iptables -I nixos-fw 1 -p $_proto -s $_src --dport 53 -j nixos-fw-accept
         done
+        for _src6 in ::1/128 fc00::/7 fe80::/10 fd7a:115c:a1e0::/48; do
+          ip6tables -C nixos-fw -p $_proto -s $_src6 --dport 53 -j nixos-fw-accept 2>/dev/null \
+            || ip6tables -I nixos-fw 1 -p $_proto -s $_src6 --dport 53 -j nixos-fw-accept
+        done
       done
     '';
+
+    boot.kernel.sysctl."net.ipv6.ip_nonlocal_bind" = lib.mkDefault 1;
 
     users.users.adguardhome = {
       isSystemUser = true;
@@ -240,6 +258,9 @@ in
         "persist.mount"
       ];
       wants = [ "network-online.target" ];
+      unitConfig = {
+        StartLimitIntervalSec = lib.mkForce 0;
+      };
       serviceConfig = {
         DynamicUser = lib.mkForce false;
         User = lib.mkForce "adguardhome";
@@ -247,7 +268,6 @@ in
         ReadWritePaths = lib.mkForce [ "/var/lib/AdGuardHome" ];
         Restart = lib.mkForce "always";
         RestartSec = lib.mkForce "10s";
-        StartLimitIntervalSec = lib.mkForce 0;
       };
     };
 

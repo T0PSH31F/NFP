@@ -194,6 +194,9 @@
     environmentFile = config.sops.templates."omniroute-env".path;
   };
 
+  # Magnitude ACN / local inference on :11436 (disabled: 0.3.41 requires desktop-host.node + desktop owner pipe)
+  services.magnitude-inference.enable = false;
+
   layers.layer-20.services.config.netdata.enable = lib.mkForce false;
   layers.layer-76.orchestrators = {
     paperclip = {
@@ -213,6 +216,11 @@
     };
   };
   layers.layer-78.llm-routers.extreme-router.enable = false;
+  layers.layer-71.harness.nod = {
+    enable = true;
+    desktop.enable = true;
+    server.enable = false;
+  };
 
   # ============================================================================
   # 05 - SECURITY & SECRETS (SOPS)

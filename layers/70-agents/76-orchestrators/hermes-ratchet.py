@@ -36,6 +36,49 @@ NFP_TODO_BIN = Path(os.environ.get("NFP_TODO_BIN", "/home/t0psh31f/.local/bin/nf
 GLADOS_TTS_BIN = Path(os.environ.get("GLADOS_TTS_BIN", "/home/t0psh31f/.local/bin/glados-tts-cli"))
 CHECK_SCRIPT = REPO_ROOT / "layers/00-cyberia/06-scripts/nfp-check.sh"
 MAX_RAM_PERCENT = float(os.environ.get("HERMES_MAX_RAM_PCT", "75.0"))
+FAIL_STATE_FILE = Path(os.environ.get("HERMES_RATCHET_FAIL_STATE", "/tmp/hermes-ratchet-failures.json"))
+MAX_CONSECUTIVE_FAILS = int(os.environ.get("HERMES_RATCHET_MAX_FAILS", "3"))
+FAIL_COOLDOWN_SECONDS = int(os.environ.get("HERMES_RATCHET_COOLDOWN_SEC", "21600"))
+
+
+def _load_fail_state() -> Dict[str, Any]:
+    if not FAIL_STATE_FILE.exists():
+        return {}
+    try:
+        return json.loads(FAIL_STATE_FILE.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def _save_fail_state(state: Dict[str, Any]) -> None:
+    try:
+        FAIL_STATE_FILE.write_text(json.dumps(state, indent=2), encoding="utf-8")
+    except Exception:
+        pass
+
+
+def _is_task_in_cooldown(task_key: str) -> bool:
+    entry = _load_fail_state().get(task_key)
+    if not entry:
+        return False
+    if entry.get("count", 0) >= MAX_CONSECUTIVE_FAILS:
+        if (time.time() - entry.get("last_fail", 0)) < FAIL_COOLDOWN_SECONDS:
+            return True
+    return False
+
+
+def _record_task_result(task_key: str, passed: bool) -> int:
+    state = _load_fail_state()
+    if passed:
+        state.pop(task_key, None)
+        _save_fail_state(state)
+        return 0
+    entry = state.get(task_key, {"count": 0, "last_fail": 0})
+    entry["count"] = int(entry.get("count", 0)) + 1
+    entry["last_fail"] = time.time()
+    state[task_key] = entry
+    _save_fail_state(state)
+    return entry["count"]
 
 
 def speak_glados(text: str) -> None:
@@ -86,10 +129,24 @@ def check_system_resources() -> Tuple[bool, str]:
         total = meminfo.get("MemTotal", 1)
         avail = meminfo.get("MemAvailable", total)
         used_pct = ((total - avail) / total) * 100.0
-        if used_pct >= MAX_RAM_PERCENT:
-            return False, f"Memory usage ({used_pct:.1f}%) exceeds safety cap ({MAX_RAM_PERCENT}%)"
+        total_mb = total / 1024.0
+        avail_mb = avail / 1024.0
+        # On large homelab servers (>=32GB RAM), allow running whenever >=6GB is available even if cached/media pushes used_pct slightly higher
+        server_ok = (total_mb >= 32768.0) and (avail_mb >= 6144.0)
+        if used_pct >= MAX_RAM_PERCENT and not server_ok:
+            return False, f"Memory usage ({used_pct:.1f}%, avail {avail_mb:.0f} MB) exceeds safety cap ({MAX_RAM_PERCENT}%)"
     except Exception as e:
         return False, f"Failed to read meminfo: {e}"
+
+    # 3. Runtime Token/USD Budget Circuit Breaker (Control Plane :3102)
+    try:
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open("http://127.0.0.1:3102/api/guardrails", timeout=2) as r:
+            g = json.loads(r.read().decode("utf-8", "replace"))
+            if g.get("pause_background_workers"):
+                return False, f"Control plane budget guardrail active: {'; '.join(g.get('reasons', []))}"
+    except Exception:
+        pass
 
     return True, "System green"
 
@@ -143,13 +200,16 @@ def find_pending_task() -> Optional[Dict[str, Any]]:
             features = data.get("features", [])
             for feat in features:
                 if feat.get("state") in ("untried", "in-progress"):
+                    fid = feat.get("id", "unnamed")
+                    if _is_task_in_cooldown(fid):
+                        continue
                     return {
                         "source": "feature_list.json",
                         "title": feat.get("name", feat.get("id", "unnamed-feature")),
                         "behavior": feat.get("behavior", ""),
                         "verification": feat.get("verification", []),
                         "type": "feature",
-                        "id": feat.get("id"),
+                        "id": fid,
                     }
         except Exception as e:
             print(f"[hermes-ratchet] Error reading feature_list.json: {e}", file=sys.stderr)
@@ -204,7 +264,9 @@ def run_worker_task(task_spec: Dict[str, Any], worktree_path: Path) -> Dict[str,
     """Invoke the durable Pi/Hermes agent worker over A2A bridge."""
     title = task_spec["title"]
     desc = task_spec.get("behavior", "")
-    session_id = f"hermes-ratchet-{task_spec.get('id', 'job')}"
+    # Use a per-day bounded session ID so failed ratchet runs never grow into multi-MB token-draining loops
+    day_stamp = time.strftime("%Y%m%d", time.gmtime())
+    session_id = f"hermes-ratchet-{task_spec.get('id', 'job')}-{day_stamp}"
 
     prompt = f"""You are executing an autonomous Karpathy Ratchet task for the NFP Flake repository.
 Working Directory: {worktree_path}
@@ -221,6 +283,7 @@ Operational Directives:
     payload = json.dumps({
         "task": prompt,
         "session_id": session_id,
+        "cwd": str(worktree_path),
         "notify_voice": False,
     }).encode("utf-8")
 
@@ -231,7 +294,8 @@ Operational Directives:
         method="POST",
     )
     try:
-        with urllib.request.urlopen(req, timeout=300) as resp:
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open(req, timeout=300) as resp:
             return json.loads(resp.read().decode("utf-8"))
     except Exception as e:
         return {"error": f"Failed to call worker A2A bridge: {e}"}
@@ -346,11 +410,14 @@ def execute_cycle() -> bool:
         passed, evidence = verify_changes(worktree_path, task.get("verification"))
 
         # Step 6: The Ratchet Decision
+        task_key = str(task.get("id") or slug)
         if passed:
+            _record_task_result(task_key, True)
             print(f"[hermes-ratchet] RATIFIED! Task '{title}' passed all verifications.", flush=True)
-            # Commit in worktree
+            # Stage all verified changes (including new files) and commit in worktree
+            subprocess.run(["git", "add", "-A"], cwd=str(worktree_path), check=True, capture_output=True)
             subprocess.run(
-                ["git", "commit", "-am", f"feat(hermes): {title} [karpathy-ratchet verified]"],
+                ["git", "commit", "-m", f"feat(hermes): {title} [karpathy-ratchet verified]"],
                 cwd=str(worktree_path),
                 check=True,
                 capture_output=True,
@@ -392,13 +459,52 @@ def execute_cycle() -> bool:
                     f.truncate()
 
             record_progress(title, "passing", evidence)
+            try:
+                opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+                rec_req = urllib.request.Request(
+                    "http://127.0.0.1:3102/api/projects/receipt-append",
+                    data=json.dumps({
+                        "project_id": "proj-agent-fleet",
+                        "title": f"[Ratchet] {title}",
+                        "by": "hermes-ratchet",
+                        "summary": evidence[:420],
+                        "artifacts": [f"branch:{branch_name}"],
+                    }).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                opener.open(rec_req, timeout=4).close()
+            except Exception:
+                pass
             speak_glados(f"Task {title} has passed all verifications and has been ratcheted into main.")
             prune_worktree(worktree_path, branch_name)
             return True
         else:
-            print(f"[hermes-ratchet] REVERTED. Task '{title}' failed verification: {evidence[:200]}", flush=True)
+            fails = _record_task_result(task_key, False)
+            print(f"[hermes-ratchet] REVERTED ({fails}/{MAX_CONSECUTIVE_FAILS}). Task '{title}' failed verification: {evidence[:200]}", flush=True)
             record_progress(title, "failed", evidence)
-            speak_glados(f"Hypothesis for {title} failed deterministic verification. Reverting to clean state.")
+            if fails >= MAX_CONSECUTIVE_FAILS:
+                print(f"[hermes-ratchet] Circuit breaker tripped for '{task_key}' — cooling down {FAIL_COOLDOWN_SECONDS}s.", flush=True)
+                try:
+                    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+                    esc_req = urllib.request.Request(
+                        "http://127.0.0.1:3102/api/tasks/escalate",
+                        data=json.dumps({
+                            "title": title,
+                            "question": f"Ratchet failed {fails} consecutive attempts ({evidence[:160]}). Unblock with guidance or mark complete.",
+                            "owner": "hermes",
+                            "cwd": str(REPO_ROOT),
+                            "risk": "high",
+                            "speak": True,
+                        }).encode("utf-8"),
+                        headers={"Content-Type": "application/json"},
+                        method="POST",
+                    )
+                    opener.open(esc_req, timeout=3).close()
+                except Exception:
+                    speak_glados(f"Circuit breaker triggered for {title} after {fails} failed attempts. Entering cooldown.")
+            else:
+                speak_glados(f"Hypothesis for {title} failed deterministic verification. Reverting to clean state.")
             prune_worktree(worktree_path, branch_name)
             return False
 

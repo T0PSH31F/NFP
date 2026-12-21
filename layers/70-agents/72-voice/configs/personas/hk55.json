@@ -7,7 +7,7 @@
     "voice_model": "en_us_droid_male",
     "kokoro_voice": "am_adam",
     "style_instructions": "(robotic, monotone, highly polite, menacingly casual)",
-    "reference_wav": "/var/lib/nfp/voices/hk55_ref.wav",
+    "reference_wav": "configs/voices/samples/f5_hk55.wav",
     "target_node": "sanji",
     "speed": 1.0,
     "pitch_shift": -0.5,

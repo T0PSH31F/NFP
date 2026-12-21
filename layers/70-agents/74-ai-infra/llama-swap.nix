@@ -17,7 +17,7 @@ with lib;
 
     port = mkOption {
       type = types.port;
-      default = 8085;
+      default = 8102;
       description = "Port to listen on";
     };
 

@@ -16,6 +16,10 @@ let
   cfg = config.layers.layer-76.hermes-live-voice;
   voiceDir = ../../72-voice;
   voiceDaemon = "${voiceDir}/hermes-voice-daemon.py";
+  voicePython = pkgs.python3.withPackages (ps: [
+    ps.numpy
+    ps.onnxruntime
+  ]);
   extremeLocal = config.layers.layer-78.llm-routers.extreme-router.enable or false;
   routerBaseUrl =
     if extremeLocal then
@@ -94,7 +98,7 @@ in
           ];
 
           serviceConfig = {
-            ExecStart = "${pkgs.python3}/bin/python3 ${voiceDaemon} --serve --port ${toString cfg.port}";
+            ExecStart = "${voicePython}/bin/python3 ${voiceDaemon} --serve --port ${toString cfg.port}";
             Restart = "always";
             RestartSec = 3;
             StateDirectory = "hermes-voice";
@@ -106,6 +110,7 @@ in
               "HERMES_HOME=/var/lib/hermes/.hermes"
               "HERMES_LIVE_PORT=${toString cfg.port}"
               "HERMES_VOICE_STATE_DIR=/var/lib/hermes-voice"
+              "NFP_PERSONA_STATE_DB=/var/lib/hermes-voice/state.sqlite"
               "ROUTER_BASE_URL=${routerBaseUrl}"
               "JEV_BASE_URL=${jevBaseUrl}"
             ];

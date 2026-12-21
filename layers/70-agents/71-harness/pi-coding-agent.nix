@@ -182,24 +182,41 @@ in
               let
                 triggerScript = pkgs.writeScript "pi-crypto-cycle" ''
                   #!${pkgs.python3}/bin/python3
-                  import datetime, json, pathlib, sys, urllib.request
+                  import datetime, json, pathlib, re, sys, urllib.request
+                  opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+                  # Respect Agent Oversight runtime budget circuit breaker
+                  try:
+                      with opener.open("http://127.0.0.1:3102/api/guardrails", timeout=3) as gr:
+                          if json.loads(gr.read().decode("utf-8", "replace")).get("pause_background_workers"):
+                              print("[pi-crypto-cycle] Skipped: Control Plane budget guardrail active.", flush=True)
+                              raise SystemExit(0)
+                  except SystemExit:
+                      raise
+                  except Exception:
+                      pass
+
                   mission = pathlib.Path("/home/${user}/Notes/EverOS/pi-crypto-mission.md")
                   if not mission.exists():
                       raise SystemExit(0)
                   prompt = (
+                      "STANDING MISSION: Agent 1 — Zero-Capital Crypto & Compounding Strategist. "
                       "Run one scheduled cycle of /home/${user}/Notes/EverOS/pi-crypto-mission.md. "
                       "Read /home/${user}/Notes/EverOS/crypto-intel.md and /home/${user}/Notes/EverOS/hermes-crypto-feed.md "
                       "(if present), vet ROI/safety cleanly with ZERO capital and NO CAPTCHA/anti-bot bypassing, "
-                      "execute any [SAFE-AUTO] non-gated research/prep, and append a concise timestamped entry to "
-                      "/home/${user}/Notes/EverOS/crypto-ledger.md."
+                      "strategize how earned crypto compounds into higher yield tiers, execute any [SAFE-AUTO] non-gated research/prep, "
+                      "append a concise timestamped entry to /home/${user}/Notes/EverOS/crypto-ledger.md, and append guide-ready "
+                      "takeaways to /home/${user}/Projects/Autonomous_Income/Books/crypto-zero-to-stack-guide/research_feed.md. "
+                      "If a verified opportunity needs Erik's wallet/KYC/phone/CAPTCHA, print `HUMAN_HANDS_READY: <concise action>`."
                   )
                   sid = f"pi-crypto-{datetime.date.today().isoformat()}"
+                  now_hhmm = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
                   for mdl in ("Free", "${cfg.defaultModel}", "Coding"):
                       req = urllib.request.Request(
                           "http://127.0.0.1:${toString cfg.daemonPort}/v1/delegate",
                           data=json.dumps({
                               "task": prompt,
                               "session_id": sid,
+                              "cwd": "/home/${user}/Notes/EverOS",
                               "model": mdl,
                               "timeout": 240,
                               "notify_voice": False,
@@ -207,11 +224,50 @@ in
                           headers={"Content-Type": "application/json"},
                           method="POST",
                       )
-                      with urllib.request.urlopen(req, timeout=260) as resp:
+                      with opener.open(req, timeout=260) as resp:
                           raw = resp.read().decode("utf-8", errors="replace")
                       print(raw, flush=True)
                       try:
-                          if json.loads(raw).get("status") == "completed":
+                          res = json.loads(raw)
+                          if res.get("status") == "completed":
+                              output = str(res.get("output") or "").strip()
+                              # Record Work Receipt in Agent Oversight (:3102)
+                              try:
+                                  rec_req = urllib.request.Request(
+                                      "http://127.0.0.1:3102/api/projects/receipt-append",
+                                      data=json.dumps({
+                                          "project_id": "proj-crypto-ops",
+                                          "title": f"Zero-Capital Crypto Compounding Cycle ({now_hhmm})",
+                                          "by": "pi",
+                                          "summary": output[-380:] if output else "Scheduled crypto cycle completed.",
+                                          "files_changed": ["~/Notes/EverOS/crypto-ledger.md", "crypto-zero-to-stack-guide/research_feed.md"],
+                                          "artifacts": [f"pi-session:{sid}"],
+                                      }).encode("utf-8"),
+                                      headers={"Content-Type": "application/json"},
+                                      method="POST",
+                                  )
+                                  opener.open(rec_req, timeout=4).close()
+                              except Exception:
+                                  pass
+                              m = re.search(r"HUMAN_HANDS_READY:\s*(.+)", output)
+                              if m:
+                                  try:
+                                      esc_req = urllib.request.Request(
+                                          "http://127.0.0.1:3102/api/tasks/escalate",
+                                          data=json.dumps({
+                                              "title": f"[Crypto Human Hands] {m.group(1).strip()[:110]}",
+                                              "question": m.group(1).strip(),
+                                              "owner": "pi",
+                                              "cwd": "/home/${user}/Notes/EverOS",
+                                              "risk": "medium",
+                                              "speak": True,
+                                          }).encode("utf-8"),
+                                          headers={"Content-Type": "application/json"},
+                                          method="POST",
+                                      )
+                                      opener.open(esc_req, timeout=4).close()
+                                  except Exception:
+                                      pass
                               raise SystemExit(0)
                       except SystemExit:
                           raise

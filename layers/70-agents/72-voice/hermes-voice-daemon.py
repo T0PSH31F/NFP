@@ -630,18 +630,18 @@ async def handle_http(reader: asyncio.StreamReader, writer: asyncio.StreamWriter
             await writer.drain()
             return
 
-        if method == "POST" and path == "/v1/tts/synthesize":
+        if method == "POST" and path in ("/v1/tts/synthesize", "/v1/audio/speech"):
             req_json = json.loads(raw_body.decode("utf-8")) if raw_body else {}
-            text = str(req_json.get("text") or "").strip()
+            text = str(req_json.get("text") or req_json.get("input") or "").strip()
             if not text:
-                body = json.dumps({"status": "error", "error": "Missing 'text' field"}).encode("utf-8")
+                body = json.dumps({"status": "error", "error": "Missing 'text' (or 'input') field"}).encode("utf-8")
                 writer.write(
                     f"HTTP/1.1 400 Bad Request\r\nContent-Type: application/json\r\nContent-Length: {len(body)}\r\nConnection: close\r\n\r\n".encode("latin-1")
                     + body
                 )
                 await writer.drain()
                 return
-            p_id = req_json.get("persona")
+            p_id = req_json.get("persona") or req_json.get("voice")
             persona = (PERSONA_MANAGER.get_persona(p_id) if p_id else None) or PERSONA_MANAGER.get_active_persona()
             rendered = PersonaManager.apply_text_transforms(text, persona)
             with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp_wav:

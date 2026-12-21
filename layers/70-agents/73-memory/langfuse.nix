@@ -205,9 +205,9 @@
 
         virtualisation.oci-containers.containers = {
           langfuse-clickhouse = {
-            image = "docker.io/clickhouse/clickhouse-server:24.8-alpine@sha256:b002e56ed5c16e224c312527f6fcba7e77216fec5d7a88a7828f59efc614feb5";
+            image = "docker.io/clickhouse/clickhouse-server:25.12-alpine@sha256:7d93fb39bb2bfc8509bd621241db974e41041ac0ae626a5b06e172431fc709f7";
             autoStart = true;
-            ports = [ "127.0.0.1:8123:8123" ];
+            ports = [ "127.0.0.1:8124:8123" ];
             environmentFiles = [ envFile ];
             environment = {
               TZ = "UTC";

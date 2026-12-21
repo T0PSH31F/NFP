@@ -104,8 +104,6 @@
                   command = [
                     "${lib.getExe osConfig.layers.layer-75.mcp.mcptoon.package}"
                     "serve"
-                    "--format"
-                    osConfig.layers.layer-75.mcp.mcptoon.format
                   ];
                   enabled = true;
                   environment = osConfig.layers.layer-75.mcp.mcptoon.gatewayEnv;

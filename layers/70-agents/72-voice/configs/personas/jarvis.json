@@ -7,7 +7,7 @@
     "voice_model": "en_gb_james",
     "kokoro_voice": "bm_george",
     "style_instructions": "(smooth, British-accented, calm, professional, dryly witty)",
-    "reference_wav": "/var/lib/nfp/voices/jarvis_ref.wav",
+    "reference_wav": "configs/voices/samples/f5_jarvis.wav",
     "target_node": "luffy",
     "speed": 1.02,
     "pitch_shift": 0,

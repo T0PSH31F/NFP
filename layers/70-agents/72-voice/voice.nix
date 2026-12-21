@@ -30,7 +30,7 @@ with lib;
 
     ttsPort = lib.mkOption {
       type = lib.types.port;
-      default = 8098;
+      default = 8100;
       description = "Port for local Piper TTS wrapper or XTTSv2 server";
     };
 

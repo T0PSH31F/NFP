@@ -61,7 +61,7 @@ in
         declarative = true;
         authFile = config.clan.core.vars.generators.deluge.files."authFile".path;
         config = {
-          download_location = "${mediaCfg.downloadsDir}/torrents";
+          download_location = "/Vegapunk_Records/_Inbox";
           max_active_downloading = 5;
           max_active_seeding = 10;
           max_active_limit = 15;
@@ -87,7 +87,7 @@ in
           rpc-bind-address = "0.0.0.0";
           rpc-port = cfg.transmission.port;
           rpc-whitelist-enabled = false;
-          download-dir = "${mediaCfg.downloadsDir}/transmission";
+          download-dir = "/Vegapunk_Records/_Inbox";
         };
       };
 
@@ -97,11 +97,14 @@ in
         openPorts = true;
         rpcSecretFile = config.clan.core.vars.generators.aria2.files."rpc_secret".path;
         settings = {
-          dir = "${mediaCfg.downloadsDir}/aria2";
+          dir = "/Vegapunk_Records/_Inbox/aria2";
           enable-rpc = true;
           rpc-listen-port = cfg.aria2.port;
           rpc-listen-all = true;
           max-concurrent-downloads = 5;
+          split = 8;
+          max-connection-per-server = 8;
+          min-split-size = "4M";
           continue = true;
           save-session = "/var/lib/aria2/session.gz";
           input-file = "/var/lib/aria2/session.gz";
@@ -132,7 +135,7 @@ in
           after = [ "network-online.target" ];
           wants = [ "network-online.target" ];
           serviceConfig = {
-            User = mkForce mediaCfg.user;
+            User = "aria2";
             Group = mkForce mediaCfg.group;
           };
         };
@@ -142,16 +145,16 @@ in
       tmpfiles.rules =
         (optional cfg.transmission.enable "d /var/lib/transmission 0750 ${mediaCfg.user} ${mediaCfg.group} -")
         ++ (optionals cfg.aria2.enable [
-          "d ${mediaCfg.downloadsDir}/aria2 0755 ${mediaCfg.user} ${mediaCfg.group} -"
-          "d /var/lib/aria2 0750 ${mediaCfg.user} ${mediaCfg.group} -"
-          "f /var/lib/aria2/session.gz 0644 ${mediaCfg.user} ${mediaCfg.group} -"
+          "d /Vegapunk_Records/_Inbox/aria2 0775 aria2 ${mediaCfg.group} -"
+          "d /var/lib/aria2 0750 aria2 ${mediaCfg.group} -"
+          "f /var/lib/aria2/session.gz 0644 aria2 ${mediaCfg.group} -"
         ]);
     };
 
     clan.core.vars.generators.aria2 = mkIf cfg.aria2.enable {
       files."rpc_secret" = {
         secret = true;
-        owner = mediaCfg.user;
+        owner = "aria2";
         inherit (mediaCfg) group;
       };
       prompts."rpc_secret" = {
