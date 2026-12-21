@@ -1374,10 +1374,11 @@ def dispatch_project_subtask(project_id: str, subtask_id: str) -> dict[str, Any]
 
     now = utc_now_iso()
     task_id = f"tsk-{uuid.uuid4().hex[:8]}"
+    notes_dir = proj.get("notes_dir") or proj.get("repo_path") or ""
     task = {
         "id": task_id,
         "title": f"[{proj['name']}] {st['title']}"[:160],
-        "description": f"Project Goal: {proj['goal']}\nSubtask: {st['title']}",
+        "description": f"Project Goal: {proj['goal']}\nDedicated Agent Project Folder (notes/work/updates/progress.md): {notes_dir}\nSubtask: {st['title']}",
         "owner": st.get("owner", "pi"),
         "priority": st.get("priority", "P1"),
         "autonomy": "act_within_limits",
@@ -3259,6 +3260,7 @@ INDEX_HTML = r"""<!doctype html>
               <span class="mono">${p.done_count}/${p.total_count} done (${p.progress_pct}%) &middot; ${esc(p.repo_path)}</span>
             </div>
             <p class="proj-goal"><strong>Overall Goal:</strong> ${esc(p.goal)}</p>
+            ${p.notes_dir ? `<div class="mono" style="font-size:11px;color:var(--muted)"><strong>Agent Project Folder:</strong> ${esc(p.notes_dir)} (mission.md · progress.md · notes/ · work/ · updates/)</div>` : ""}
             <div class="meter"><div class="ok" style="width:${p.progress_pct}%"></div></div>
           </div>`;
       }
