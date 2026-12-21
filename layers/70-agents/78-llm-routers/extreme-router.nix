@@ -249,7 +249,9 @@
             LANGFUSE_BASE_URL=http://luffy.nfp.nix:3005
             OTEL_EXPORTER_OTLP_ENDPOINT=http://luffy.nfp.nix:3005/api/public/otel
             OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
-            OTEL_EXPORTER_OTLP_HEADERS=Authorization=Bearer ${config.sops.placeholder.langfuse_secret_key or ""},x-langfuse-ingestion-version=4
+            OTEL_EXPORTER_OTLP_HEADERS=Authorization=Bearer ${
+              config.sops.placeholder.langfuse_secret_key or ""
+            },x-langfuse-ingestion-version=4
             OTEL_SERVICE_NAME=extreme-router
           '';
           owner = "root";
@@ -377,7 +379,10 @@
               --machine-id-file ${cfg.dataDir}/machine-id \
               --env-file ${effectiveEnvFile} \
               --llama-url "http://sanji.nfp.nix:11434/v1" \
-              --seed-missing-combos || true
+              --seed-missing-combos${
+                lib.optionalString (config.services.magnitude-inference.enable or false)
+                  " \\\n              --magnitude-url \"http://host.containers.internal:${toString config.services.magnitude-inference.port}/v1\""
+              } || true
           '';
         };
 

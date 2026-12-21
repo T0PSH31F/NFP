@@ -7,7 +7,7 @@
     "voice_model": "en_us_female_synth",
     "kokoro_voice": "af_alloy",
     "style_instructions": "(heavily filtered, low-bitrate synth-announcer, flat inflection)",
-    "reference_wav": "/var/lib/nfp/voices/adjutant_ref.wav",
+    "reference_wav": "configs/voices/samples/f5_adjutant.wav",
     "target_node": "luffy",
     "speed": 0.98,
     "pitch_shift": 0,

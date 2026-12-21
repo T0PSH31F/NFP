@@ -156,6 +156,10 @@ in
   };
   layers.layer-20.services.config.jellystat.enable = true;
   layers.layer-20.services.config.flaresolverr.enable = true;
+  layers.layer-20.services.config.download-clients = {
+    enable = true;
+    aria2.enable = true;
+  };
   layers.layer-20.services.config.romm.remoteRoms.enable = true;
   layers.layer-20.services.config.jackett.enable = false;
   layers.layer-20.services.config.netdata.enable = lib.mkForce false;
@@ -188,6 +192,7 @@ in
       client.enable = false;
       remoteHost = "luffy.nfp.nix";
     };
+    hermes-ratchet.maxRamPercent = 88.0;
   };
 
   # Primary ExtremeRouter instance hosted on upgraded luffy (migrated from retired z0r0)
@@ -212,6 +217,9 @@ in
       "qwen3-30b-a3b-abliterated"
     ];
   };
+
+  # Magnitude ACN / local inference on :11436 (disabled: 0.3.41 requires desktop-host.node + desktop owner pipe)
+  services.magnitude-inference.enable = false;
 
   # Headplane web UI for local Headscale server
   layers.layer-20.services.config.headplane = {
@@ -272,7 +280,15 @@ in
     herdr.enable = true;
     pi-coding-agent.enable = true;
     aider-chat.enable = true;
+    nod = {
+      enable = true;
+      desktop.enable = true;
+      server.enable = false; # toggle true to run headless self-hosted compose stack on :4310
+    };
   };
+
+  layers.layer-75.mcp.headroom.enable = true;
+  layers.layer-77.agent-oversight.enable = true;
 
   # Greeter follows desktop tag default (noctalia-greeter / hyprland-uwsm);
   # keep explicit only if diverging from tag default — currently redundant,
@@ -301,12 +317,14 @@ in
       # Firewall restricts DNS to LAN/Tailnet/localhost only, never WAN.
       bindHosts = [
         "127.0.0.1"
+        "::1"
         "192.168.1.54"
+        "fd42:1ec8:d4be:1:d1c1:b0a8:588d:2412"
         config.layers.meta.fleetAddresses.luffy
       ];
-      dhcp = false; # Spectrum router handles DHCP
+      dhcp = false; # ISP router handles DHCP
       gatewayIp = "192.168.1.54"; # Luffy's reserved LAN IP
-      subnet = "192.168.1.0/24";
+      subnet = "192.168.0.0/16";
     };
     gateway = {
       enable = true;

@@ -45,6 +45,7 @@ let
         "/Photos"
       ];
     }
+  ] ++ optionals cfg.syncGames [
     {
       name = "Games";
       paths = [
@@ -56,13 +57,14 @@ let
   flatSourceDirs = concatMap (c: c.paths) categoryDirs;
 
   serverRunner = pkgs.writeShellScriptBin "storage-organize" ''
+    export PATH="${lib.makeBinPath [ pkgs.ffmpeg-headless ]}:$PATH"
     exec ${pkgs.util-linux}/bin/flock -n /run/storage-organizer.lock \
       ${pkgs.python3}/bin/python3 ${./storage_organizer.py} \
       --storage-root ${escapeShellArg cfg.storageRoot} \
       --incoming-root ${escapeShellArg "${cfg.storageRoot}/Shared/incoming"} \
       --min-age-seconds ${toString (cfg.minAgeMinutes * 60)} \
       --owner-user ${escapeShellArg user} \
-      --watch-dirs ${escapeShellArgs flatSourceDirs} \
+      ${optionalString cfg.syncHomeDirs "--watch-dirs ${escapeShellArgs flatSourceDirs}"} \
       "$@"
   '';
 
@@ -71,7 +73,7 @@ let
   tuiRunner = pkgs.writeShellScriptBin "storage-organizer-tui" ''
     export PATH="${lib.makeBinPath [ pkgs.p7zip pkgs.poppler-utils pkgs.ffmpeg-headless ]}:$PATH"
     exec ${tuiPython}/bin/python3 ${./storage_organizer_tui.py} \
-      --storage-root ${escapeShellArg cfg.storageRoot} \
+      --storage-root /storage \
       "$@"
   '';
 
@@ -159,6 +161,10 @@ in
       default = 5;
       description = "Minimum file modification age in minutes before relocation.";
     };
+
+    syncGames = mkEnableOption "Sync ~/Games and /Games (disabled by default to preserve local game installs)";
+
+    syncHomeDirs = mkEnableOption "Auto-drain ~/Downloads, ~/Documents, ~/Videos, ~/Pictures, ~/Photos (disabled by default; daemon processes _Inbox only)";
   };
 
   config = mkIf cfg.enable (mkMerge [
@@ -189,6 +195,10 @@ in
         "d ${cfg.storageRoot}/Backups/archives 0775 root users -"
         "d ${cfg.storageRoot}/Misc 0775 ${user} users -"
         "d ${cfg.storageRoot}/Shared/incoming 0775 ${user} users -"
+        "d ${cfg.storageRoot}/_Inbox 0775 root users -"
+        "d ${cfg.storageRoot}/_Review 0775 root users -"
+        "d ${cfg.storageRoot}/Database 0775 ${user} users -"
+        "z ${cfg.storageRoot}/Database/storage_organizer* 0664 ${user} users -"
       ];
 
       systemd.services.storage-organizer = {
@@ -221,6 +231,8 @@ in
         unitConfig.RequiresMountsFor = [ cfg.storageRoot ];
         serviceConfig = {
           Type = "oneshot";
+          User = user;
+          Group = "users";
           ExecStart = "${tuiRunner}/bin/storage-organizer-tui --reconcile-manual";
           Nice = 10;
           IOSchedulingClass = "idle";
@@ -238,7 +250,7 @@ in
       };
     })
 
-    (mkIf (cfg.mode == "client") {
+    (mkIf (cfg.mode == "client" && cfg.syncHomeDirs) {
       systemd.services.storage-fleet-sync = {
         description = "Move aged /Downloads, /Documents, /Videos, /Photos, /Games to luffy:/Vegapunk_Records/Shared/incoming";
         after = [

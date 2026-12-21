@@ -16,7 +16,7 @@ in
 
     port = mkOption {
       type = types.port;
-      default = 3007;
+      default = 3012;
       description = "Web interface port";
     };
 

@@ -66,6 +66,7 @@ in
         gh
         glab
         gitlab-duo
+        github-copilot-cli # GitHub Copilot CLI assistant for terminal commands
       ];
     };
 }

@@ -148,13 +148,19 @@ with lib;
           "http://host.containers.internal:${toString (config.services.ai-services.ollama.port or 11434)}/v1"
         else
           "";
+      localMagnitudeUrl =
+        if (config.services.magnitude-inference.enable or false) then
+          "http://127.0.0.1:${toString config.services.magnitude-inference.port}/v1"
+        else
+          "";
       provisionScript = pkgs.writeShellScript "omniroute-provision" ''
         exec ${pkgs.python3}/bin/python3 ${./omniroute-provision.py} \
           --base "http://127.0.0.1:${toString cfg.port}" \
           --admin-password-file "${config.sops.secrets.omniroute_admin_password.path}" \
           --env-file "${cfg.dataDir}/.env" \
           --luffy-url "http://100.64.0.3:20128/v1" \
-          ${lib.optionalString (localOllamaUrl != "") "--local-ollama-url \"${localOllamaUrl}\""}
+          ${lib.optionalString (localOllamaUrl != "") "--local-ollama-url \"${localOllamaUrl}\""} \
+          ${lib.optionalString (localMagnitudeUrl != "") "--local-magnitude-url \"${localMagnitudeUrl}\""}
       '';
     in
     mkMerge [

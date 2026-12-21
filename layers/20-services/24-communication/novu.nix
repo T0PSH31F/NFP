@@ -167,6 +167,7 @@ in
           NODE_ENV = "production";
           REDIS_HOST = "novu-redis";
           REDIS_PORT = "6379";
+          API_ROOT_URL = "https://novu-api.${tailnetDomain}";
           SUBSCRIBER_WIDGET_JWT_EXPIRATION_TIME = "15d";
         };
         extraOptions = [ "--network=novu" ];

@@ -32,12 +32,17 @@
 | **3006** | AionUI                 | luffy  | `layers/70-agents/76-orchestrators/aionui.nix`    | AI Cowork Web Interface (clients on `sanji`) |
 | **3007** | Homepage Dashboard     | luffy  | `layers/20-services/26-monitoring/homepage-dashboard.nix` | Unified Fleet Command Center |
 | **3008** | Grafana                | luffy  | `layers/20-services/26-monitoring/monitoring.nix` | System Observability Dashboard  |
+| **3011** | DSH Web UI             | Both   | `layers/70-agents/71-harness/dsh.nix`             | DSH web service (moved from :3007) |
+| **3012** | Karakeep               | luffy  | `layers/20-services/24-communication/karakeep.nix`| Bookmark manager (moved from :3007) |
 | **3050** | Headplane              | luffy  | `machines/luffy/default.nix`                       | Headscale Web UI                |
 | **3099** | Mission Control        | luffy  | `layers/70-agents/76-orchestrators/mission-control.nix` | Fleet Agent Control Dashboard (clients on `sanji`) |
 | **3100** | Loki                   | luffy  | `layers/20-services/26-monitoring/monitoring.nix` | Log Aggregation Backend         |
 | **3101** | Paperclip              | luffy  | `layers/70-agents/76-orchestrators/paperclip.nix` | Multi-agent Task Queue Engine (clients on `sanji`) |
+| **3102** | Agent Oversight        | luffy  | `layers/70-agents/77-dash-desk-ui/agent-oversight.nix` | Live Agent Tasks, Evals & Token Spend Console |
 | **3456** | GNO                    | luffy  | `layers/70-agents/73-memory/gno.nix`              | Knowledge Graph & Hybrid Search |
-| **3457** | YourSpotify            | luffy  | `layers/20-services/24-communication/`             | Spotify Listening Analytics     |
+| **3457** | YourSpotify Client     | luffy  | `layers/20-services/24-communication/your-spotify.nix` | Spotify Listening Analytics UI  |
+| **3458** | YourSpotify API        | luffy  | `layers/20-services/24-communication/your-spotify.nix` | Spotify Listening Analytics API (moved from :3456) |
+| **4310** | Nod (n8n Labs)         | luffy  | `layers/70-agents/71-harness/nod.nix`              | Personal AI Agent Server & Sandbox UI |
 | **5000** | Harmonia Nix Cache     | luffy  | `layers/20-services/28-clan-services/`             | Binary Cache Server             |
 | **5050** | Kavita                 | luffy  | `layers/20-services/26-monitoring/`                | E-book & Digital Library        |
 | **5432** | PostgreSQL             | Both   | `layers/20-services/25-data/postgresql-vectordb.nix` | Relational & pgvector Database |
@@ -57,6 +62,7 @@
 | **8008** | Matrix Synapse         | luffy  | `machines/luffy/default.nix`                       | Matrix Federation & Homeserver  |
 | **8010** | Brain Service          | luffy  | `layers/70-agents/73-memory/brain-service.nix`    | Personal Knowledge Base RAG API |
 | **8080** | Signal CLI             | Both   | `layers/20-services/24-communication/`             | Signal Messenger REST Daemon    |
+| **8081** | SABnzbd                | luffy  | `layers/20-services/23-media/usenet.nix`           | Usenet download client          |
 | **8082** | Homepage Dashboard (alt)| luffy | `layers/20-services/26-monitoring/`                | Internal Dashboard Port         |
 | **8084** | Paperless-ngx          | luffy  | `machines/luffy/default.nix`                       | Document Archival System        |
 | **8085** | Hermes Agent Gateway   | Both   | `layers/70-agents/71-harness/hermes/hermes.nix`   | Hermes Agent MCP Control Gateway|
@@ -66,7 +72,11 @@
 | **8096** | Jellyfin / Jarvis PWA  | Both   | `media-stack.nix` (`luffy`) / `jarvis-pwa` (`sanji`)| Jellyfin (`luffy`) / Jarvis PWA (`sanji`) |
 | **8098** | RomM                   | luffy  | `layers/20-services/23-media/romm.nix`             | ROM Manager & Web Emulator      |
 | **8099** | ntfy-sh                | Both   | `layers/20-services/26-monitoring/ntfy-sh.nix`     | Push Notification Service       |
-| **8123** | ClickHouse HTTP (Langfuse) | luffy | `layers/70-agents/73-memory/langfuse.nix`       | Loopback-only Langfuse v3 TSDB  |
+| **8100** | Local TTS (Piper/F5)   | Both   | `layers/70-agents/72-voice/voice.nix`              | Local TTS server (moved from :8098) |
+| **8101** | LocalAI                | luffy  | `layers/70-agents/74-ai-infra/localai.nix`         | LocalAI inference (moved from :8081) |
+| **8102** | llama-swap Proxy       | Both   | `layers/70-agents/74-ai-infra/llama-swap.nix`      | llama-swap proxy (moved from :8085) |
+| **8123** | Home Assistant         | luffy  | `layers/20-services/27-automation/home-assistant.nix` | Smart Home Automation Hub       |
+| **8124** | ClickHouse HTTP (Langfuse) | luffy | `layers/70-agents/73-memory/langfuse.nix`       | Loopback-only Langfuse v3 TSDB (container `:8123`) |
 | **8191** | FlareSolverr           | luffy  | `layers/20-services/23-media/flaresolverr.nix`    | Prowlarr Cloudflare Proxy       |
 | **8384** | Syncthing Web GUI      | Both   | `layers/20-services/25-data/syncthing.nix`         | Syncthing Web Management UI     |
 | **8428** | VictoriaMetrics        | luffy  | `layers/20-services/26-monitoring/monitoring.nix` | Single-node TSDB                |
@@ -74,7 +84,8 @@
 | **8443** | HTTPS Alt 1            | luffy  | `machines/luffy/default.nix`                       | Secondary TLS Ingress           |
 | **8444** | Element Web            | luffy  | `machines/luffy/default.nix`                       | Matrix Client Web App           |
 | **8686** | Lidarr                 | luffy  | `layers/20-services/23-media/media-stack.nix`     | Music Collection Manager        |
-| **8765** | NFP Todo & Chat Board  | sanji  | `layers/40-desktop/48-rofi/todo-system.nix`       | Multi-Repo Todo Web UI (`nfp-todo-web`) |
+| **8765** | NFP Todo & Chat Board  | Both   | `layers/40-desktop/48-rofi/todo-system.nix`       | Multi-Repo Todo Web UI (`nfp-todo-web`) |
+| **8766** | Pi Durable Books MCP   | luffy  | `layers/20-services/27-automation/agentaflow-gateway.nix` | Autonomous Books Factory FastMCP Server |
 | **8787** | Readarr                | luffy  | `layers/20-services/23-media/media-stack.nix`     | Book Collection Manager         |
 | **8880** | Hermes Live Voice      | Both   | `layers/70-agents/71-harness/hermes/hermes-live-voice.nix` | Real-time Voice Gateway |
 | **8888** | SearXNG                | luffy  | `layers/20-services/27-automation/`               | Meta Search Engine              |

@@ -79,7 +79,7 @@ in
       enable = mkEnableOption "dsh web UI user systemd service (dsh --profile web web)";
       port = mkOption {
         type = types.port;
-        default = 3007;
+        default = 3011;
         description = "Local port for dsh web service";
       };
     };

@@ -182,6 +182,26 @@ in
         exec ${npxCmd} -y mcp-remote@0.19.0 https://mcp.posthog.com/mcp
       '';
 
+      firecrawlMcpWrapper = pkgs.writeShellScript "firecrawl-mcp-sops-wrapper" ''
+        if [ -r "/home/${user}/.config/sops-nix/secrets/firecrawl_api_key" ]; then
+          export FIRECRAWL_API_KEY="$(cat "/home/${user}/.config/sops-nix/secrets/firecrawl_api_key")"
+        elif [ -r "/run/secrets/firecrawl_api_key" ]; then
+          export FIRECRAWL_API_KEY="$(cat "/run/secrets/firecrawl_api_key")"
+        fi
+        exec ${lib.getExe pkgs.firecrawl-mcp} "$@"
+      '';
+
+      githubMcpWrapper = pkgs.writeShellScript "github-mcp-sops-wrapper" ''
+        if [ -z "''${GITHUB_PERSONAL_ACCESS_TOKEN:-}" ]; then
+          if [ -r "/home/${user}/.config/sops-nix/secrets/github_token" ]; then
+            export GITHUB_PERSONAL_ACCESS_TOKEN="$(cat "/home/${user}/.config/sops-nix/secrets/github_token")"
+          elif [ -r "/run/secrets/github_token" ]; then
+            export GITHUB_PERSONAL_ACCESS_TOKEN="$(cat "/run/secrets/github_token")"
+          fi
+        fi
+        exec ${lib.getExe pkgs.github-mcp-server} "$@"
+      '';
+
       enabledServers = filterAttrs (_n: s: s.enable) cfg.servers;
 
       toClientConfig =
@@ -216,8 +236,6 @@ in
           command = lib.getExe cfg.mcptoon.package;
           args = [
             "serve"
-            "--format"
-            cfg.mcptoon.format
           ];
           env = cfg.mcptoon.gatewayEnv;
           maxResultBytes = 1048576;
@@ -244,12 +262,13 @@ in
           enable = true;
           transport = "stdio";
           package = pkgs.github-mcp-server;
+          command = "${githubMcpWrapper}";
           domain = "git";
           risk = "read";
           approval = "never";
           maxResultBytes = 1048576;
           cacheTtlSeconds = 60;
-          description = "GitHub API MCP tool suite";
+          description = "GitHub API MCP tool suite (reads GITHUB_PERSONAL_ACCESS_TOKEN from sops)";
         };
         ha-mcp = {
           enable = true;
@@ -261,6 +280,73 @@ in
           maxResultBytes = 1048576;
           cacheTtlSeconds = 0;
           description = "Home Assistant MCP tool suite";
+        };
+        firecrawl-mcp = {
+          enable = true;
+          transport = "stdio";
+          package = pkgs.firecrawl-mcp;
+          command = "${firecrawlMcpWrapper}";
+          domain = "web";
+          risk = "read";
+          approval = "never";
+          maxResultBytes = 1048576;
+          cacheTtlSeconds = 60;
+          description = "Firecrawl web scraping, crawling, and extraction MCP server (reads FIRECRAWL_API_KEY from sops)";
+        };
+        mcp-grafana = {
+          enable = true;
+          transport = "stdio";
+          package = pkgs.mcp-grafana;
+          domain = "monitoring";
+          risk = "read";
+          approval = "never";
+          maxResultBytes = 1048576;
+          cacheTtlSeconds = 30;
+          description = "Grafana dashboards, datasources, Loki, and Prometheus MCP server";
+        };
+        mcp-searxng = {
+          enable = true;
+          transport = "stdio";
+          package = pkgs.mcp-searxng;
+          domain = "web";
+          risk = "read";
+          approval = "never";
+          maxResultBytes = 1048576;
+          cacheTtlSeconds = 60;
+          description = "SearXNG privacy-respecting metasearch MCP server";
+        };
+        mcp-reva = {
+          enable = true;
+          transport = "stdio";
+          package = pkgs.mcp-reva;
+          domain = "security";
+          risk = "read";
+          approval = "never";
+          maxResultBytes = 1048576;
+          cacheTtlSeconds = 0;
+          description = "ReVA reverse-engineering assistant MCP server";
+        };
+        mcp-discovery = {
+          enable = true;
+          transport = "stdio";
+          package = pkgs.mcp-discovery;
+          domain = "meta";
+          risk = "read";
+          approval = "never";
+          maxResultBytes = 524288;
+          cacheTtlSeconds = 60;
+          description = "MCP server capability inspection and discovery tool";
+        };
+        thunderbird-mcp = {
+          enable = false;
+          transport = "stdio";
+          package = pkgs.thunderbird-mcp;
+          domain = "communication";
+          risk = "write";
+          approval = "write";
+          maxResultBytes = 1048576;
+          cacheTtlSeconds = 0;
+          description = "Thunderbird email, calendar, and contacts MCP server (disabled; use himalaya)";
         };
         headroom = {
           enable = true;
@@ -327,6 +413,48 @@ in
           maxResultBytes = 262144;
           cacheTtlSeconds = 0;
           description = "Shared multi-agent Todo list MCP server with flock and per-agent section write guards";
+        };
+        starvox-64 = {
+          enable = true;
+          transport = "stdio";
+          command = "${pkgs.python3}/bin/python3";
+          args = [
+            "${./starvox-64-mcp.py}"
+            "--mcp"
+          ];
+          env = {
+            STARVOX_64_URL =
+              if (config.layers.layer-76.hermes-live-voice.enable or false) then
+                "http://127.0.0.1:${toString (config.layers.layer-76.hermes-live-voice.port or 8880)}"
+              else
+                "http://${config.layers.meta.fleetAddresses.luffy or "luffy.nfp.nix"}:8880";
+          };
+          domain = "voice";
+          risk = "write";
+          approval = "never";
+          maxResultBytes = 131072;
+          cacheTtlSeconds = 0;
+          description = "Starvox-64 fleet-wide TTS & hot-swappable persona/voice preset control via hermes-live-gateway (:8880)";
+        };
+        vaultwarden = {
+          enable = true;
+          transport = "stdio";
+          command = "${pkgs.python3}/bin/python3";
+          args = [
+            "${./vaultwarden-mcp.py}"
+            "--mcp"
+          ];
+          env = {
+            VW_SERVER_URL = "https://vault.lovelain.lol";
+            VW_ALLOWED_COLLECTIONS = "agents-shared,service-credentials";
+            BW_BIN = lib.getExe pkgs.bitwarden-cli;
+          };
+          domain = "secrets";
+          risk = "credentialed";
+          approval = "write";
+          maxResultBytes = 262144;
+          cacheTtlSeconds = 0;
+          description = "Scoped Vaultwarden MCP server (read/upsert service credentials and handoff notes in shared collections via bw CLI)";
         };
         brain-service = {
           enable = true;
@@ -564,6 +692,11 @@ in
           github-mcp-server
           perplexity-mcp
           thunderbird-mcp
+          firecrawl-mcp
+          mcp-grafana
+          mcp-searxng
+          mcp-reva
+          mcp-discovery
           mcporter
           headroom-ai
         ])
@@ -572,8 +705,29 @@ in
           (pkgs.writeShellScriptBin "nfp-todo" ''
             exec ${pkgs.python3}/bin/python3 ${./nfp-todo-mcp.py} "$@"
           '')
+          (pkgs.writeShellScriptBin "starvox-64" ''
+            export STARVOX_64_URL="''${STARVOX_64_URL:-''${NFP_VOICE_URL:-${
+              if (config.layers.layer-76.hermes-live-voice.enable or false) then
+                "http://127.0.0.1:${toString (config.layers.layer-76.hermes-live-voice.port or 8880)}"
+              else
+                "http://${config.layers.meta.fleetAddresses.luffy or "luffy.nfp.nix"}:8880"
+            }}}"
+            exec ${pkgs.python3}/bin/python3 ${./starvox-64-mcp.py} "$@"
+          '')
+          (pkgs.writeShellScriptBin "glados-tts-cli" ''
+            exec starvox-64 "$@"
+          '')
+          (pkgs.writeShellScriptBin "glados-speak" ''
+            exec starvox-64 speak "$@"
+          '')
           (pkgs.writeShellScriptBin "glados-alert" ''
             exec ${pkgs.python3}/bin/python3 ${./glados-alert.py} "$@"
+          '')
+          (pkgs.writeShellScriptBin "vaultwarden-mcp" ''
+            export VW_SERVER_URL="''${VW_SERVER_URL:-https://vault.lovelain.lol}"
+            export VW_ALLOWED_COLLECTIONS="''${VW_ALLOWED_COLLECTIONS:-agents-shared,service-credentials}"
+            export BW_BIN="''${BW_BIN:-${lib.getExe pkgs.bitwarden-cli}}"
+            exec ${pkgs.python3}/bin/python3 ${./vaultwarden-mcp.py} "$@"
           '')
         ];
 

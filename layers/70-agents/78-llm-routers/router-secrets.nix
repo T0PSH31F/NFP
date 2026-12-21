@@ -31,7 +31,6 @@ in
         "groq_api_key"
         "groq_api_key_ll"
         "cerebras_api_key"
-        "cerebras_api_key_ll"
         "mistral_api_key"
         "mistral_api_key_2"
         "chutes_api_key_we77"
@@ -57,7 +56,6 @@ in
             GROQ_API_KEY=${p.groq_api_key}
             GROQ_API_KEY_LL=${p.groq_api_key_ll}
             CEREBRAS_API_KEY=${p.cerebras_api_key}
-            CEREBRAS_API_KEY_LL=${p.cerebras_api_key_ll}
             MISTRAL_API_KEY=${p.mistral_api_key}
             MISTRAL_API_KEY_2=${p.mistral_api_key_2}
             CHUTES_API_KEY_WE77=${p.chutes_api_key_we77}

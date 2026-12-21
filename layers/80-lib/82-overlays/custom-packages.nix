@@ -418,6 +418,7 @@ final: prev: {
 
   wl_shimeji = final.callPackage ../83-packages/wl_shimeji/default.nix { };
   xplorer = final.callPackage ../83-packages/xplorer/default.nix { };
+  magnitude = final.callPackage ../83-packages/magnitude/default.nix { };
   ai-usagebar = final.callPackage ../83-packages/ai-usagebar/default.nix { };
   headroom = final.headroom-ai;
 }

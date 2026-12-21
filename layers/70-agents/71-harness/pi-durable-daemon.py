@@ -443,9 +443,28 @@ async def decompose_and_advance_task(
     REPORTS_WRITTEN += 1
 
     if gate_status == "awaiting_approval":
-        speak_glados(
-            f"{agent_slug.capitalize()} has decomposed your task, completed preparatory steps, and logged a report awaiting approval."
-        )
+        try:
+            import urllib.request as _ureq
+            _opener = _ureq.build_opener(_ureq.ProxyHandler({}))
+            _req = _ureq.Request(
+                "http://127.0.0.1:3102/api/tasks/escalate",
+                data=json.dumps({
+                    "title": clean_task[:140],
+                    "question": f"{agent_slug.capitalize()} completed safe prep and reached an [APPROVAL-GATE]. Review report and unblock in Control Plane.",
+                    "owner": agent_slug,
+                    "cwd": work_dir,
+                    "output": output_md[-600:],
+                    "risk": "high",
+                    "speak": True,
+                }).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            _opener.open(_req, timeout=3).close()
+        except Exception:
+            speak_glados(
+                f"{agent_slug.capitalize()} has decomposed your task, completed preparatory steps, and logged a report awaiting approval."
+            )
     else:
         speak_glados(
             f"{agent_slug.capitalize()} has prepared your task and moved it to Ready for Review."
@@ -466,6 +485,17 @@ async def poll_shared_todo_loop() -> None:
     while True:
         try:
             LAST_POLL_TS = time.time()
+            # Respect Control Plane (:3102) runtime token/USD circuit breaker
+            try:
+                import urllib.request as _ureq
+                _opener = _ureq.build_opener(_ureq.ProxyHandler({}))
+                with _opener.open("http://127.0.0.1:3102/api/guardrails", timeout=2) as _r:
+                    _g = json.loads(_r.read().decode("utf-8", "replace"))
+                    if _g.get("pause_background_workers"):
+                        await asyncio.sleep(POLL_INTERVAL_SECONDS)
+                        continue
+            except Exception:
+                pass
             cmd_base = get_todo_cmd()
             proc = await asyncio.create_subprocess_exec(
                 *cmd_base,

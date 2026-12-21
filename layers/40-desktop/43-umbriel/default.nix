@@ -1075,6 +1075,8 @@ let
       "Mod+Alt+Y" = { action = "spawn yazi", repeat = false }
       "Mod+N" = { action = "spawn noctalia msg panel-toggle noctalia/notes:panel", repeat = false }
       "Mod+Shift+N" = { action = "spawn jarvis-task-watcher --once", repeat = false }
+      "F13" = { action = "spawn voxtype record toggle", repeat = false }
+      "F9" = { action = "spawn ghostty -e hermes chat", repeat = false }
       "Mod+I" = { action = "spawn infomarchy-ctl toggle", repeat = false }
       "Mod+Shift+I" = { action = "spawn infomarchy-ctl privacy", repeat = false }
       "Mod+Alt+I" = { action = "spawn infomarchy-ctl refresh", repeat = false }

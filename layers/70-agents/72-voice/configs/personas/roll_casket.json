@@ -7,7 +7,7 @@
     "voice_model": "en_us_female_teen",
     "kokoro_voice": "af_sky",
     "style_instructions": "(cheerful, tech-savvy, bright teenage engineer tone)",
-    "reference_wav": "/var/lib/nfp/voices/roll_casket_ref.wav",
+    "reference_wav": "configs/voices/samples/f5_roll_casket.wav",
     "target_node": "luffy",
     "speed": 1.1,
     "pitch_shift": 2,

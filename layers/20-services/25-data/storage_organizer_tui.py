@@ -38,6 +38,9 @@ AUDIO_EXTS = {".mp3", ".flac", ".ogg", ".opus", ".m4a", ".wav"}
 
 TLD_PRESETS = [
     "/storage/Calibre/cwa-ingest",
+    "/storage/Calibre/vip-ingest",
+    "/storage/Documents/Personal_Admin",
+    "/storage/Documents/General",
     "/storage/Games/PC",
     "/storage/Games/Switch",
     "/storage/Games/Switch/Homebrew",
@@ -67,6 +70,35 @@ TLD_PRESETS = [
     "/storage/.personal",
     "/storage/_Review",
 ]
+
+
+def normalize_storage_path(path: str) -> str:
+    """Canonicalize /Vegapunk_Records and /storage aliases to /storage."""
+    if path == "/Vegapunk_Records":
+        return "/storage"
+    if path.startswith("/Vegapunk_Records/"):
+        return "/storage/" + path[len("/Vegapunk_Records/"):]
+    return path
+
+
+def same_mount_dest(src: str, dst: str) -> str:
+    """Keep dst on the same bind-mount prefix as src so Btrfs rename(2) is atomic (no EXDEV)."""
+    if src.startswith("/storage/") and dst.startswith("/Vegapunk_Records/"):
+        return "/storage/" + dst[len("/Vegapunk_Records/"):]
+    if src.startswith("/Vegapunk_Records/") and dst.startswith("/storage/"):
+        return "/Vegapunk_Records/" + dst[len("/storage/"):]
+    return dst
+
+
+def format_size(size: int, is_dir: bool) -> str:
+    if is_dir:
+        return "DIR"
+    val = float(size)
+    for unit in ("B", "KB", "MB", "GB", "TB"):
+        if val < 1024 or unit == "TB":
+            return f"{val:.1f} {unit}" if unit != "B" else f"{int(val)} B"
+        val /= 1024
+    return f"{size} B"
 
 
 def ensure_db(db_path: str) -> sqlite3.Connection:
@@ -139,8 +171,11 @@ def _archive_entries(path: str) -> list[str]:
             with zipfile.ZipFile(path, "r") as zf:
                 names = zf.namelist()[:40]
         elif ext in {".tar", ".gz", ".tgz", ".xz", ".bz2"} and tarfile.is_tarfile(path):
-            with tarfile.open(path, "r:*") as tf:
-                names = tf.getnames()[:40]
+            with tarfile.open(path, "r|*") as tf:
+                for member in tf:
+                    names.append(member.name)
+                    if len(names) >= 40:
+                        break
         else:
             out = _run_cmd(["7z", "l", "-slt", path], timeout=10)
             for line in out.splitlines():
@@ -274,7 +309,7 @@ def suggest_name_from_contents(src: str, preview: str) -> tuple[str, str]:
     if not is_gibberish_name(stem):
         return name, "kept_clean_filename"
 
-    if ext.lower() in ARCHIVE_EXTS or ext.lower().endswith((".tar.gz", ".tar.xz", ".tar.bz2")):
+    if preview and (ext.lower() in ARCHIVE_EXTS or ext.lower().endswith((".tar.gz", ".tar.xz", ".tar.bz2"))):
         entries = _archive_entries(src)
         top_dirs = {e.split("/")[0] for e in entries if "/" in e and e.split("/")[0] not in {".", "__MACOSX"}}
         if len(top_dirs) == 1:
@@ -392,6 +427,8 @@ def query_llm(
         "Inspect the file/archive/media contents and propose a clean destination and descriptive filename/foldername. "
         "CRITICAL: Never deconstruct cohesive folders; keep folders intact and rename/move the whole folder. "
         "NAMING RULE: A string of numbers, hashes, UUIDs, or random letters/numbers is NEVER acceptable as new_name; synthesize a concise, human-parseable name from the inspected contents while keeping the extension. "
+        "MEDIA VS VIDEOS RULE: /storage/Media/ is STRICTLY for IMDB/TMDB/AniList TV, Movies, and Anime (*arr stack). Tutorials, home videos, clips, memes, and GIFs go under /storage/Videos/ (GIFs under /storage/Videos/GIFs/<subcat>/<aspect_res>/). "
+        "VISUAL RULE: Separate Personal/Selfies, Memes, and HD Wallpapers (Wallpapers by Colorscheme then Aspect/Resolution; Photos/Videos/GIFs by Aspect/Resolution like 4K_3840x2160, 3440x1440, 2K_2560x1440, 1920x1080, 1280x720, 1024x768, 16x9, 9x16, 4x3). "
         "Return ONLY valid JSON: {\"destination\": \"/storage/...\", \"new_name\": \"clean_name.ext\", \"is_bundle\": true/false, \"confidence\": 0.0-1.0, \"dest_reason\": \"why dest\", \"name_reason\": \"why name\"}. "
         f"Allowed top-level dirs: {', '.join(TLD_PRESETS)}." + few_shot
     )
@@ -430,8 +467,22 @@ def query_llm(
         return None
 
 
-def find_md5_duplicate(md5_conn: sqlite3.Connection | None, src: str) -> str | None:
+def find_md5_duplicate(md5_conn: sqlite3.Connection | None, src: str, size: int | None = None) -> str | None:
     if not md5_conn or os.path.isdir(src):
+        return None
+    try:
+        if size is None:
+            size = os.path.getsize(src)
+        if size <= 0:
+            return None
+        # Check indexed size first to avoid hashing multi-GB unique files
+        has_size = md5_conn.execute(
+            "SELECT 1 FROM files WHERE size=? AND is_legacy=0 AND path!=? LIMIT 1",
+            (size, src),
+        ).fetchone()
+        if not has_size:
+            return None
+    except Exception:
         return None
     digest = md5_quick(src)
     if not digest:
@@ -446,8 +497,8 @@ def find_md5_duplicate(md5_conn: sqlite3.Connection | None, src: str) -> str | N
         return None
 
 
-def scan_items(scan_dirs: list[str], limit: int, rules: list[dict], storage_root: str, md5_index_path: str) -> list[dict]:
-    md5_conn = sqlite3.connect(f"file:{md5_index_path}?mode=ro", uri=True) if os.path.exists(md5_index_path) else None
+def scan_items(scan_dirs: list[str], limit: int, rules: list[dict], storage_root: str) -> list[dict]:
+    """Fast metadata-only scan so the TUI renders immediately; deep inspection & MD5 run in background."""
     items = []
     for sdir in scan_dirs:
         if not os.path.isdir(sdir):
@@ -455,30 +506,30 @@ def scan_items(scan_dirs: list[str], limit: int, rules: list[dict], storage_root
         for entry in sorted(os.scandir(sdir), key=lambda e: e.name.lower()):
             if entry.name.startswith("._") or entry.name in {".DS_Store", "Thumbs.db", ".directory"}:
                 continue
-            preview, _ = inspect_item(entry.path, with_images=False)
-            guess = heuristic_guess(entry.path, preview, rules, storage_root)
-            dup_of = find_md5_duplicate(md5_conn, entry.path)
+            is_dir = entry.is_dir(follow_symlinks=False)
+            try:
+                size = 0 if is_dir else entry.stat(follow_symlinks=False).st_size
+            except OSError:
+                size = 0
+            guess = heuristic_guess(entry.path, "", rules, storage_root)
             items.append({
                 "src": entry.path,
                 "name": entry.name,
                 "new_name": guess["new_name"],
                 "name_reason": guess["name_reason"],
-                "is_dir": entry.is_dir(follow_symlinks=False),
-                "size": 0 if entry.is_dir(follow_symlinks=False) else entry.stat(follow_symlinks=False).st_size,
-                "preview": preview,
+                "is_dir": is_dir,
+                "size": size,
+                "preview": "[Inspecting in background...]",
                 "dst_dir": guess["destination"],
                 "confidence": guess["confidence"],
                 "dest_reason": guess["dest_reason"],
                 "model": guess["model"],
-                "dup_of": dup_of,
+                "dup_of": None,
+                "inspected": False,
                 "status": "pending",
             })
             if limit and len(items) >= limit:
-                if md5_conn:
-                    md5_conn.close()
                 return items
-    if md5_conn:
-        md5_conn.close()
     return items
 
 
@@ -495,19 +546,24 @@ class EditModal(ModalScreen[dict | None]):
         super().__init__()
         self.item = item
 
+    BINDINGS = [Binding("escape", "cancel", "Cancel")]
+
+    def action_cancel(self) -> None:
+        self.dismiss(None)
+
     def compose(self) -> ComposeResult:
         ext = os.path.splitext(self.item["name"])[1].lower()
         default_pat = ext or self.item["name"].lower()[:18]
         with Vertical(id="dialog"):
             yield Label(f"[b]Edit & Train:[/b] {escape(self.item['name'])}")
-            yield Input(value=self.item["dst_dir"], placeholder="Filter or type /storage/... destination", id="dst_input")
+            yield Input(value=normalize_storage_path(self.item["dst_dir"]), placeholder="Filter or type /storage/... destination", id="dst_input")
             yield OptionList(*[Option(p, id=p) for p in TLD_PRESETS], id="tld_list")
             yield Label("New Filename / Foldername:")
             yield Input(value=self.item["new_name"], id="name_input")
             yield Checkbox(f"Save as permanent rule (pattern: {default_pat})", value=False, id="rule_cb")
             yield Input(value=default_pat, placeholder="Rule pattern (e.g. .nsp or fitgirl)", id="pat_input")
             with Horizontal(id="btns"):
-                yield Button("Cancel", variant="default", id="cancel")
+                yield Button("Cancel (Esc)", variant="default", id="cancel")
                 yield Button("Apply & Log", variant="success", id="apply")
 
     def on_input_changed(self, event: Input.Changed) -> None:
@@ -540,13 +596,17 @@ class SteerModal(ModalScreen[str | None]):
     SteerModal { align: center middle; }
     #steer_box { width: 76; height: 11; border: thick $accent; background: $surface; padding: 1 2; }
     """
+    BINDINGS = [Binding("escape", "cancel", "Cancel")]
+
+    def action_cancel(self) -> None:
+        self.dismiss(None)
 
     def compose(self) -> ComposeResult:
         with Vertical(id="steer_box"):
             yield Label("Steer LLM (leave blank to inspect archive/media & auto-classify):")
             yield Input(placeholder="e.g. Switch homebrew -> /storage/Games/Switch/Homebrew", id="steer_input")
             with Horizontal():
-                yield Button("Cancel", id="cancel")
+                yield Button("Cancel (Esc)", id="cancel")
                 yield Button("Ask Model", variant="primary", id="ask")
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
@@ -557,6 +617,36 @@ class SteerModal(ModalScreen[str | None]):
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         self.dismiss(event.value.strip())
+
+
+class HelpModal(ModalScreen[None]):
+    """Quick workflow guide."""
+    CSS = """
+    HelpModal { align: center middle; }
+    #help_box { width: 76; height: 22; border: thick $accent; background: $surface; padding: 1 2; }
+    """
+    BINDINGS = [Binding("escape", "close", "Close"), Binding("enter", "close", "Close")]
+
+    def action_close(self) -> None:
+        self.dismiss(None)
+
+    def compose(self) -> ComposeResult:
+        with Vertical(id="help_box"):
+            yield Static(
+                "[bold cyan]Storage Organizer TUI — Quick Workflow[/bold cyan]\n\n"
+                "[b]1. Check LLM & Mode Bar:[/b] Starts in [yellow]DRY-RUN[/yellow] (safe preview). Press [b]d[/b] to switch to [green]LIVE-MOVE[/green].\n"
+                "[b]2. Classify with AI:[/b] Press [b]b[/b] to run the LLM on 20 pending items, or [b]c[/b] to inspect & steer the current item.\n"
+                "[b]3. Review & Approve:[/b]\n"
+                "   • [b]a[/b] = Approve & move (rename + move atomically on Btrfs)\n"
+                "   • [b]A[/b] = Bulk-approve all visible pending items with conf ≥ 0.90\n"
+                "   • [b]e[/b] = Edit dest/name, log LoRA example, & optionally save a permanent rule\n"
+                "   • [b]s[/b] = Skip   • [b]u[/b] = Undo last move   • [b]f[/b] = Cycle filter\n"
+                "[b]Status codes:[/b] [green]OK[/green]=moved  [cyan]DR[/cyan]=dry-run  [magenta]DP[/magenta]=exact dup  [red]ER[/red]=error  [dim]SK[/dim]=skipped  ..=pending\n"
+            )
+            yield Button("Close (Esc)", variant="primary", id="close")
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        self.dismiss(None)
 
 
 class StorageOrganizerApp(App):
@@ -577,6 +667,7 @@ class StorageOrganizerApp(App):
         Binding("s", "skip", "Skip"),
         Binding("u", "undo", "Undo"),
         Binding("d", "toggle_dry", "Dry/Live"),
+        Binding("?", "help", "Help"),
         Binding("q", "quit", "Quit"),
     ]
 
@@ -585,15 +676,18 @@ class StorageOrganizerApp(App):
     def __init__(self, args) -> None:
         super().__init__()
         self.args = args
+        self.args.storage_root = normalize_storage_path(args.storage_root)
         self.conn = ensure_db(args.db)
         self.rules = load_rules(args.rules)
         self.examples = load_recent_examples(args.lora)
-        self.items = scan_items(args.scan_dirs, args.limit, self.rules, args.storage_root, args.md5_index)
+        self.items = scan_items(args.scan_dirs, args.limit, self.rules, self.args.storage_root)
         self.visible_indices: list[int] = list(range(len(self.items)))
         self.filter_idx = 0
         self.dry_run = not args.execute
         self.approved_cnt = 0
         self.corrected_cnt = 0
+        self.error_cnt = 0
+        self.llm_status = "checking..."
 
     def compose(self) -> ComposeResult:
         yield Header(show_clock=True)
@@ -601,20 +695,79 @@ class StorageOrganizerApp(App):
         with Horizontal(id="main"):
             yield DataTable(id="queue", cursor_type="row")
             yield Static("", id="detail")
-        yield Static("Ready.", id="status")
+        yield Static("Starting... press ? for workflow guide.", id="status")
         yield Footer()
 
     def on_mount(self) -> None:
         dt = self.query_one("#queue", DataTable)
         dt.add_columns("Conf", "St", "Name", "Destination")
         self.refresh_table()
+        self._check_llm_health()
+        if self.items:
+            self._enrich_items()
+
+    @work(thread=True)
+    def _check_llm_health(self) -> None:
+        url = self.args.llm_url.rstrip("/")
+        probe = url + ("/api/tags" if ":11434" in url else "/v1/models")
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        try:
+            with opener.open(probe, timeout=4) as resp:
+                ok = 200 <= resp.status < 300
+                status = f"[green]ONLINE[/green]" if ok else f"[red]HTTP {resp.status}[/red]"
+        except Exception:
+            status = "[red]OFFLINE[/red]"
+        self.llm_status = status
+        self.call_from_thread(self.update_stats)
+
+    def action_help(self) -> None:
+        self.push_screen(HelpModal())
+
+    @work(thread=True)
+    def _enrich_items(self) -> None:
+        md5_conn = (
+            sqlite3.connect(f"file:{self.args.md5_index}?mode=ro", uri=True)
+            if os.path.exists(self.args.md5_index)
+            else None
+        )
+        total = len(self.items)
+        try:
+            for i, it in enumerate(self.items):
+                if it["status"] != "pending" or it.get("inspected"):
+                    continue
+                if i % 5 == 0 or it["size"] > 20 * 1024 * 1024:
+                    self.call_from_thread(self.set_status, f"Inspecting [{i + 1}/{total}]: {it['name']}...")
+                preview, _ = inspect_item(it["src"], with_images=False)
+                guess = heuristic_guess(it["src"], preview, self.rules, self.args.storage_root)
+                dup_of = find_md5_duplicate(md5_conn, it["src"], it["size"]) if it["size"] <= 250 * 1024 * 1024 else None
+                it["preview"] = preview
+                it["dup_of"] = dup_of
+                it["inspected"] = True
+                if it["model"] == "heuristic":
+                    it["dst_dir"] = guess["destination"]
+                    it["new_name"] = guess["new_name"]
+                    it["name_reason"] = guess["name_reason"]
+                    it["confidence"] = guess["confidence"]
+                    it["dest_reason"] = guess["dest_reason"]
+                    it["model"] = guess["model"]
+                if (i + 1) % 15 == 0 or i + 1 == total:
+                    def _ui_sync(pos: int = i + 1) -> None:
+                        dt = self.query_one("#queue", DataTable)
+                        cur = dt.cursor_row or 0
+                        self.refresh_table(keep_row=cur)
+                        self.set_status(f"Inspected {pos}/{total} items." if pos < total else f"Ready — {total} items inspected.")
+                    self.call_from_thread(_ui_sync)
+        finally:
+            if md5_conn:
+                md5_conn.close()
 
     def update_stats(self) -> None:
-        mode = "[yellow]DRY-RUN[/yellow]" if self.dry_run else "[green]LIVE-MOVE[/green]"
+        mode = "[bold yellow]DRY-RUN[/bold yellow]" if self.dry_run else "[bold green]LIVE-MOVE[/bold green]"
         flt = self.FILTERS[self.filter_idx]
+        err_part = f" | [red]Err:{self.error_cnt}[/red]" if self.error_cnt else ""
         self.query_one("#stats", Static).update(
-            f"Mode: {mode} | Filter: [cyan]{flt}[/cyan] ({len(self.visible_indices)}/{len(self.items)}) | "
-            f"Approved: {self.approved_cnt} | Corrected: {self.corrected_cnt} | Rules: {len(self.rules)} | LoRA: {len(self.examples)}"
+            f"{mode} | LLM: {self.llm_status} | Filter: [cyan]{flt}[/cyan] ({len(self.visible_indices)}/{len(self.items)}) | "
+            f"OK:{self.approved_cnt} Corr:{self.corrected_cnt} Rules:{len(self.rules)} LoRA:{len(self.examples)}{err_part}"
         )
 
     def refresh_table(self, keep_row: int = 0) -> None:
@@ -637,9 +790,18 @@ class StorageOrganizerApp(App):
         dt.clear()
         for idx in self.visible_indices:
             it = self.items[idx]
-            st = "OK" if it["status"] == "moved" else ("SK" if it["status"] == "skipped" else ("DR" if it["status"] == "moved(dry)" else ("DP" if it.get("dup_of") else "..")))
-            prefix = "[DIR] " if it["is_dir"] else ""
-            dt.add_row(f"{it['confidence']:.2f}", st, f"{prefix}{it['name']}", f"{it['dst_dir']}/{it['new_name']}", key=str(idx))
+            conf_val = it["confidence"]
+            conf_color = "green" if conf_val >= 0.85 else ("yellow" if conf_val >= 0.60 else "red")
+            conf_cell = f"[{conf_color}]{conf_val:.2f}[/{conf_color}]"
+            st_map = {
+                "moved": "[green]OK[/green]",
+                "skipped": "[dim]SK[/dim]",
+                "moved(dry)": "[cyan]DR[/cyan]",
+                "error": "[bold red]ER[/bold red]",
+            }
+            st = st_map.get(it["status"], "[magenta]DP[/magenta]" if it.get("dup_of") else "..")
+            prefix = "[DIR] " if it["is_dir"] else ("[R] " if it["name"] != it["new_name"] else "")
+            dt.add_row(conf_cell, st, f"{prefix}{escape(it['name'])}", escape(f"{it['dst_dir']}/{it['new_name']}"), key=str(idx))
         if self.visible_indices:
             row = max(0, min(keep_row, len(self.visible_indices) - 1))
             dt.move_cursor(row=row)
@@ -662,11 +824,14 @@ class StorageOrganizerApp(App):
         it = self.items[idx]
         renamed = it["name"] != it["new_name"]
         diff_line = f"[red]{escape(it['name'])}[/red] -> [green]{escape(it['new_name'])}[/green]" if renamed else f"[green]{escape(it['new_name'])}[/green] (unchanged)"
-        kind = "COHESIVE BUNDLE (DIR)" if it["is_dir"] else f"FILE ({it['size']} B)"
-        dup_line = f"[bold red]EXACT_DUPLICATE OF:[/bold red] {escape(it['dup_of'])}\n" if it.get("dup_of") else ""
+        kind = "COHESIVE BUNDLE (DIR)" if it["is_dir"] else f"FILE ({format_size(it['size'], False)})"
+        dup_line = f"[bold magenta]EXACT_DUPLICATE OF:[/bold magenta] {escape(it['dup_of'])}\n" if it.get("dup_of") else ""
+        err_line = f"[bold red]ERROR:[/bold red] {escape(it['error'])}\n" if it.get("error") else ""
+        mode_hint = "[yellow]DRY-RUN — press d for LIVE-MOVE[/yellow]" if self.dry_run else "[green]LIVE-MOVE ACTIVE[/green]"
         txt = (
+            f"{mode_hint}  |  [dim]? for guide[/dim]\n"
             f"[b]Rename Diff:[/b] {diff_line}\n"
-            f"{dup_line}"
+            f"{err_line}{dup_line}"
             f"[b]Type:[/b] {kind}\n"
             f"[b]Source:[/b] {escape(it['src'])}\n"
             f"[b]Destination:[/b] [cyan]{escape(it['dst_dir'])}[/cyan]\n"
@@ -682,23 +847,35 @@ class StorageOrganizerApp(App):
 
     def _execute_move(self, idx: int, corrected: bool = False) -> None:
         it = self.items[idx]
-        target_path = unique_dest(os.path.join(it["dst_dir"], it["new_name"]))
+        dst_dir = same_mount_dest(it["src"], normalize_storage_path(it["dst_dir"]))
+        target_path = unique_dest(os.path.join(dst_dir, it["new_name"]))
         if self.dry_run:
             it["status"] = "moved(dry)"
+            it.pop("error", None)
             self.set_status(f"[DRY-RUN] Would move -> {target_path}")
+            self.notify(f"DRY-RUN: {it['name']} -> {dst_dir}", title="Preview Only")
             return
-        os.makedirs(it["dst_dir"], exist_ok=True)
-        digest = md5_quick(it["src"])
-        shutil.move(it["src"], target_path)
-        ts = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-        self.conn.execute(
-            "INSERT INTO moves(timestamp,phase,action,md5,sha256,src,dst,model,confidence,reason,user_corrected_dst) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-            (ts, "phase4_tui", "move_tui", digest, None, it["src"], target_path, it["model"], it["confidence"], f"{it['dest_reason']}|{it['name_reason']}", it["dst_dir"] if corrected else None),
-        )
-        self.conn.commit()
-        it["status"] = "moved"
-        self.approved_cnt += 1
-        self.set_status(f"Moved -> {target_path}")
+        try:
+            os.makedirs(dst_dir, exist_ok=True)
+            digest = md5_quick(it["src"]) if (not it["is_dir"] and it["size"] <= 512 * 1024 * 1024) else None
+            shutil.move(it["src"], target_path)
+            ts = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+            self.conn.execute(
+                "INSERT INTO moves(timestamp,phase,action,md5,sha256,src,dst,model,confidence,reason,user_corrected_dst) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                (ts, "phase4_tui", "move_tui", digest, None, it["src"], target_path, it["model"], it["confidence"], f"{it['dest_reason']}|{it['name_reason']}", dst_dir if corrected else None),
+            )
+            self.conn.commit()
+            it["status"] = "moved"
+            it.pop("error", None)
+            self.approved_cnt += 1
+            self.set_status(f"Moved -> {target_path}")
+            self.notify(f"Moved to {dst_dir}/{os.path.basename(target_path)}", title="Done")
+        except Exception as e:
+            it["status"] = "error"
+            it["error"] = str(e)
+            self.error_cnt += 1
+            self.set_status(f"MOVE ERROR: {e}")
+            self.notify(str(e), title="Move Failed", severity="error", timeout=8)
 
     def action_approve(self) -> None:
         idx = self.current_item_index()
@@ -710,13 +887,19 @@ class StorageOrganizerApp(App):
 
     def action_bulk_approve(self) -> None:
         moved = 0
+        errs = 0
         for idx in list(self.visible_indices):
             it = self.items[idx]
             if it["status"] == "pending" and it["confidence"] >= 0.90:
                 self._execute_move(idx, corrected=False)
-                moved += 1
+                if it["status"] == "error":
+                    errs += 1
+                else:
+                    moved += 1
         self.refresh_table()
-        self.set_status(f"Bulk-approved {moved} items with conf >= 0.90.")
+        msg = f"Bulk-approved {moved} items (conf >= 0.90)" + (f", {errs} errors." if errs else ".")
+        self.set_status(msg)
+        self.notify(msg, severity="warning" if errs else "information")
 
     def action_skip(self) -> None:
         idx = self.current_item_index()
@@ -730,7 +913,9 @@ class StorageOrganizerApp(App):
     def action_toggle_dry(self) -> None:
         self.dry_run = not self.dry_run
         self.update_stats()
-        self.set_status(f"Switched to {'DRY-RUN' if self.dry_run else 'LIVE-MOVE'} mode.")
+        mode = "DRY-RUN (safe preview)" if self.dry_run else "LIVE-MOVE (real moves!)"
+        self.set_status(f"Switched to {mode}.")
+        self.notify(f"Mode: {mode}", severity="information" if self.dry_run else "warning")
 
     def action_cycle_filter(self) -> None:
         self.filter_idx = (self.filter_idx + 1) % len(self.FILTERS)
@@ -746,11 +931,13 @@ class StorageOrganizerApp(App):
         def on_done(res: dict | None) -> None:
             if not res:
                 return
-            if not res["dst"].startswith("/storage/"):
+            norm_dst = normalize_storage_path(res["dst"])
+            if not norm_dst.startswith("/storage/"):
                 self.set_status("Aborted: destination must start with /storage/")
+                self.notify("Destination must start with /storage/", severity="error")
                 return
             orig_dst = it["dst_dir"]
-            it["dst_dir"] = res["dst"]
+            it["dst_dir"] = norm_dst
             it["new_name"] = os.path.basename(res["new_name"]) or it["name"]
             it["dest_reason"] = "human_corrected"
             it["name_reason"] = "human_renamed"
@@ -767,6 +954,7 @@ class StorageOrganizerApp(App):
             if res["make_rule"] and res["pattern"]:
                 self.rules.append({"pattern": res["pattern"], "destination": it["dst_dir"], "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
                 save_rules(self.args.rules, self.rules)
+                self.notify(f"Rule saved: '{res['pattern']}' -> {it['dst_dir']}", title="Training Updated")
             self._execute_move(idx, corrected=True)
             self.refresh_table(keep_row=row + 1)
 
@@ -842,19 +1030,27 @@ class StorageOrganizerApp(App):
         row = self.conn.execute("SELECT id, src, dst FROM moves WHERE phase='phase4_tui' ORDER BY id DESC LIMIT 1").fetchone()
         if not row:
             self.set_status("Nothing to undo from TUI session.")
+            self.notify("Nothing to undo yet.")
             return
         if self.dry_run:
             self.set_status(f"[DRY-RUN] Would undo id={row[0]}: {row[2]} -> {row[1]}")
             return
         mid, orig_src, cur_dst = row
-        if os.path.exists(cur_dst):
-            os.makedirs(os.path.dirname(orig_src), exist_ok=True)
-            shutil.move(cur_dst, unique_dest(orig_src))
-            self.conn.execute("DELETE FROM moves WHERE id=?", (mid,))
-            self.conn.commit()
-            self.set_status(f"Undid move -> restored {orig_src}")
-        else:
-            self.set_status(f"Cannot undo: {cur_dst} missing.")
+        try:
+            if os.path.exists(cur_dst):
+                rest_dst = unique_dest(same_mount_dest(cur_dst, orig_src))
+                os.makedirs(os.path.dirname(rest_dst), exist_ok=True)
+                shutil.move(cur_dst, rest_dst)
+                self.conn.execute("DELETE FROM moves WHERE id=?", (mid,))
+                self.conn.commit()
+                self.set_status(f"Undid move -> restored {rest_dst}")
+                self.notify(f"Restored {os.path.basename(rest_dst)}", title="Undo Complete")
+            else:
+                self.set_status(f"Cannot undo: {cur_dst} missing.")
+                self.notify(f"Missing: {cur_dst}", severity="error")
+        except Exception as e:
+            self.set_status(f"UNDO ERROR: {e}")
+            self.notify(str(e), title="Undo Failed", severity="error")
 
 
 def reconcile_manual_moves(db_path: str, md5_index_path: str, lora_path: str) -> int:

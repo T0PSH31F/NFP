@@ -7,7 +7,7 @@
     "voice_model": "en_us_female_high",
     "kokoro_voice": "af_bella",
     "style_instructions": "(high-pitched, energetic, reactive, fast cadence)",
-    "reference_wav": "/var/lib/nfp/voices/paimon_ref.wav",
+    "reference_wav": "configs/voices/samples/f5_paimon.wav",
     "target_node": "luffy",
     "speed": 1.25,
     "pitch_shift": 4,

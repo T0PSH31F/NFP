@@ -4,12 +4,38 @@
   services.nixos-passthru-cache = {
     enable = true;
     hostName = "${config.networking.hostName}.nfp.nix";
-    lanMode = true;
+    # Disabled to avoid upstream obsolete services.avahi.publish.* warnings;
+    # equivalent modern Avahi config is declared directly below.
+    lanMode = false;
+    forceSSL = lib.mkDefault false;
     stats = {
       enable = true;
       allowLocalOnly = false;
       path = "/stats";
     };
+  };
+
+  services.avahi = {
+    enable = true;
+    openFirewall = lib.mkDefault true;
+    settings.publish = {
+      disable-publishing = lib.mkDefault false;
+      disable-user-service-publishing = lib.mkDefault false;
+      publish-addresses = lib.mkDefault true;
+    };
+    extraServiceFiles."nixos-passthru-cache.service" = ''
+      <?xml version="1.0" standalone='no'?>
+      <!DOCTYPE service-group SYSTEM "avahi-service.dtd">
+      <service-group>
+        <name replace-wildcards="yes">%h Nix cache</name>
+        <service>
+          <type>_http._tcp</type>
+          <port>80</port>
+          <txt-record>path=/</txt-record>
+          <txt-record>nix-cache=1</txt-record>
+        </service>
+      </service-group>
+    '';
   };
 
   networking.firewall.allowedTCPPorts = [ 5000 ];

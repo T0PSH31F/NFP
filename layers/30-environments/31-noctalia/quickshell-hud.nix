@@ -228,6 +228,8 @@ PYEOF
             ExecStart = "${pkgs.quickshell}/bin/quickshell -p ${hudDir}";
             Restart = "on-failure";
             RestartSec = 2;
+            MemoryHigh = "512M";
+            MemoryMax = "768M";
             Environment = [
               "PATH=${
                 lib.makeBinPath [

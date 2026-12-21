@@ -101,7 +101,7 @@ def create_app(voice_dir: Path = VOICE_DIR) -> FastAPI:
 def main() -> None:
     parser = argparse.ArgumentParser(description="NFP F5-TTS Voice Cloning Server")
     parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=8098)
+    parser.add_argument("--port", type=int, default=8100)
     parser.add_argument("--voice-dir", default=str(VOICE_DIR))
     args = parser.parse_args()
     app = create_app(Path(args.voice_dir))

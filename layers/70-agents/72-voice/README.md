@@ -8,7 +8,7 @@ The `72-voice` tier is responsible for local speech-to-text (STT / ASR), text-to
 
 | Module | Description | Option Path | Default Port(s) | Service Type | Enabling Tag(s) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `voice.nix` | Unified local STT (whisper.cpp) and TTS (Piper/XTTSv2) service stack. | `layers.layer-72.voice.voice` | 8097 (STT), 8098 (TTS) | Always-on systemd service | `ai-agent`, `homelab`, `desktop` |
+| `voice.nix` | Unified local STT (whisper.cpp) and TTS (Piper/XTTSv2) service stack. | `layers.layer-72.voice.voice` | 8097 (STT), 8100 (TTS) | Always-on systemd service | `ai-agent`, `homelab`, `desktop` |
 | `wyoming.nix` | Wyoming protocol satellite & server stack (piper, faster-whisper, openwakeword). | `services.wyoming-services` | 10200 (Piper), 10300 (Whisper), 10400 (WakeWord) | Always-on systemd service | `ai-agent`, `homelab` |
 | `asr-tts/agent-audio.nix` | Home-Manager package collection for CLI audio tooling and voice engines. | `layers.layer-70.agent.asr-tts` | None | On-demand package bundle | `ai-agent`, `desktop` |
 

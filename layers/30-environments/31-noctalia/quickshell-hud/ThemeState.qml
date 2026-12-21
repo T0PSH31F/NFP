@@ -112,10 +112,13 @@ QtObject {
         ColorAnimation { duration: 600 }
     }
 
-    property FrameAnimation frameDriver: FrameAnimation {
+    // Throttled 20 FPS orb animation timer (replaces 120Hz FrameAnimation that burned ~20% CPU + NVIDIA buffers)
+    property Timer frameDriver: Timer {
+        interval: 50
         running: true
+        repeat: true
         onTriggered: {
-            const dt = Math.min(0.05, frameTime);
+            const dt = 0.05;
             root.elapsedTime += dt;
             root.angle1 += dt * root.currentSpeed * 0.95;
             root.angle2 += dt * root.currentSpeed * 1.42;
@@ -123,13 +126,17 @@ QtObject {
         }
     }
 
+    // Adaptive polling: 5s when a drawer is open, 20s when both drawers are closed
     property Timer pollTimer: Timer {
-        interval: 4000
+        interval: (root.leftOpen || root.rightOpen) ? 5000 : 20000
         running: true
         repeat: true
         triggeredOnStart: true
         onTriggered: root.refresh()
     }
+
+    property var _snapCache: ({})
+    property int _snapCount: 0
 
     property Process pollProc: Process {
         command: [root.stateBin]
@@ -765,12 +772,23 @@ QtObject {
         currentIntensity = targetIntensity;
     }
 
+    function _changed(key, val) {
+        const s = JSON.stringify(val);
+        if (_snapCache[key] === s)
+            return false;
+        _snapCache[key] = s;
+        return true;
+    }
+
     function applySnapshot(raw) {
         if (!raw || !raw.trim())
             return;
+        if (_snapCache.__raw === raw)
+            return;
+        _snapCache.__raw = raw;
         try {
             const d = JSON.parse(raw);
-            if (d.colors) {
+            if (d.colors && _changed("colors", d.colors)) {
                 if (d.colors.primary) colorPrimary = d.colors.primary;
                 if (d.colors.secondary) colorSecondary = d.colors.secondary;
                 if (d.colors.tertiary) colorTertiary = d.colors.tertiary;
@@ -778,32 +796,32 @@ QtObject {
                 if (d.colors.surface_lowest) colorSurfaceLow = d.colors.surface_lowest;
                 if (d.colors.error) colorError = d.colors.error;
             }
-            if (d.vitals) vitals = d.vitals;
-            if (d.disk) diskHealth = d.disk;
-            if (d.services) services = d.services;
-            if (d.approvals) approvals = d.approvals;
-            if (d.todos) todos = d.todos;
-            if (d.todoSections && d.todoSections.length) todoSections = d.todoSections;
-            if (d.openTodoCount !== undefined) openTodoCount = d.openTodoCount;
-            if (d.activeTodoCount !== undefined) activeTodoCount = d.activeTodoCount;
-            if (d.blockedTodoCount !== undefined) blockedTodoCount = d.blockedTodoCount;
-            if (d.activeAgentCount !== undefined) activeAgentCount = d.activeAgentCount;
-            if (d.requestCount !== undefined) requestCount = d.requestCount;
-            if (d.timers) timers = d.timers;
-            if (d.ntfyFeed) ntfyFeed = d.ntfyFeed;
-            if (d.gladosAlerts) gladosAlerts = d.gladosAlerts;
-            if (d.matrix) matrix = d.matrix;
-            if (d.nostrNotes) nostrNotes = d.nostrNotes;
-            if (d.recording !== undefined) recording = !!d.recording;
-            if (d.agy) agy = d.agy;
-            if (d.routerUsage) routerUsage = d.routerUsage;
-            if (d.langfuse) langfuse = d.langfuse;
-            if (d.evals) evals = d.evals;
-            if (d.collabHistory && !collabBusy) collabHistory = d.collabHistory;
-            if (d.projectNotes) projectNotes = d.projectNotes;
-            if (d.rag) rag = d.rag;
+            if (d.vitals && _changed("vitals", d.vitals)) vitals = d.vitals;
+            if (d.disk && _changed("disk", d.disk)) diskHealth = d.disk;
+            if (d.services && _changed("services", d.services)) services = d.services;
+            if (d.approvals && _changed("approvals", d.approvals)) approvals = d.approvals;
+            if (d.todos && _changed("todos", d.todos)) todos = d.todos;
+            if (d.todoSections && d.todoSections.length && _changed("todoSections", d.todoSections)) todoSections = d.todoSections;
+            if (d.openTodoCount !== undefined && openTodoCount !== d.openTodoCount) openTodoCount = d.openTodoCount;
+            if (d.activeTodoCount !== undefined && activeTodoCount !== d.activeTodoCount) activeTodoCount = d.activeTodoCount;
+            if (d.blockedTodoCount !== undefined && blockedTodoCount !== d.blockedTodoCount) blockedTodoCount = d.blockedTodoCount;
+            if (d.activeAgentCount !== undefined && activeAgentCount !== d.activeAgentCount) activeAgentCount = d.activeAgentCount;
+            if (d.requestCount !== undefined && requestCount !== d.requestCount) requestCount = d.requestCount;
+            if (d.timers && _changed("timers", d.timers)) timers = d.timers;
+            if (d.ntfyFeed && _changed("ntfyFeed", d.ntfyFeed)) ntfyFeed = d.ntfyFeed;
+            if (d.gladosAlerts && _changed("gladosAlerts", d.gladosAlerts)) gladosAlerts = d.gladosAlerts;
+            if (d.matrix && _changed("matrix", d.matrix)) matrix = d.matrix;
+            if (d.nostrNotes && _changed("nostrNotes", d.nostrNotes)) nostrNotes = d.nostrNotes;
+            if (d.recording !== undefined && recording !== !!d.recording) recording = !!d.recording;
+            if (d.agy && _changed("agy", d.agy)) agy = d.agy;
+            if (d.routerUsage && _changed("routerUsage", d.routerUsage)) routerUsage = d.routerUsage;
+            if (d.langfuse && _changed("langfuse", d.langfuse)) langfuse = d.langfuse;
+            if (d.evals && _changed("evals", d.evals)) evals = d.evals;
+            if (d.collabHistory && !collabBusy && _changed("collabHistory", d.collabHistory)) collabHistory = d.collabHistory;
+            if (d.projectNotes && _changed("projectNotes", d.projectNotes)) projectNotes = d.projectNotes;
+            if (d.rag && _changed("rag", d.rag)) rag = d.rag;
 
-            if (d.orb) {
+            if (d.orb && _changed("orb", d.orb)) {
                 orbMode = d.orb.mode || "nominal";
                 if (manualModeOverride === "") {
                     orbLabel = d.orb.label || "NOMINAL";
@@ -817,6 +835,9 @@ QtObject {
                     applyModeColors();
                 }
             }
+            _snapCount = (_snapCount + 1) % 15;
+            if (_snapCount === 0 && typeof gc === "function")
+                gc();
         } catch (e) {
             // Keep prior state on transient parse error
         }

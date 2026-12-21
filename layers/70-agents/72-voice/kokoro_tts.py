@@ -23,7 +23,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from persona_manager import PersonaConfig
 
-DEFAULT_F5TTS_URL = os.environ.get("NFP_F5TTS_URL", "http://127.0.0.1:8098")
+DEFAULT_F5TTS_URL = os.environ.get("NFP_F5TTS_URL", "http://127.0.0.1:8100")
 
 DEFAULT_KOKORO_ONNX = Path(
     os.environ.get(
@@ -134,7 +134,7 @@ class KokoroTTSEngine:
 
             ort.set_default_logger_severity(4)
             providers = ort.get_available_providers()
-            for skip in ("TensorrtExecutionProvider", "CoreMLExecutionProvider"):
+            for skip in ("TensorrtExecutionProvider", "CoreMLExecutionProvider", "OpenVINOExecutionProvider"):
                 if skip in providers:
                     providers.remove(skip)
 

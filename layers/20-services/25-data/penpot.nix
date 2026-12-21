@@ -142,6 +142,7 @@ in
         image = "docker.io/penpotapp/exporter:latest";
         autoStart = true;
         dependsOn = [ "penpot-redis" ];
+        environmentFiles = [ "${cfg.dataDir}/penpot.env" ];
         environment = {
           PENPOT_PUBLIC_URI = "http://penpot-frontend:8080";
           PENPOT_REDIS_URI = "redis://penpot-redis:6379/0";

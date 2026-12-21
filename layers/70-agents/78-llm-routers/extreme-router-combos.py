@@ -17,11 +17,11 @@ FLEET_COMBOS = {
     "fleet-uncensored": {
         "models": [
             "nanogpt/z-ai/glm-5.3-flash-uncensored",
+            "nanogpt/deepseek/deepseek-v4.1-flash-1017-uncensored",
+            "nanogpt/deepseek/deepseek-v4.1-flash-uncensored",
+            "nanogpt/qwen/qwen4-35b-a3b-abliterated",
             "chutes/dealignai/GLM-5.3-Flash-UNCENSORED-TEE",
             "chutes/dealignai/DeepSeek-V4.1-Flash-1017-UNCENSORED-TEE",
-            "chutes/orcarouter/Qwen3.8-27B-Uncensored-TEE",
-            "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
-            "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
             "openrouter/openrouter/free",
             "llamacpp/qwen3-30b-a3b-abliterated",
         ],
@@ -36,11 +36,12 @@ FLEET_COMBOS = {
     "fleet-architect": {
         "models": [
             "gemini/gemini-3.1-pro-preview",
+            "nanogpt/moonshotai/kimi-k2.7-code",
+            "nanogpt/deepseek-ai/DeepSeek-R1-0528",
+            "nanogpt/z-ai/glm-5.1",
+            "nanogpt/nvidia/nemotron-3-ultra-550b-a55b",
             "gemini/gemini-3-flash-preview",
             "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
-            "openrouter/openrouter/free",
-            "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
-            "groq/openai/gpt-oss-120b",
             "mistral/magistral-medium-latest",
             "mistral/codestral-latest",
             "llamacpp/qwen3-30b-a3b-abliterated",
@@ -55,14 +56,14 @@ FLEET_COMBOS = {
     },
     "fleet-fast-workers": {
         "models": [
+            "nanogpt/z-ai/glm-5.3-flash",
+            "nanogpt/minimax/minimax-m3.1-flash",
             "groq/openai/gpt-oss-120b",
-            "groq/qwen/qwen3.8-27b",
-            "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+            "nanogpt/openai/gpt-oss-120b",
             "cf/@cf/zai-org/glm-4.7-flash",
             "cf/@cf/meta/llama-3.3-70b-instruct-fp8-fast",
             "openrouter/openrouter/free",
             "cerebras/gpt-oss-120b",
-            "cerebras/qwen-3.8-27b",
             "ghm/openai/gpt-4o-mini",
             "llamacpp/qwen3-30b-a3b-abliterated",
         ],
@@ -76,19 +77,25 @@ FLEET_COMBOS = {
     },
 }
 
-# Legacy combos preserved with live free-tier model IDs
+# Legacy combos converged with NanoGPT subscription + live free-tier model IDs
 FREE_ADDITIONS = {
     "Coding": [
+        "nanogpt/moonshotai/kimi-k2.7-code",
+        "nanogpt/mistralai/devstral-2-123b-instruct-2512",
+        "nanogpt/z-ai/glm-5.3-flash",
         "cerebras/gpt-oss-120b",
         "groq/openai/gpt-oss-120b",
         "llamacpp/qwen3-30b-a3b-abliterated",
     ],
     "Research": [
-        "groq/qwen/qwen3.8-27b",
-        "cerebras/qwen-3.8-27b",
+        "nanogpt/deepseek-ai/DeepSeek-R1-0528",
+        "nanogpt/nvidia/nemotron-3-ultra-550b-a55b",
+        "nanogpt/moonshotai/kimi-k2.6",
         "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
     ],
     "Free": [
+        "nanogpt/z-ai/glm-5.3-flash",
+        "nanogpt/openai/gpt-oss-120b",
         "groq/openai/gpt-oss-120b",
         "cf/@cf/zai-org/glm-4.7-flash",
         "openrouter/openrouter/free",
@@ -96,17 +103,25 @@ FREE_ADDITIONS = {
     ],
     "Judge": [
         "gemini/gemini-3.1-pro-preview",
+        "nanogpt/deepseek-ai/DeepSeek-R1-0528",
+        "nanogpt/nvidia/nemotron-3-ultra-550b-a55b",
         "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
     ],
     "Penny-Pincher": [
+        "nanogpt/z-ai/glm-5.3-flash",
         "groq/openai/gpt-oss-120b",
         "cf/@cf/zai-org/glm-4.7-flash",
     ],
     "DailyDrive": [
-        "fleet-architect",
-        "fleet-fast-workers",
+        "nanogpt/z-ai/glm-5.3-flash",
+        "nanogpt/moonshotai/kimi-k2.6",
+        "nanogpt/minimax/minimax-m4",
+        "groq/openai/gpt-oss-120b",
+        "openrouter/openrouter/free",
     ],
     "deepseek-swarm": [
+        "nanogpt/deepseek/deepseek-v4.1-flash-1017-uncensored",
+        "nanogpt/deepseek-chat",
         "chutes/dealignai/DeepSeek-V4.1-Flash-1017-UNCENSORED-TEE",
         "openrouter/openrouter/free",
     ],
@@ -166,15 +181,17 @@ def ensure_api_key(con: sqlite3.Connection, key_file: str, machine_id_file: str,
     return 1
 
 
-def ensure_nodes_and_connections(con: sqlite3.Connection, env: dict, llama_url: str, dry_run: bool) -> tuple[int, dict]:
+def ensure_nodes_and_connections(con: sqlite3.Connection, env: dict, llama_url: str, dry_run: bool, magnitude_url: str = "") -> tuple[int, dict]:
     changed = 0
     now = datetime.datetime.now(datetime.timezone.utc).isoformat()
     node_specs = [
         ("Chutes", "chutes", "https://llm.chutes.ai/v1"),
         ("GitHubModels", "ghm", "https://models.github.ai/inference"),
         ("LocalLlama", "llamacpp", llama_url),
-        ("NanoGPT", "nanogpt", "https://nano-gpt.com/api/v1"),
+        ("NanoGPT", "nanogpt", "https://nano-gpt.com/api/subscription/v1"),
     ]
+    if magnitude_url:
+        node_specs.append(("LocalMagnitude", "magnitude", magnitude_url))
     rows = con.execute("SELECT id, name, data FROM providerNodes").fetchall()
     node_ids = {}
     for name, prefix, base_url in node_specs:
@@ -215,7 +232,29 @@ def ensure_nodes_and_connections(con: sqlite3.Connection, env: dict, llama_url: 
         ("groq", "LL", env.get("GROQ_API_KEY_LL", ""), 1),
         ("nvidia", "LL", env.get("NVIDIA_API_KEY_LL", ""), 1),
     ]
+    if "magnitude" in node_ids:
+        conn_specs.append((node_ids["magnitude"], "luffy-local", "local-no-key-needed", 2))
     existing_conns = con.execute("SELECT id, provider, name, data FROM providerConnections").fetchall()
+    # Sync providerSpecificData.baseUrl on existing connections for custom nodes (e.g. NanoGPT subscription URL)
+    url_by_node_id = {node_ids[p]: u for _, p, u in node_specs if p in node_ids}
+    for cid, cprov, cname, cdata in existing_conns:
+        expected_url = url_by_node_id.get(cprov)
+        if not expected_url:
+            continue
+        d = json.loads(cdata or "{}")
+        psd = d.setdefault("providerSpecificData", {})
+        if psd.get("baseUrl") != expected_url:
+            psd["baseUrl"] = expected_url
+            if d.get("testStatus") == "unavailable":
+                d["testStatus"] = "active"
+                d.pop("backoffLevel", None)
+                d.pop("errorCode", None)
+            if not dry_run:
+                con.execute(
+                    "UPDATE providerConnections SET data = ?, isActive = 1, updatedAt = ? WHERE id = ?",
+                    (json.dumps(d), now, cid),
+                )
+            changed += 1
     for provider_id, cname, api_key, prio in conn_specs:
         if not api_key:
             continue
@@ -267,11 +306,11 @@ def ensure_settings(con: sqlite3.Connection, node_ids: dict, dry_run: bool) -> i
 
 
 def resolve_combo_models(models: list, node_ids: dict) -> list:
-    llama_id = node_ids.get("llamacpp", "")
     out = []
     for m in models:
-        if m.startswith("llamacpp/") and llama_id:
-            out.append(f"{llama_id}/{m.split('/', 1)[1]}")
+        prefix, sep, rest = m.partition("/")
+        if sep and prefix in node_ids and node_ids[prefix]:
+            out.append(f"{node_ids[prefix]}/{rest}")
         else:
             out.append(m)
     return out
@@ -300,21 +339,27 @@ def converge_fleet_combos(con: sqlite3.Connection, node_ids: dict, dry_run: bool
     return changed
 
 
-def seed_missing_combos(con: sqlite3.Connection, dry_run: bool) -> int:
-    existing_names = {r[0] for r in con.execute("SELECT name FROM combos").fetchall()}
+def seed_missing_combos(con: sqlite3.Connection, node_ids: dict, dry_run: bool) -> int:
+    existing = {r[1]: r[0] for r in con.execute("SELECT id, name FROM combos").fetchall()}
     now = datetime.datetime.now(datetime.timezone.utc).isoformat()
-    seeded = 0
+    converged = 0
     for name, models in FREE_ADDITIONS.items():
-        if name in existing_names:
-            continue
-        if not dry_run:
-            con.execute(
-                "INSERT INTO combos(id, name, kind, models, strategyConfig, revision, createdAt, updatedAt) "
-                "VALUES (?, ?, 'simple', ?, '{}', 1, ?, ?)",
-                (str(uuid.uuid4()), name, json.dumps(models), now, now),
-            )
-        seeded += 1
-    return seeded
+        resolved_models = resolve_combo_models(models, node_ids)
+        if name in existing:
+            if not dry_run:
+                con.execute(
+                    "UPDATE combos SET models = ?, revision = revision + 1, updatedAt = ? WHERE id = ?",
+                    (json.dumps(resolved_models), now, existing[name]),
+                )
+        else:
+            if not dry_run:
+                con.execute(
+                    "INSERT INTO combos(id, name, kind, models, strategyConfig, revision, createdAt, updatedAt) "
+                    "VALUES (?, ?, 'simple', ?, '{}', 1, ?, ?)",
+                    (str(uuid.uuid4()), name, json.dumps(resolved_models), now, now),
+                )
+        converged += 1
+    return converged
 
 
 def main():
@@ -324,6 +369,7 @@ def main():
     ap.add_argument("--machine-id-file", default="")
     ap.add_argument("--env-file", default="")
     ap.add_argument("--llama-url", default="http://host.containers.internal:8091/v1")
+    ap.add_argument("--magnitude-url", default="")
     ap.add_argument("--seed-missing-combos", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
@@ -341,12 +387,12 @@ def main():
     env = read_env(args.env_file)
     con = sqlite3.connect(args.db)
     changed = ensure_api_key(con, args.api_key_file, args.machine_id_file, args.dry_run)
-    c_nodes, node_ids = ensure_nodes_and_connections(con, env, args.llama_url, args.dry_run)
+    c_nodes, node_ids = ensure_nodes_and_connections(con, env, args.llama_url, args.dry_run, args.magnitude_url)
     changed += c_nodes
     changed += ensure_settings(con, node_ids, args.dry_run)
     changed += converge_fleet_combos(con, node_ids, args.dry_run)
     if args.seed_missing_combos:
-        changed += seed_missing_combos(con, args.dry_run)
+        changed += seed_missing_combos(con, node_ids, args.dry_run)
 
     if not args.dry_run:
         con.commit()

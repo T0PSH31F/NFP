@@ -7,7 +7,7 @@
     "voice_model": "en_us_navi_synth",
     "kokoro_voice": "af_nicole",
     "style_instructions": "(soft, calm, quietly synthesized OS voice, subtle digital resonance)",
-    "reference_wav": "configs/voices/samples/navi_01.wav",
+    "reference_wav": "configs/voices/samples/f5_navi.wav",
     "target_node": "luffy",
     "speed": 0.95,
     "pitch_shift": 0,

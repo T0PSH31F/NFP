@@ -215,6 +215,7 @@ in
     systemd.services.music-beets-sync = {
       description = "Daily Beets music import & organization for /Vegapunk_Records/Music";
       after = [ "network-online.target" ];
+      wants = [ "network-online.target" ];
       serviceConfig = {
         Type = "oneshot";
         User = "t0psh31f";

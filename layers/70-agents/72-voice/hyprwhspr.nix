@@ -83,6 +83,7 @@ in
 
     environment.systemPackages = with pkgs; [
       wtype
+      ydotool # Wayland/uinput keyboard & mouse automation backend for voxtype
       wl-clipboard
     ];
 

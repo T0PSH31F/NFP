@@ -7,7 +7,7 @@
     "voice_model": "en_us_female_bright",
     "kokoro_voice": "af_nova",
     "style_instructions": "(crisp, confident, high-clarity digital avatar)",
-    "reference_wav": "/var/lib/nfp/voices/cortana_ref.wav",
+    "reference_wav": "configs/voices/samples/f5_cortana.wav",
     "target_node": "luffy",
     "speed": 1.05,
     "pitch_shift": 0,
