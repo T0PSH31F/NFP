@@ -22,6 +22,7 @@ from typing import Any
 
 SUMMARIES_DIR = Path(os.environ.get("HERMES_SUMMARIES_DIR", "/home/t0psh31f/Notes/EverOS/summaries"))
 DECISIONS_DIR = Path(os.environ.get("HERMES_DECISIONS_DIR", "/home/t0psh31f/Notes/EverOS/decisions"))
+AGENT_PROJECTS_ROOT = Path(os.environ.get("HERMES_PROJECTS_DIR", "/home/t0psh31f/Notes/EverOS/projects"))
 STARVOX_BIN = Path(os.environ.get("STARVOX_64_BIN", "/run/current-system/sw/bin/starvox-64"))
 GLADOS_TTS_BIN = Path(os.environ.get("GLADOS_TTS_BIN", "/home/t0psh31f/.local/bin/glados-tts-cli"))
 NTFY_URL = os.environ.get("NTFY_OVERSIGHT_URL", "http://127.0.0.1:8099/nfp-oversight")
@@ -445,6 +446,41 @@ def _seed_projects() -> list[dict[str, Any]]:
     ]
 
 
+AGENT_FOLDER_MAP: dict[str, str] = {
+    "proj-crypto-ops": "01-crypto-compounding",
+    "proj-promo-ops": "02-promo-bankroll-ladder",
+    "proj-freelance-ops": "03-freelance-automation",
+    "proj-web-storefront": "04-storefront-and-portfolio",
+    "proj-books-factory": "05-books-and-affiliates",
+}
+
+
+def record_agent_folder_update(project_id: str, title: str, by: str, body: str) -> str | None:
+    """Write a dated update file into the agent's dedicated project folder (`updates/`) and append to `progress.md`."""
+    folder_name = AGENT_FOLDER_MAP.get(project_id)
+    if not folder_name:
+        return None
+    pdir = AGENT_PROJECTS_ROOT / folder_name
+    try:
+        for sub in ("notes", "updates", "work"):
+            (pdir / sub).mkdir(parents=True, exist_ok=True)
+        stamp = datetime.datetime.now().strftime("%Y-%m-%d_%H%M")
+        iso = utc_now_iso()
+        upd_file = pdir / "updates" / f"{stamp}.md"
+        upd_file.write_text(
+            f"---\ndate: {iso}\nproject: {folder_name}\nagent: {by}\ntitle: {title}\n---\n\n"
+            f"# {title}\n\n{body.strip()}\n",
+            encoding="utf-8",
+        )
+        prog_file = pdir / "progress.md"
+        one_liner = re.sub(r"\s+", " ", body).strip()[:220]
+        with prog_file.open("a", encoding="utf-8") as fh:
+            fh.write(f"- `{stamp}` **@{by}** — **{title}**: {one_liner} (`updates/{stamp}.md`)\n")
+        return str(upd_file)
+    except OSError:
+        return None
+
+
 def load_projects(data_dir: Path) -> list[dict[str, Any]]:
     p = data_dir / "projects.json"
     if not p.exists():
@@ -455,14 +491,24 @@ def load_projects(data_dir: Path) -> list[dict[str, Any]]:
         d = json.loads(p.read_text(encoding="utf-8"))
         if not isinstance(d, list):
             return []
-        # Ensure new core mission projects (e.g. proj-promo-ops) are seamlessly merged into existing state
+        # Ensure new core mission projects and dedicated agent folder paths stay synced
         existing_ids = {x.get("id") for x in d}
-        added = False
+        changed = False
         for seed in _seed_projects():
             if seed["id"] not in existing_ids:
                 d.append(seed)
-                added = True
-        if added:
+                changed = True
+        for item in d:
+            fname = AGENT_FOLDER_MAP.get(item.get("id", ""))
+            if fname:
+                expected_folder = str(AGENT_PROJECTS_ROOT / fname)
+                if item.get("notes_dir") != expected_folder:
+                    item["notes_dir"] = expected_folder
+                    changed = True
+                if item.get("id") in ("proj-crypto-ops", "proj-promo-ops", "proj-freelance-ops") and item.get("repo_path") != expected_folder:
+                    item["repo_path"] = expected_folder
+                    changed = True
+        if changed:
             atomic_write_json(p, d)
         return d
     except Exception:
@@ -642,19 +688,21 @@ def run_standing_mission(mission_name: str, data_dir: Path) -> dict[str, Any]:
     now_hhmm = datetime.datetime.now().strftime("%H:%M")
 
     if mission_name == "affiliate-hunter":
+        pdir = AGENT_PROJECTS_ROOT / "05-books-and-affiliates"
         prompt = (
-            "STANDING MISSION: Hermes Affiliate Reply Hunter (Bounded Non-Blocking Cycle).\n"
-            "1. Check Himalaya IMAP mailboxes `lovelainautomations` and `wrighterik77` (using `himalaya envelope list --page-size 15`) "
+            f"STANDING MISSION: Hermes Affiliate Reply Hunter (Workspace: {pdir}).\n"
+            f"Read {pdir}/mission.md. Keep all research notes in {pdir}/notes/ and working drafts in {pdir}/work/.\n"
+            "1. Check Himalaya IMAP mailboxes `lovelainautomations` and `wrighterik77` (`himalaya envelope list --page-size 15`) "
             "for any new replies from Surfshark, Proton/PartnerStack, PIA/Kape, TorGuard, RapidSeedbox, UsenetJunction, or Newshosting.\n"
             "2. DO NOT solve CAPTCHAs or spin if no replies arrived.\n"
-            "3. If a NEW affiliate approval URL arrived: log it to ~/Notes/EverOS/hermes-affiliate-mission.md, integrate it into "
+            "3. If a NEW affiliate approval URL arrived: log it in your workspace, integrate it into "
             "/home/t0psh31f/Projects/Autonomous_Income/Books/Streaming_Liberation if straightforward, and print `NEW_APPROVAL: <partner> <summary>`.\n"
             "4. Otherwise print a concise 2-line status summary of inbox findings and exit cleanly."
         )
         payload = json.dumps({
             "task": prompt,
             "session_id": f"hermes-affiliate-{day}",
-            "cwd": "/home/t0psh31f/Projects/Autonomous_Income/Books/Streaming_Liberation",
+            "cwd": str(pdir),
             "timeout": 200,
             "notify_voice": False,
         }).encode("utf-8")
@@ -665,12 +713,14 @@ def run_standing_mission(mission_name: str, data_dir: Path) -> dict[str, Any]:
             output = str(res.get("output") or res.get("error") or "").strip()
             has_new = "NEW_APPROVAL:" in output
             summary = output[-380:] if output else f"Inbox checked ({res.get('status')})."
+            upd = record_agent_folder_update("proj-books-factory", f"Affiliate Inbox Sweep ({day} {now_hhmm})", "hermes", output or summary)
             rec = append_project_receipt(
                 data_dir,
                 "proj-books-factory",
                 f"Standing Affiliate Inbox Sweep ({day} {now_hhmm})",
                 by="hermes",
                 summary=summary,
+                files_changed=[upd] if upd else [],
                 artifacts=["himalaya:lovelainautomations", "himalaya:wrighterik77"],
             )
             if has_new:
@@ -704,26 +754,30 @@ def run_standing_mission(mission_name: str, data_dir: Path) -> dict[str, Any]:
         pending_out = len(list(outbox_dir.glob("*.json"))) if outbox_dir.is_dir() else 0
         checks.append(f"outbox_staged={pending_out}")
         summary = " · ".join(checks)
+        upd = record_agent_folder_update("proj-books-factory", f"Books Factory QA & Bundle Audit ({day} {now_hhmm})", "pi", summary)
         rec = append_project_receipt(
             data_dir,
             "proj-books-factory",
             f"Books Factory QA & Bundle Integrity Check ({day} {now_hhmm})",
             by="pi",
             summary=summary,
+            files_changed=[upd] if upd else [],
             artifacts=artifacts,
         )
         return {"ok": ok_all, "mission": mission_name, "summary": summary, "receipt": rec}
 
     if mission_name == "promo-hunter":
+        pdir = AGENT_PROJECTS_ROOT / "02-promo-bankroll-ladder"
         prompt = (
-            "STANDING MISSION: Agent 2 — Promo, Intro-Offer & Bankroll-Ladder Strategist (Bounded Non-Blocking Cycle).\n"
-            "Read /home/t0psh31f/Notes/EverOS/hermes-promo-mission.md and the last 40 lines of /home/t0psh31f/Notes/EverOS/promo-ledger.md.\n"
+            f"STANDING MISSION: Agent 2 — Promo, Intro-Offer & Bankroll-Ladder Strategist (Dedicated Workspace: {pdir}).\n"
+            f"Read {pdir}/mission.md and the last 40 lines of {pdir}/ledger.md.\n"
+            f"Keep all offer research notes in {pdir}/notes/ and action drafts in {pdir}/work/.\n"
             "STRICT COMPLIANCE: Strictly legal, regulated, ToS-compliant offers only. NEVER bypass CAPTCHAs/anti-bot checks, NEVER spoof KYC/identity/location, "
             "and NEVER autonomously sign up or place wagers.\n"
             "EXECUTION:\n"
             "1. Research 2-3 high-EV offers for Erik's current bankroll tier (use public sources / Camoufox http://127.0.0.1:9377 for public T&C verification only).\n"
             "2. Calculate exact Expected Value (EV), playthrough/hold math, required deposit/bankroll, and which higher bankroll tier it unlocks.\n"
-            "3. Append a concise dated entry to /home/t0psh31f/Notes/EverOS/promo-ledger.md AND append guide-ready takeaways to "
+            f"3. Append a concise dated entry to {pdir}/ledger.md AND guide-ready takeaways to "
             "/home/t0psh31f/Projects/Autonomous_Income/Books/promo-chain-guide/research_feed.md.\n"
             "4. If an offer is verified +EV and ready for Erik's phone/KYC/click, emit one line starting with "
             "`HUMAN_HANDS_READY: <offer name — exact deposit/playthrough/EV & URL>` so it stacks in the Quick Action Box."
@@ -731,7 +785,7 @@ def run_standing_mission(mission_name: str, data_dir: Path) -> dict[str, Any]:
         payload = json.dumps({
             "task": prompt,
             "session_id": f"hermes-promo-{day}",
-            "cwd": "/home/t0psh31f/Projects/Autonomous_Income/Books/promo-chain-guide",
+            "cwd": str(pdir),
             "timeout": 220,
             "notify_voice": False,
         }).encode("utf-8")
@@ -740,13 +794,14 @@ def run_standing_mission(mission_name: str, data_dir: Path) -> dict[str, Any]:
             with opener.open(req, timeout=240) as resp:
                 res = json.loads(resp.read().decode("utf-8", "replace"))
             output = str(res.get("output") or res.get("error") or "").strip()
+            upd = record_agent_folder_update("proj-promo-ops", f"Promo & Bankroll-Ladder Cycle ({day} {now_hhmm})", "hermes", output or f"Status: {res.get('status')}")
             rec = append_project_receipt(
                 data_dir,
                 "proj-promo-ops",
                 f"Promo & Bankroll-Ladder Research Cycle ({day} {now_hhmm})",
                 by="hermes",
                 summary=(output[-380:] if output else f"Promo cycle finished ({res.get('status')})."),
-                files_changed=["~/Notes/EverOS/promo-ledger.md", "promo-chain-guide/research_feed.md"],
+                files_changed=[f"{pdir}/ledger.md", "promo-chain-guide/research_feed.md"] + ([upd] if upd else []),
                 artifacts=[f"pi-session:hermes-promo-{day}"],
             )
             m = re.search(r"HUMAN_HANDS_READY:\s*(.+)", output)
@@ -758,7 +813,7 @@ def run_standing_mission(mission_name: str, data_dir: Path) -> dict[str, Any]:
                             "title": f"[Promo Human Hands] {m.group(1).strip()[:110]}",
                             "question": m.group(1).strip(),
                             "owner": "hermes",
-                            "cwd": "/home/t0psh31f/Notes/EverOS",
+                            "cwd": str(pdir),
                             "risk": "medium",
                             "speak": True,
                         }).encode("utf-8"),
@@ -773,20 +828,20 @@ def run_standing_mission(mission_name: str, data_dir: Path) -> dict[str, Any]:
             return {"ok": False, "mission": mission_name, "error": str(exc)}
 
     if mission_name == "crypto-cycle":
+        pdir = AGENT_PROJECTS_ROOT / "01-crypto-compounding"
         prompt = (
-            "STANDING MISSION: Agent 1 — Zero-Capital Crypto & Compounding Strategist.\n"
-            "Run one bounded cycle of /home/t0psh31f/Notes/EverOS/pi-crypto-mission.md. "
-            "Read /home/t0psh31f/Notes/EverOS/crypto-intel.md and /home/t0psh31f/Notes/EverOS/hermes-crypto-feed.md "
-            "(if present), vet ROI/safety cleanly with ZERO capital and NO CAPTCHA/anti-bot bypassing, "
-            "strategize how earned crypto compounds into higher yield tiers (staking/grants/testnet rewards), "
-            "append a concise timestamped entry to /home/t0psh31f/Notes/EverOS/crypto-ledger.md AND guide-ready insights to "
+            f"STANDING MISSION: Agent 1 — Zero-Capital Crypto & Compounding Strategist (Dedicated Workspace: {pdir}).\n"
+            f"Run one bounded cycle of {pdir}/mission.md. Read {pdir}/intel.md and {pdir}/ledger.md.\n"
+            f"Keep all research notes in {pdir}/notes/ and working drafts in {pdir}/work/.\n"
+            "Vet ROI/safety cleanly with ZERO capital and NO CAPTCHA/anti-bot bypassing, strategize how earned crypto compounds into higher yield tiers, "
+            f"append a concise timestamped entry to {pdir}/ledger.md AND guide-ready insights to "
             "/home/t0psh31f/Projects/Autonomous_Income/Books/crypto-zero-to-stack-guide/research_feed.md. "
             "If any verified opportunity requires Erik's wallet/phone/KYC/CAPTCHA, print `HUMAN_HANDS_READY: <concise action>`."
         )
         payload = json.dumps({
             "task": prompt,
             "session_id": f"pi-crypto-{day}",
-            "cwd": "/home/t0psh31f/Notes/EverOS",
+            "cwd": str(pdir),
             "timeout": 220,
             "notify_voice": False,
         }).encode("utf-8")
@@ -795,13 +850,14 @@ def run_standing_mission(mission_name: str, data_dir: Path) -> dict[str, Any]:
             with opener.open(req, timeout=240) as resp:
                 res = json.loads(resp.read().decode("utf-8", "replace"))
             output = str(res.get("output") or res.get("error") or "").strip()
+            upd = record_agent_folder_update("proj-crypto-ops", f"Zero-Capital Crypto Compounding Cycle ({day} {now_hhmm})", "pi", output or f"Status: {res.get('status')}")
             rec = append_project_receipt(
                 data_dir,
                 "proj-crypto-ops",
                 f"Zero-Capital Crypto Compounding Cycle ({day} {now_hhmm})",
                 by="pi",
                 summary=(output[-380:] if output else f"Cycle finished ({res.get('status')})."),
-                files_changed=["~/Notes/EverOS/crypto-ledger.md", "crypto-zero-to-stack-guide/research_feed.md"],
+                files_changed=[f"{pdir}/ledger.md", "crypto-zero-to-stack-guide/research_feed.md"] + ([upd] if upd else []),
                 artifacts=[f"pi-session:pi-crypto-{day}"],
             )
             m = re.search(r"HUMAN_HANDS_READY:\s*(.+)", output)
@@ -813,7 +869,7 @@ def run_standing_mission(mission_name: str, data_dir: Path) -> dict[str, Any]:
                             "title": f"[Crypto Human Hands] {m.group(1).strip()[:110]}",
                             "question": m.group(1).strip(),
                             "owner": "pi",
-                            "cwd": "/home/t0psh31f/Notes/EverOS",
+                            "cwd": str(pdir),
                             "risk": "medium",
                             "speak": True,
                         }).encode("utf-8"),
@@ -828,22 +884,24 @@ def run_standing_mission(mission_name: str, data_dir: Path) -> dict[str, Any]:
             return {"ok": False, "mission": mission_name, "error": str(exc)}
 
     if mission_name == "freelance-hunter":
+        pdir = AGENT_PROJECTS_ROOT / "03-freelance-automation"
         prompt = (
-            "STANDING MISSION: Agent 3 — Freelance Automation, Installs & Fast-Payout Lead Hunter (Bounded Non-Blocking Cycle).\n"
-            "Read /home/t0psh31f/Notes/EverOS/hermes-freelance-mission.md and the last 40 lines of /home/t0psh31f/Notes/EverOS/freelance-pipeline.md.\n"
+            f"STANDING MISSION: Agent 3 — Freelance Automation, Installs & Fast-Payout Lead Hunter (Dedicated Workspace: {pdir}).\n"
+            f"Read {pdir}/mission.md and the last 40 lines of {pdir}/pipeline.md.\n"
+            f"Save lead dossiers in {pdir}/notes/ and ready-to-send proposals in {pdir}/work/.\n"
             "STRICT COMPLIANCE: Public discovery only. NEVER bypass CAPTCHAs or auto-submit applications.\n"
             "EXECUTION:\n"
             "1. Research 2-4 fresh high-fit freelance gigs or paid bounties matching Erik's stack (n8n/Nod workflows, self-hosted AI/LLM routers, "
             "NixOS/Docker/VPS/Tailscale installs, Python data/scraping pipelines) prioritizing upfront deposits, escrow, or fast fixed-price payouts.\n"
             "2. Score each lead on Skill Fit (1-10), Payout Speed, and Est. Turnaround Hours, and write a concise, non-slop, ready-to-send proposal.\n"
-            "3. Append qualified leads & proposals to /home/t0psh31f/Notes/EverOS/freelance-pipeline.md.\n"
+            f"3. Append qualified leads & proposals to {pdir}/pipeline.md.\n"
             "4. For the highest-fit lead ready for Erik to review and send, emit one line starting with "
-            "`HUMAN_HANDS_READY: <lead title — fixed price/payout terms, URL, proposal saved in freelance-pipeline.md>`."
+            f"`HUMAN_HANDS_READY: <lead title — fixed price/payout terms, URL, proposal saved in {pdir}/work/>`."
         )
         payload = json.dumps({
             "task": prompt,
             "session_id": f"hermes-freelance-{day}",
-            "cwd": "/home/t0psh31f/Notes/EverOS",
+            "cwd": str(pdir),
             "timeout": 220,
             "notify_voice": False,
         }).encode("utf-8")
@@ -852,13 +910,14 @@ def run_standing_mission(mission_name: str, data_dir: Path) -> dict[str, Any]:
             with opener.open(req, timeout=240) as resp:
                 res = json.loads(resp.read().decode("utf-8", "replace"))
             output = str(res.get("output") or res.get("error") or "").strip()
+            upd = record_agent_folder_update("proj-freelance-ops", f"Freelance Lead & Proposal Sweep ({day} {now_hhmm})", "hermes", output or f"Status: {res.get('status')}")
             rec = append_project_receipt(
                 data_dir,
                 "proj-freelance-ops",
                 f"Freelance Automation Lead & Proposal Sweep ({day} {now_hhmm})",
                 by="hermes",
                 summary=(output[-380:] if output else f"Freelance sweep finished ({res.get('status')})."),
-                files_changed=["~/Notes/EverOS/freelance-pipeline.md"],
+                files_changed=[f"{pdir}/pipeline.md"] + ([upd] if upd else []),
                 artifacts=[f"pi-session:hermes-freelance-{day}"],
             )
             m = re.search(r"HUMAN_HANDS_READY:\s*(.+)", output)
@@ -870,7 +929,7 @@ def run_standing_mission(mission_name: str, data_dir: Path) -> dict[str, Any]:
                             "title": f"[Freelance Ready to Send] {m.group(1).strip()[:105]}",
                             "question": m.group(1).strip(),
                             "owner": "hermes",
-                            "cwd": "/home/t0psh31f/Notes/EverOS",
+                            "cwd": str(pdir),
                             "risk": "medium",
                             "speak": True,
                         }).encode("utf-8"),
@@ -885,10 +944,11 @@ def run_standing_mission(mission_name: str, data_dir: Path) -> dict[str, Any]:
             return {"ok": False, "mission": mission_name, "error": str(exc)}
 
     if mission_name == "web-builder":
+        pdir = AGENT_PROJECTS_ROOT / "04-storefront-and-portfolio"
         prompt = (
-            "STANDING MISSION: Agent 4 — Digital Storefront (agentaflow.space) & Portfolio/Blog (lovelain.lol) Builder (Bounded Non-Blocking Cycle).\n"
-            "Read /home/t0psh31f/Notes/EverOS/pi-web-builder-mission.md.\n"
-            "Inspect current state of /home/t0psh31f/Projects/agentaflow-gateway/ and /home/t0psh31f/Clan/NFP/layers/20-services/21-networking/portal/.\n"
+            f"STANDING MISSION: Agent 4 — Digital Storefront (agentaflow.space) & Portfolio/Blog (lovelain.lol) Builder (Dedicated Notes/Work Folder: {pdir}).\n"
+            f"Read {pdir}/mission.md and {pdir}/progress.md. Keep design specs in {pdir}/notes/ and blog/copy drafts in {pdir}/work/.\n"
+            "Inspect current code in /home/t0psh31f/Projects/agentaflow-gateway/ and /home/t0psh31f/Clan/NFP/layers/20-services/21-networking/portal/.\n"
             "EXECUTION:\n"
             "1. Advance ONE concrete, bounded, verifiable deliverable toward either the agentaflow.space storefront catalog (3 compiled guides + 4 freelance packages) "
             "OR the lovelain.lol portfolio/services/blog section (clean semantic HTML/CSS/JS, zero neon slop, zero hardcoded secrets).\n"
@@ -909,13 +969,14 @@ def run_standing_mission(mission_name: str, data_dir: Path) -> dict[str, Any]:
             with opener.open(req, timeout=260) as resp:
                 res = json.loads(resp.read().decode("utf-8", "replace"))
             output = str(res.get("output") or res.get("error") or "").strip()
+            upd = record_agent_folder_update("proj-web-storefront", f"Storefront & Portfolio/Blog Cycle ({day} {now_hhmm})", "pi", output or f"Status: {res.get('status')}")
             rec = append_project_receipt(
                 data_dir,
                 "proj-web-storefront",
                 f"Storefront & Portfolio/Blog Build Cycle ({day} {now_hhmm})",
                 by="pi",
                 summary=(output[-380:] if output else f"Web builder cycle finished ({res.get('status')})."),
-                files_changed=["agentaflow-gateway/", "layers/20-services/21-networking/portal/"],
+                files_changed=["agentaflow-gateway/", "layers/20-services/21-networking/portal/"] + ([upd] if upd else []),
                 artifacts=[f"pi-session:pi-web-builder-{day}"],
             )
             m = re.search(r"HUMAN_HANDS_READY:\s*(.+)", output)
@@ -927,7 +988,7 @@ def run_standing_mission(mission_name: str, data_dir: Path) -> dict[str, Any]:
                             "title": f"[Web Storefront Approval] {m.group(1).strip()[:105]}",
                             "question": m.group(1).strip(),
                             "owner": "pi",
-                            "cwd": "/home/t0psh31f/Projects/agentaflow-gateway",
+                            "cwd": str(pdir),
                             "risk": "medium",
                             "speak": True,
                         }).encode("utf-8"),

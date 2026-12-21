@@ -195,28 +195,34 @@ in
                   except Exception:
                       pass
 
-                  mission = pathlib.Path("/home/${user}/Notes/EverOS/pi-crypto-mission.md")
+                  pdir = pathlib.Path("/home/${user}/Notes/EverOS/projects/01-crypto-compounding")
+                  mission = pdir / "mission.md"
+                  if not mission.exists():
+                      mission = pathlib.Path("/home/${user}/Notes/EverOS/pi-crypto-mission.md")
                   if not mission.exists():
                       raise SystemExit(0)
+                  for sub in ("notes", "updates", "work"):
+                      (pdir / sub).mkdir(parents=True, exist_ok=True)
                   prompt = (
-                      "STANDING MISSION: Agent 1 — Zero-Capital Crypto & Compounding Strategist. "
-                      "Run one scheduled cycle of /home/${user}/Notes/EverOS/pi-crypto-mission.md. "
-                      "Read /home/${user}/Notes/EverOS/crypto-intel.md and /home/${user}/Notes/EverOS/hermes-crypto-feed.md "
-                      "(if present), vet ROI/safety cleanly with ZERO capital and NO CAPTCHA/anti-bot bypassing, "
+                      f"STANDING MISSION: Agent 1 — Zero-Capital Crypto & Compounding Strategist (Dedicated Workspace: {pdir}). "
+                      f"Run one scheduled cycle of {pdir}/mission.md. Read {pdir}/intel.md and {pdir}/ledger.md. "
+                      f"Keep all research notes in {pdir}/notes/ and working drafts in {pdir}/work/. "
+                      "Vet ROI/safety cleanly with ZERO capital and NO CAPTCHA/anti-bot bypassing, "
                       "strategize how earned crypto compounds into higher yield tiers, execute any [SAFE-AUTO] non-gated research/prep, "
-                      "append a concise timestamped entry to /home/${user}/Notes/EverOS/crypto-ledger.md, and append guide-ready "
+                      f"append a concise timestamped entry to {pdir}/ledger.md, and append guide-ready "
                       "takeaways to /home/${user}/Projects/Autonomous_Income/Books/crypto-zero-to-stack-guide/research_feed.md. "
                       "If a verified opportunity needs Erik's wallet/KYC/phone/CAPTCHA, print `HUMAN_HANDS_READY: <concise action>`."
                   )
                   sid = f"pi-crypto-{datetime.date.today().isoformat()}"
                   now_hhmm = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+                  stamp = datetime.datetime.now().strftime("%Y-%m-%d_%H%M")
                   for mdl in ("Free", "${cfg.defaultModel}", "Coding"):
                       req = urllib.request.Request(
                           "http://127.0.0.1:${toString cfg.daemonPort}/v1/delegate",
                           data=json.dumps({
                               "task": prompt,
                               "session_id": sid,
-                              "cwd": "/home/${user}/Notes/EverOS",
+                              "cwd": str(pdir),
                               "model": mdl,
                               "timeout": 240,
                               "notify_voice": False,
@@ -231,6 +237,18 @@ in
                           res = json.loads(raw)
                           if res.get("status") == "completed":
                               output = str(res.get("output") or "").strip()
+                              # Write dated update & append progress inside agent's dedicated folder
+                              upd_file = pdir / "updates" / f"{stamp}.md"
+                              try:
+                                  upd_file.write_text(
+                                      f"---\ndate: {datetime.datetime.now(datetime.timezone.utc).isoformat()}\nproject: 01-crypto-compounding\nagent: pi\n---\n\n"
+                                      f"# Crypto Compounding Cycle ({now_hhmm})\n\n{output or 'Completed.'}\n",
+                                      encoding="utf-8",
+                                  )
+                                  with (pdir / "progress.md").open("a", encoding="utf-8") as pf:
+                                      pf.write(f"- `{stamp}` **@pi** — Crypto cycle: {re.sub(r'\\s+', ' ', output)[:200]} (`updates/{stamp}.md`)\n")
+                              except Exception:
+                                  pass
                               # Record Work Receipt in Agent Oversight (:3102)
                               try:
                                   rec_req = urllib.request.Request(
@@ -240,7 +258,7 @@ in
                                           "title": f"Zero-Capital Crypto Compounding Cycle ({now_hhmm})",
                                           "by": "pi",
                                           "summary": output[-380:] if output else "Scheduled crypto cycle completed.",
-                                          "files_changed": ["~/Notes/EverOS/crypto-ledger.md", "crypto-zero-to-stack-guide/research_feed.md"],
+                                          "files_changed": [f"{pdir}/ledger.md", str(upd_file), "crypto-zero-to-stack-guide/research_feed.md"],
                                           "artifacts": [f"pi-session:{sid}"],
                                       }).encode("utf-8"),
                                       headers={"Content-Type": "application/json"},
