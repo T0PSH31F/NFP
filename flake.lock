@@ -915,11 +915,11 @@
         "uv2nix": "uv2nix"
       },
       "locked": {
-        "lastModified": 1797752799,
-        "narHash": "sha256-gwepR4KQ7sWocT7I2ld9jPRoQGwK3yhkTJVrFmHRbvg=",
+        "lastModified": 1797839613,
+        "narHash": "sha256-TuGL8WPhxihK668ftQ6Suds0vsypoY6Nw8wUjMwqA6I=",
         "owner": "NousResearch",
         "repo": "hermes-agent",
-        "rev": "eec938503112802eb00313993be252d1a8d3c1b7",
+        "rev": "07ebf48312d691f70df8d8b3f56586f3d37097c3",
         "type": "github"
       },
       "original": {
@@ -1590,11 +1590,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797739758,
-        "narHash": "sha256-0ygJ2PC989lwt3gtBCYCCJUcCJihj7ExJPWvkYfYbow=",
+        "lastModified": 1797827212,
+        "narHash": "sha256-kH3yOaAsoMD9OuveGpuv0q1bkbr73Rfu18eJtKN04ws=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "2aba2cbf9dbacc21b5bef1b07dc3ac64178449f5",
+        "rev": "0514d242fe44cc40c30fc344e2084b05e8ec04fc",
         "type": "github"
       },
       "original": {
@@ -3032,11 +3032,11 @@
         "nixpkgs-darwin-x64": "nixpkgs-darwin-x64"
       },
       "locked": {
-        "lastModified": 1797749100,
-        "narHash": "sha256-3plMopbLRVH9U0l7zQawGAjFQi3PnS10CEkgpNuDSPo=",
+        "lastModified": 1797837472,
+        "narHash": "sha256-h7R95wzutozpcZF/FQbGBlhBjEvvUBoxEvoJlVDJ2MM=",
         "owner": "earendil-works",
         "repo": "Pi",
-        "rev": "51c98db77b1f2376248cbe1a8bdb90be592b6ac3",
+        "rev": "1fdd6b30f28f8a10faf44585750d6af40b6e3f3d",
         "type": "github"
       },
       "original": {
