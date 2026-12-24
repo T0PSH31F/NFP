@@ -150,7 +150,7 @@ with lib;
           "";
       localMagnitudeUrl =
         if (config.services.magnitude-inference.enable or false) then
-          "http://127.0.0.1:${toString config.services.magnitude-inference.port}/v1"
+          "http://host.containers.internal:${toString config.services.magnitude-inference.port}/inference/v1"
         else
           "";
       provisionScript = pkgs.writeShellScript "omniroute-provision" ''
@@ -159,6 +159,7 @@ with lib;
           --admin-password-file "${config.sops.secrets.omniroute_admin_password.path}" \
           --env-file "${cfg.dataDir}/.env" \
           --luffy-url "http://100.64.0.3:20128/v1" \
+          --host-name "${config.networking.hostName}" \
           ${lib.optionalString (localOllamaUrl != "") "--local-ollama-url \"${localOllamaUrl}\""} \
           ${lib.optionalString (localMagnitudeUrl != "") "--local-magnitude-url \"${localMagnitudeUrl}\""}
       '';

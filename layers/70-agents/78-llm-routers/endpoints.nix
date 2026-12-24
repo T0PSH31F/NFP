@@ -5,11 +5,13 @@
 { config, lib, ... }:
 let
   luffyHost = config.layers.meta.fleetAddresses.luffy or "luffy.nfp.nix";
+  sanjiHost = config.layers.meta.fleetAddresses.sanji or "sanji.nfp.nix";
+  hostName = config.networking.hostName or "";
   isExtremeLocal =
-    (config.layers.layer-78.llm-routers.extreme-router.enable or false)
-    || ((config.networking.hostName or "") == "luffy");
+    (config.layers.layer-78.llm-routers.extreme-router.enable or false) || (hostName == "luffy");
   isOmniLocal = config.services.ai-services.omniroute.enable or false;
   omniPort = toString (config.services.ai-services.omniroute.port or 20129);
+  magPort = toString (config.services.magnitude-inference.port or 11436);
 in
 {
   options.layers.layer-78.llm-routers.endpoints = {
@@ -36,6 +38,22 @@ in
       readOnly = true;
       default = "http://${if isOmniLocal then "127.0.0.1:${omniPort}" else "${luffyHost}:20129"}/v1";
       description = "Host-aware OmniRoute OpenAI-compatible /v1 endpoint.";
+    };
+    magnitudeLuffy = lib.mkOption {
+      type = lib.types.str;
+      readOnly = true;
+      default = "http://${
+        if hostName == "luffy" then "127.0.0.1" else luffyHost
+      }:${magPort}/inference/v1";
+      description = "Host-aware Magnitude inference /inference/v1 endpoint on luffy (Qwen4-35B-A3B abliterated MoE).";
+    };
+    magnitudeSanji = lib.mkOption {
+      type = lib.types.str;
+      readOnly = true;
+      default = "http://${
+        if hostName == "sanji" then "127.0.0.1" else sanjiHost
+      }:${magPort}/inference/v1";
+      description = "Host-aware Magnitude inference /inference/v1 endpoint on sanji (LFM2.5-8B-A1B & Qwen3.5-2B MoE abliterated).";
     };
   };
 }

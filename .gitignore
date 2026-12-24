@@ -42,3 +42,6 @@ dsh-session-*.zip
 .supergraph/
 session-handoff.md
 runs/
+
+# Local Wrangler cache
+.wrangler/

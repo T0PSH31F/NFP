@@ -33,10 +33,8 @@ let
       echo "Repository: $REPO"
 
       if [ ! -f "$PASS_FILE" ]; then
-        echo "[INFO] Password file $PASS_FILE not found, creating dummy password file for verification..."
-        mkdir -p "$(dirname "$PASS_FILE")"
-        echo "nfp-restic-default-pass-change-me" > "$PASS_FILE"
-        chmod 600 "$PASS_FILE"
+        echo "[ERROR] Password file $PASS_FILE not found. Generate via clan.core.vars (clan vars generate)." >&2
+        exit 1
       fi
 
       RESTIC_FLAGS=(
@@ -82,7 +80,7 @@ in
 
     passwordFile = mkOption {
       type = types.str;
-      default = "/persist/etc/restic/password";
+      default = config.clan.core.vars.generators.restic.files."password".path;
       description = "Path to the restic repository password file";
     };
 
@@ -139,6 +137,19 @@ in
   };
 
   config = mkIf cfg.enable {
+    clan.core.vars.generators.restic = {
+      files."password" = {
+        secret = true;
+        owner = "root";
+        group = "root";
+        mode = "0400";
+      };
+      runtimeInputs = [ pkgs.openssl ];
+      script = ''
+        openssl rand -base64 32 > "$out/password"
+      '';
+    };
+
     environment.systemPackages = [
       pkgs.restic
       pkgs.rclone

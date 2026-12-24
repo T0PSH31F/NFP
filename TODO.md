@@ -1,5 +1,4 @@
 # NFP Shared Todo List
-
 > Repository-local tasks for `/home/t0psh31f/Clan/NFP`. Aggregated into `rofi-todo`, `nfp-todo-web` (`127.0.0.1:8765`), and `nfp-todo` MCP.
 
 ## Erik
@@ -9,6 +8,7 @@
   - ✅ [Verified]: Refactored Layer 78 & harness targets; ExtremeRouter live on luffy (`:20128`).
 
 ## Pi
+- [>] @pi Deploy evaluated NFP updates & Nod Flatpak to sanji workstation (tsk-557844d5) [🔎 READY-FOR-REVIEW] ([Report](file:///home/t0psh31f/Notes/EverOS/reports/2026-12-20-pi-pi-deploy-evaluated-nfp-updates-nod-flatpak-to-s.md))
 
 ## OpenCode
 

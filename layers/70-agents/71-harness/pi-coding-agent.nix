@@ -153,9 +153,8 @@ in
         NFP_TODO_BIN = "/run/current-system/sw/bin/nfp-todo";
         XDG_RUNTIME_DIR = "/run/user/1000";
       }
-      // lib.optionalAttrs 
-        (config.layers.layer-75.mcp.mcptoon.enable or false)
-       config.layers.layer-75.mcp.mcptoon.gatewayEnv;
+      // lib.optionalAttrs (config.layers.layer-75.mcp.mcptoon.enable or false
+      ) config.layers.layer-75.mcp.mcptoon.gatewayEnv;
       serviceConfig = {
         Type = "simple";
         User = user;
@@ -355,6 +354,61 @@ in
             id = "fleet-fast-workers";
             name = "Fleet Fast Workers Combo (Groq -> Cerebras -> GH Models -> CF -> Local)";
             input = [ "text" ];
+          }
+          {
+            id = "magnitude-qwen4-35b";
+            name = "Huihui Qwen4 35B-A3B Abliterated (Magnitude luffy via ER)";
+            input = [
+              "text"
+              "image"
+            ];
+            contextWindow = 1048576;
+            maxTokens = 32768;
+            cost = {
+              input = 0;
+              output = 0;
+              cacheRead = 0;
+              cacheWrite = 0;
+            };
+          }
+          {
+            id = "magnitude-lfm25-8b";
+            name = "LFM2.5 8B-A1B Hermes Agentic Coder Abliterated v3 (Magnitude sanji via ER)";
+            input = [ "text" ];
+            contextWindow = 128000;
+            maxTokens = 32000;
+            cost = {
+              input = 0;
+              output = 0;
+              cacheRead = 0;
+              cacheWrite = 0;
+            };
+          }
+          {
+            id = "magnitude-qwen35-2b";
+            name = "Qwen3.5 2B-A1.3B MoE Abliterated (Magnitude sanji via ER)";
+            input = [ "text" ];
+            contextWindow = 262144;
+            maxTokens = 32768;
+            cost = {
+              input = 0;
+              output = 0;
+              cacheRead = 0;
+              cacheWrite = 0;
+            };
+          }
+          {
+            id = "fleet-local-moe";
+            name = "Fleet Local Uncensored MoE Cascade (sanji 8B -> luffy 35B -> sanji 2B)";
+            input = [ "text" ];
+            contextWindow = 128000;
+            maxTokens = 32000;
+            cost = {
+              input = 0;
+              output = 0;
+              cacheRead = 0;
+              cacheWrite = 0;
+            };
           }
           {
             id = "openrouter/auto";
@@ -576,6 +630,29 @@ in
                   name = "OmniRoute Auto Best Fast";
                   input = [ "text" ];
                 }
+                {
+                  id = "magnitude-qwen4-35b";
+                  name = "Huihui Qwen4 35B-A3B Abliterated (Magnitude luffy via OmniRoute)";
+                  input = [
+                    "text"
+                    "image"
+                  ];
+                }
+                {
+                  id = "magnitude-lfm25-8b";
+                  name = "LFM2.5 8B-A1B Hermes Agentic Coder Abliterated v3 (Magnitude sanji via OmniRoute)";
+                  input = [ "text" ];
+                }
+                {
+                  id = "magnitude-qwen35-2b";
+                  name = "Qwen3.5 2B-A1.3B MoE Abliterated (Magnitude sanji via OmniRoute)";
+                  input = [ "text" ];
+                }
+                {
+                  id = "fleet-local-moe";
+                  name = "Fleet Local Uncensored MoE Cascade (via OmniRoute)";
+                  input = [ "text" ];
+                }
               ];
             };
             jev = {
@@ -626,6 +703,74 @@ in
                   id = "qwen2.5-coder:7b";
                   name = "Qwen 2.5 Coder 7B (Local)";
                   input = [ "text" ];
+                }
+              ];
+            };
+            magnitude-luffy = {
+              baseUrl = routerEndpoints.magnitudeLuffy;
+              api = "openai-completions";
+              apiKey = "magnitude";
+              models = [
+                {
+                  id = "hf:huihui-ai/Huihui-Qwen4-35B-A3B-abliterated-GGUF/unsloth/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf";
+                  name = "Huihui Qwen4 35B-A3B Abliterated (luffy Magnitude Direct)";
+                  input = [
+                    "text"
+                    "image"
+                  ];
+                  contextWindow = 1048576;
+                  maxTokens = 32768;
+                  cost = {
+                    input = 0;
+                    output = 0;
+                    cacheRead = 0;
+                    cacheWrite = 0;
+                  };
+                  compat = {
+                    supportsStore = false;
+                    supportsDeveloperRole = false;
+                  };
+                }
+              ];
+            };
+            magnitude-sanji = {
+              baseUrl = routerEndpoints.magnitudeSanji;
+              api = "openai-completions";
+              apiKey = "magnitude";
+              models = [
+                {
+                  id = "hf:mradermacher/LFM2.5-8B-A1B-Hermes-Agentic-Coder-Abliterated-v3-i1-GGUF/LFM2.5-8B-A1B-Hermes-Agentic-Coder-Abliterated-v3.i1-Q4_K_M.gguf";
+                  name = "LFM2.5 8B-A1B Hermes Agentic Coder Abliterated v3 (sanji Magnitude Direct)";
+                  input = [ "text" ];
+                  contextWindow = 128000;
+                  maxTokens = 32000;
+                  cost = {
+                    input = 0;
+                    output = 0;
+                    cacheRead = 0;
+                    cacheWrite = 0;
+                  };
+                  compat = {
+                    supportsStore = false;
+                    supportsDeveloperRole = false;
+                  };
+                }
+                {
+                  id = "hf:mradermacher/Qwen3.5-2B-MoE-A1.3B-abliterated-i1-GGUF/Qwen3.5-2B-MoE-A1.3B-abliterated.i1-Q6_K.gguf";
+                  name = "Qwen3.5 2B-A1.3B MoE Abliterated (sanji Magnitude Direct)";
+                  input = [ "text" ];
+                  contextWindow = 262144;
+                  maxTokens = 32768;
+                  cost = {
+                    input = 0;
+                    output = 0;
+                    cacheRead = 0;
+                    cacheWrite = 0;
+                  };
+                  compat = {
+                    supportsStore = false;
+                    supportsDeveloperRole = false;
+                  };
                 }
               ];
             };

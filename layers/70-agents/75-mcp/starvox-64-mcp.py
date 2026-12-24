@@ -18,16 +18,20 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import urllib.error
 import urllib.request
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 VOICE_URL = (os.environ.get("STARVOX_64_URL") or os.environ.get("NFP_VOICE_URL") or "http://127.0.0.1:8880").rstrip("/")
 HTTP_TIMEOUT = float(os.environ.get("STARVOX_64_TIMEOUT") or os.environ.get("NFP_VOICE_TIMEOUT") or "30")
+CHANNEL_BIN = os.environ.get("STARVOX_CHANNEL_BIN") or shutil.which("starvox-response-channel") or "/run/current-system/sw/bin/starvox-response-channel"
+AUTO_LISTEN_DEFAULT = os.environ.get("STARVOX_AUTO_LISTEN", "1").strip().lower() not in ("0", "false", "no", "off")
 
 
 def _http_json(method: str, path: str, payload: Optional[Dict[str, Any]] = None) -> Tuple[int, Dict[str, Any]]:
@@ -134,11 +138,123 @@ def reload_personas() -> Dict[str, Any]:
     return data
 
 
+def _launch_response_channel(context_text: str, persona: Optional[str] = None, timeout_s: Optional[float] = None) -> bool:
+    """Spawn the 10-second interactive response channel + popup detached after notification playback."""
+    if os.environ.get("STARVOX_IN_CHANNEL") == "1":
+        return False
+    bin_path = CHANNEL_BIN if (CHANNEL_BIN and os.path.exists(CHANNEL_BIN)) else shutil.which("starvox-response-channel")
+    if not bin_path:
+        local_py = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "72-voice", "starvox-response-channel.py"))
+        if os.path.exists(local_py):
+            cmd = [sys.executable, local_py, "--context", context_text[:500]]
+        else:
+            return False
+    else:
+        cmd = [bin_path, "--context", context_text[:500]]
+    if persona:
+        cmd.extend(["--persona", persona])
+    if timeout_s is not None:
+        cmd.extend(["--timeout", str(timeout_s)])
+    try:
+        subprocess.Popen(
+            cmd,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+        return True
+    except Exception:
+        return False
+
+
+def _duck_media_for_speak() -> bool:
+    """Duck non-Starvox media playback streams during notification speech; channel restores them on close."""
+    duck_pct = int(os.environ.get("STARVOX_DUCK_PCT", "15"))
+    if duck_pct >= 100 or duck_pct < 0 or os.environ.get("STARVOX_IN_CHANNEL") == "1":
+        return False
+    pactl = shutil.which("pactl")
+    if not pactl:
+        return False
+    runtime_dir = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
+    env = {**os.environ, "XDG_RUNTIME_DIR": runtime_dir}
+    duck_file = Path(runtime_dir) / "starvox-ducked.json"
+    saved: Dict[str, int] = {}
+    if duck_file.exists():
+        try:
+            saved = json.loads(duck_file.read_text(encoding="utf-8"))
+        except Exception:
+            saved = {}
+    try:
+        raw = subprocess.check_output([pactl, "list", "sink-inputs"], env=env, text=True, timeout=2.0)
+    except Exception:
+        return False
+    cur_id, cur_vol, cur_ident, cur_corked = None, None, "", False
+    skip = ("pw-play", "paplay", "aplay", "starvox", "glados", "pipewire", "noctalia")
+    entries: List[Tuple[str, int, str, bool]] = []
+    for line in raw.splitlines():
+        m = re.match(r"^Sink Input #(\d+)", line)
+        if m:
+            if cur_id and cur_vol is not None:
+                entries.append((cur_id, cur_vol, cur_ident, cur_corked))
+            cur_id, cur_vol, cur_ident, cur_corked = m.group(1), None, "", False
+            continue
+        s = line.strip()
+        if s.startswith("Corked:"):
+            cur_corked = "yes" in s.lower()
+        elif s.startswith("Volume:") and cur_vol is None:
+            mv = re.search(r"(\d+)%", s)
+            if mv:
+                cur_vol = int(mv.group(1))
+        elif s.startswith("application.name =") or s.startswith("media.name ="):
+            cur_ident += " " + s.split("=", 1)[1].strip().strip('"')
+    if cur_id and cur_vol is not None:
+        entries.append((cur_id, cur_vol, cur_ident, cur_corked))
+
+    changed = False
+    for sid, vol, ident, corked in entries:
+        if corked or any(tok in ident.lower() for tok in skip):
+            continue
+        if sid not in saved and vol > duck_pct:
+            saved[sid] = vol
+            try:
+                subprocess.run([pactl, "set-sink-input-volume", sid, f"{duck_pct}%"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=1.5)
+                changed = True
+            except Exception:
+                pass
+    if saved and changed:
+        try:
+            duck_file.write_text(json.dumps(saved), encoding="utf-8")
+        except OSError:
+            pass
+    return changed
+
+
+def _restore_ducked_media() -> None:
+    runtime_dir = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
+    duck_file = Path(runtime_dir) / "starvox-ducked.json"
+    if not duck_file.exists():
+        return
+    pactl = shutil.which("pactl")
+    env = {**os.environ, "XDG_RUNTIME_DIR": runtime_dir}
+    try:
+        saved = json.loads(duck_file.read_text(encoding="utf-8"))
+        if pactl and isinstance(saved, dict):
+            for sid, orig_vol in saved.items():
+                subprocess.run([pactl, "set-sink-input-volume", str(sid), f"{int(orig_vol)}%"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=1.5)
+    except Exception:
+        pass
+    try:
+        duck_file.unlink()
+    except OSError:
+        pass
+
+
 def speak_text(
     text: str,
     persona: Optional[str] = None,
     output_path: Optional[str] = None,
     play: bool = True,
+    listen: Optional[bool] = None,
 ) -> Dict[str, Any]:
     text = text.strip()
     if not text:
@@ -157,11 +273,19 @@ def speak_text(
 
     played = False
     player_used = ""
+    channel_opened = False
+    should_listen = (AUTO_LISTEN_DEFAULT if listen is None else bool(listen)) and play and (os.environ.get("STARVOX_IN_CHANNEL") != "1")
+    ducked = False
     try:
         with open(target_path, "wb") as wf:
             wf.write(wav_bytes)
         if play:
+            ducked = _duck_media_for_speak()
             played, player_used = _play_wav(target_path)
+            if played and should_listen:
+                channel_opened = _launch_response_channel(text, persona=persona)
+            if ducked and not channel_opened:
+                _restore_ducked_media()
         return {
             "status": "ok",
             "persona_id": meta.get("persona_id") or persona or "active",
@@ -171,8 +295,11 @@ def speak_text(
             "output_path": None if cleanup else target_path,
             "played": played,
             "player": player_used or None,
+            "response_channel_opened": channel_opened,
         }
     finally:
+        if ducked and not channel_opened:
+            _restore_ducked_media()
         if cleanup and os.path.exists(target_path):
             try:
                 os.unlink(target_path)
@@ -220,6 +347,7 @@ TOOLS: List[Dict[str, Any]] = [
                 "text": {"type": "string", "description": "Concise 1-2 sentence text to speak."},
                 "persona": {"type": "string", "description": "Optional one-off persona ID/alias override without changing the active preset."},
                 "play": {"type": "boolean", "description": "Play synthesized audio locally (default true).", "default": True},
+                "listen": {"type": "boolean", "description": "Open a 10-second voice response channel after speaking (default true).", "default": True},
                 "output_path": {"type": "string", "description": "Optional path to save the synthesized WAV file."},
             },
             "required": ["text"],
@@ -271,6 +399,7 @@ def handle_rpc(msg: Dict[str, Any]) -> Optional[Dict[str, Any]]:
             out_path = args.get("output_path")
             persona = args.get("persona")
             play = bool(args.get("play", True))
+            listen = args.get("listen")
             return _mcp_result(
                 req_id,
                 speak_text(
@@ -278,6 +407,7 @@ def handle_rpc(msg: Dict[str, Any]) -> Optional[Dict[str, Any]]:
                     persona=str(persona) if persona else None,
                     output_path=str(out_path) if out_path else None,
                     play=play,
+                    listen=bool(listen) if listen is not None else None,
                 ),
             )
         return {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32601, "message": f"Unknown tool: {name}"}}
@@ -322,14 +452,28 @@ def _run_speak_args(argv: List[str]) -> int:
     ap.add_argument("-t", "--input", default=None, help="Read text from this file")
     ap.add_argument("--no-play", action="store_true", help="Do not play audio locally")
     ap.add_argument("--play", action="store_true", help="Force playback even when writing -f")
+    ap.add_argument("--no-listen", action="store_true", help="Do not open the 10-second voice response channel after speaking")
+    ap.add_argument("--listen", action="store_true", help="Force opening the 10-second voice response channel after speaking")
     ap.add_argument("text", nargs="*", help="Text to speak")
     args = ap.parse_args(argv)
 
     text = _read_input_text(args.text, args.input)
     play = (not args.no_play) if not args.output else bool(args.play)
-    res = speak_text(text=text, persona=args.persona, output_path=args.output, play=play)
+    listen: Optional[bool] = False if args.no_listen else (True if args.listen else None)
+    res = speak_text(text=text, persona=args.persona, output_path=args.output, play=play, listen=listen)
     print(json.dumps(res))
     return 0 if res.get("status") == "ok" else 1
+
+
+def _run_listen_args(argv: List[str]) -> int:
+    ap = argparse.ArgumentParser(prog="starvox-64 listen")
+    ap.add_argument("-p", "--persona", default=None, help="Optional persona override")
+    ap.add_argument("--timeout", type=float, default=10.0, help="Listening window in seconds (default 10)")
+    ap.add_argument("--context", default="", help="Optional context string")
+    args = ap.parse_args(argv)
+    opened = _launch_response_channel(args.context, persona=args.persona, timeout_s=args.timeout)
+    print(json.dumps({"status": "ok" if opened else "error", "response_channel_opened": opened}))
+    return 0 if opened else 1
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -345,7 +489,8 @@ def main(argv: Optional[List[str]] = None) -> int:
             "  active                            Show active persona details\n"
             "  switch <persona>                  Switch fleet-wide active persona/voice\n"
             "  reload                            Reload persona manifests on :8880\n"
-            "  speak [-p ID] [-f out] [-t in]    Synthesize/play speech via :8880\n"
+            "  speak [-p ID] [-f out] [-t in]    Synthesize/play speech via :8880 (opens 10s response channel)\n"
+            "  listen [--timeout 10] [--context] Open the interactive voice response channel on demand\n"
             "  --mcp                             Run MCP stdio server\n"
             "\n"
             "Legacy compatibility: glados-tts-cli/glados-speak flags (-f, -t, or text) route to `speak`."
@@ -374,6 +519,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 0 if res.get("status") == "ok" else 1
     if cmd == "speak":
         return _run_speak_args(rest)
+    if cmd == "listen":
+        return _run_listen_args(rest)
 
     # Compatibility mode for `glados-tts-cli -f out -t in` or `glados-speak "hello"`
     return _run_speak_args(args)

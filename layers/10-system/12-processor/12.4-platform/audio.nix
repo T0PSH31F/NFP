@@ -18,6 +18,37 @@ with lib;
       alsa.support32Bit = true;
       pulse.enable = true;
       wireplumber.enable = true;
+
+      # Built-in WebRTC Acoustic Echo Cancellation + Noise Suppression virtual mic.
+      # Uses monitor.mode = true so active speaker media is subtracted from the mic
+      # without altering default playback routing; node.passive = true uses 0% CPU when idle.
+      extraConfig.pipewire."99-starvox-aec" = {
+        "context.modules" = [
+          {
+            name = "libpipewire-module-echo-cancel";
+            args = {
+              "library.name" = "aec/libspa-aec-webrtc";
+              "node.latency" = "1024/48000";
+              "monitor.mode" = true;
+              "aec.args" = {
+                "webrtc.gain_control" = true;
+                "webrtc.noise_suppression" = true;
+                "webrtc.high_pass_filter" = true;
+              };
+              "capture.props" = {
+                "node.name" = "starvox_aec_capture";
+                "node.description" = "Starvox AEC Mic Capture";
+                "node.passive" = true;
+              };
+              "source.props" = {
+                "node.name" = "starvox_aec_source";
+                "node.description" = "Starvox Noise-Suppressed Mic (WebRTC AEC)";
+                "media.class" = "Audio/Source";
+              };
+            };
+          }
+        ];
+      };
     };
 
     # Audio packages

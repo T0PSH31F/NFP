@@ -52,7 +52,7 @@ in
       after = [ "clamav-freshclam.service" ];
       serviceConfig = {
         Type = "oneshot";
-        MemoryMax = "1500M";
+        MemoryMax = "2500M";
         Nice = 19;
         IOSchedulingClass = "idle";
         ExecStart = "${pkgs.clamav}/bin/clamscan -r -i --max-filesize=100M --max-scansize=250M /home /var/lib/calibre-web /var/lib/filebrowser /Vegapunk_Records/Media/qbittorrent";

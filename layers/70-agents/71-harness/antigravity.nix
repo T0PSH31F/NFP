@@ -70,8 +70,82 @@
   home =
     let
       cfg = config.layers.layer-71.harness.antigravity;
+      declaredSkills = [
+        # Ponytail (YAGNI / shortest-diff)
+        "ponytail"
+        "ponytail-audit"
+        "ponytail-debt"
+        "ponytail-gain"
+        "ponytail-help"
+        "ponytail-review"
+        # Anti-Slop
+        "antislop"
+        "antislop-code"
+        "antislop-copywriting"
+        "antislop-human"
+        "antislop-layoutmobile"
+        "antislop-ui"
+        # RTK Token Saver
+        "rtk-compress"
+        "rtk-diff"
+        "rtk-doctor"
+        "rtk-gain"
+        "rtk-omniroute"
+        "rtk-outline"
+        "rtk-roi"
+        "rtk-run"
+        "rtk-savedtokenoff"
+        "rtk-savedtokenon"
+        "rtk-sync"
+        "rtk-tree"
+        "rtk-update"
+        # Headroom, Semantic Graphs, Hybrid Web & ECC Context Management
+        "headroom"
+        "agent-evaluator"
+        "ck"
+        "codegraph-index"
+        "codegraph-query"
+        "council"
+        "crw-search"
+        "hybrid-web"
+        "jevgraph-build"
+        "jevgraph-query"
+        "strategic-compact"
+        "tool-management-rules"
+      ];
+      skillFileEntries = lib.concatMap (
+        skill:
+        let
+          dir = ../79-skills + "/${skill}";
+          files = lib.attrNames (lib.filterAttrs (_: t: t == "regular") (builtins.readDir dir));
+        in
+        lib.concatMap (
+          file:
+          let
+            src = dir + "/${file}";
+          in
+          [
+            {
+              name = ".gemini/config/skills/${skill}/${file}";
+              value = {
+                source = src;
+                force = true;
+              };
+            }
+            {
+              name = ".agents/skills/${skill}/${file}";
+              value = {
+                source = src;
+                force = true;
+              };
+            }
+          ]
+        ) files
+      ) declaredSkills;
     in
     lib.mkIf cfg.enable {
+      home.file = lib.listToAttrs skillFileEntries;
+
       # Use nixpkgs Home Manager modules for antigravity-cli and antigravity (IDE)
       programs.antigravity-cli = {
         enable = true;

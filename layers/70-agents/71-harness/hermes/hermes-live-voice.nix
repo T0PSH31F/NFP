@@ -113,6 +113,8 @@ in
               "NFP_PERSONA_STATE_DB=/var/lib/hermes-voice/state.sqlite"
               "ROUTER_BASE_URL=${routerBaseUrl}"
               "JEV_BASE_URL=${jevBaseUrl}"
+              "WYOMING_STT_HOST=127.0.0.1"
+              "WYOMING_STT_PORT=10300"
             ];
           };
         };

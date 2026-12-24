@@ -117,6 +117,7 @@ def main():
     ap.add_argument("--admin-password-file", required=True)
     ap.add_argument("--env-file", required=True)
     ap.add_argument("--luffy-url", default="http://100.64.0.3:20128/v1")
+    ap.add_argument("--host-name", default="")
     ap.add_argument("--local-ollama-url", default="")
     ap.add_argument("--local-magnitude-url", default="")
     args = ap.parse_args()
@@ -201,9 +202,37 @@ def main():
         "stickyRoundRobinLimit": 1,
     })
 
-    # 4. Combos (Priority 1: luffy xr/* -> Priority 2: direct keys + local GPU Ollama)
-    local_uncensored = ["local-ollama/huihui_ai/qwen3.5-abliterated:4b", "local-ollama/huihui_ai/qwen2.5-abliterate:7b"] if ollama_node else []
-    local_fast = ["local-ollama/qwen3:4b"] if ollama_node else []
+    # 4. Combos (Priority 1: luffy xr/* -> Priority 2: direct keys + local Magnitude / Ollama)
+    mag_qwen4_35b_id = (
+        "hf:huihui-ai/Huihui-Qwen4-35B-A3B-abliterated-GGUF/"
+        "unsloth/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf"
+    )
+    mag_lfm25_8b_id = (
+        "hf:mradermacher/LFM2.5-8B-A1B-Hermes-Agentic-Coder-Abliterated-v3-i1-GGUF/"
+        "LFM2.5-8B-A1B-Hermes-Agentic-Coder-Abliterated-v3.i1-Q4_K_M.gguf"
+    )
+    mag_qwen35_2b_id = (
+        "hf:mradermacher/Qwen3.5-2B-MoE-A1.3B-abliterated-i1-GGUF/"
+        "Qwen3.5-2B-MoE-A1.3B-abliterated.i1-Q6_K.gguf"
+    )
+    is_sanji = args.host_name == "sanji"
+    is_luffy = args.host_name == "luffy"
+
+    local_uncensored = []
+    local_fast = []
+    if magnitude_node:
+        if is_sanji:
+            local_uncensored.append(f"local-magnitude/{mag_lfm25_8b_id}")
+            local_fast.extend([f"local-magnitude/{mag_lfm25_8b_id}", f"local-magnitude/{mag_qwen35_2b_id}"])
+        elif is_luffy:
+            local_uncensored.append(f"local-magnitude/{mag_qwen4_35b_id}")
+    if ollama_node:
+        local_uncensored.extend(["local-ollama/huihui_ai/qwen3.5-abliterated:4b", "local-ollama/huihui_ai/qwen2.5-abliterate:7b"])
+        local_fast.append("local-ollama/qwen3:4b")
+
+    qwen4_legs = ([f"local-magnitude/{mag_qwen4_35b_id}"] if (magnitude_node and is_luffy) else []) + ["xr/magnitude-qwen4-35b"]
+    lfm25_legs = ([f"local-magnitude/{mag_lfm25_8b_id}"] if (magnitude_node and is_sanji) else []) + ["xr/magnitude-lfm25-8b"]
+    qwen35_legs = ([f"local-magnitude/{mag_qwen35_2b_id}"] if (magnitude_node and is_sanji) else []) + ["xr/magnitude-qwen35-2b"]
 
     desired_combos = {
         "fleet-uncensored": [
@@ -236,6 +265,15 @@ def main():
             "gemini/gemini-3-flash-preview",
             "openrouter/openrouter/free",
             *local_fast,
+        ],
+        "magnitude-qwen4-35b": qwen4_legs,
+        "magnitude-lfm25-8b": lfm25_legs,
+        "magnitude-qwen35-2b": qwen35_legs,
+        "fleet-local-moe": [
+            *lfm25_legs[:1],
+            *qwen4_legs[:1],
+            *qwen35_legs[:1],
+            "xr/fleet-local-moe",
         ],
     }
 

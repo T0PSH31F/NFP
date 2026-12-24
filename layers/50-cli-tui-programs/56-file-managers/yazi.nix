@@ -75,7 +75,6 @@ in
           projects
           recycle-bin
           relative-motions
-          restore
           rich-preview
           rsync
           smart-enter

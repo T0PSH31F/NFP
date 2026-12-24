@@ -13,8 +13,42 @@ import sqlite3
 import sys
 import uuid
 
+MAGNITUDE_LUFFY_QWEN4_35B = (
+    "magnitude/hf:huihui-ai/Huihui-Qwen4-35B-A3B-abliterated-GGUF/"
+    "unsloth/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf"
+)
+MAGNITUDE_SANJI_LFM25_8B = (
+    "magnitude-sanji/hf:mradermacher/LFM2.5-8B-A1B-Hermes-Agentic-Coder-Abliterated-v3-i1-GGUF/"
+    "LFM2.5-8B-A1B-Hermes-Agentic-Coder-Abliterated-v3.i1-Q4_K_M.gguf"
+)
+MAGNITUDE_SANJI_QWEN35_2B = (
+    "magnitude-sanji/hf:mradermacher/Qwen3.5-2B-MoE-A1.3B-abliterated-i1-GGUF/"
+    "Qwen3.5-2B-MoE-A1.3B-abliterated.i1-Q6_K.gguf"
+)
+
 FLEET_COMBOS = {
+    "hermes-file-organizer": {
+        "context_length": 131072,
+        "models": [
+            "llamacpp/huihui_ai/qwen3.5-abliterated:4b",
+            "llamacpp/huihui_ai/qwen2.5-abliterate:7b",
+            "nanogpt/z-ai/glm-5.3-flash-uncensored",
+            "nanogpt/deepseek/deepseek-v4.1-flash-1017-uncensored",
+            "chutes/dealignai/GLM-5.3-Flash-UNCENSORED-TEE",
+            "chutes/dealignai/DeepSeek-V4.1-Flash-1017-UNCENSORED-TEE",
+            "groq/qwen/qwen3.8-27b",
+            "openrouter/openrouter/free",
+        ],
+        "strategyConfig": {
+            "fallbackStrategy": "fallback",
+            "workerCount": 1,
+            "enableTelemetry": True,
+            "maxRetries": 1,
+            "ttftTimeoutMs": 30000,
+        },
+    },
     "fleet-uncensored": {
+        "context_length": 131072,
         "models": [
             "nanogpt/z-ai/glm-5.3-flash-uncensored",
             "nanogpt/deepseek/deepseek-v4.1-flash-1017-uncensored",
@@ -22,8 +56,11 @@ FLEET_COMBOS = {
             "nanogpt/qwen/qwen4-35b-a3b-abliterated",
             "chutes/dealignai/GLM-5.3-Flash-UNCENSORED-TEE",
             "chutes/dealignai/DeepSeek-V4.1-Flash-1017-UNCENSORED-TEE",
+            "llamacpp/huihui_ai/qwen3.5-abliterated:4b",
+            "llamacpp/huihui_ai/qwen2.5-abliterate:7b",
             "openrouter/openrouter/free",
-            "llamacpp/qwen3-30b-a3b-abliterated",
+            MAGNITUDE_LUFFY_QWEN4_35B,
+            MAGNITUDE_SANJI_LFM25_8B,
         ],
         "strategyConfig": {
             "fallbackStrategy": "fallback",
@@ -34,6 +71,7 @@ FLEET_COMBOS = {
         },
     },
     "fleet-architect": {
+        "context_length": 131072,
         "models": [
             "gemini/gemini-3.1-pro-preview",
             "nanogpt/moonshotai/kimi-k2.7-code",
@@ -44,7 +82,7 @@ FLEET_COMBOS = {
             "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
             "mistral/magistral-medium-latest",
             "mistral/codestral-latest",
-            "llamacpp/qwen3-30b-a3b-abliterated",
+            "llamacpp/huihui_ai/qwen3.5-abliterated:4b",
         ],
         "strategyConfig": {
             "fallbackStrategy": "fallback",
@@ -55,17 +93,21 @@ FLEET_COMBOS = {
         },
     },
     "fleet-fast-workers": {
+        "context_length": 131072,
         "models": [
+            "groq/qwen/qwen3.8-27b",
             "nanogpt/z-ai/glm-5.3-flash",
             "nanogpt/minimax/minimax-m3.1-flash",
             "groq/openai/gpt-oss-120b",
             "nanogpt/openai/gpt-oss-120b",
+            "openrouter/openrouter/free",
             "cf/@cf/zai-org/glm-4.7-flash",
             "cf/@cf/meta/llama-3.3-70b-instruct-fp8-fast",
-            "openrouter/openrouter/free",
             "cerebras/gpt-oss-120b",
             "ghm/openai/gpt-4o-mini",
-            "llamacpp/qwen3-30b-a3b-abliterated",
+            "llamacpp/huihui_ai/qwen3.5-abliterated:4b",
+            MAGNITUDE_SANJI_LFM25_8B,
+            MAGNITUDE_SANJI_QWEN35_2B,
         ],
         "strategyConfig": {
             "fallbackStrategy": "fallback",
@@ -73,6 +115,56 @@ FLEET_COMBOS = {
             "enableTelemetry": True,
             "maxRetries": 1,
             "ttftTimeoutMs": 12000,
+        },
+    },
+    "magnitude-qwen4-35b": {
+        "models": [
+            MAGNITUDE_LUFFY_QWEN4_35B,
+        ],
+        "strategyConfig": {
+            "fallbackStrategy": "fallback",
+            "workerCount": 1,
+            "enableTelemetry": True,
+            "maxRetries": 1,
+            "ttftTimeoutMs": 120000,
+        },
+    },
+    "magnitude-lfm25-8b": {
+        "models": [
+            MAGNITUDE_SANJI_LFM25_8B,
+        ],
+        "strategyConfig": {
+            "fallbackStrategy": "fallback",
+            "workerCount": 1,
+            "enableTelemetry": True,
+            "maxRetries": 1,
+            "ttftTimeoutMs": 45000,
+        },
+    },
+    "magnitude-qwen35-2b": {
+        "models": [
+            MAGNITUDE_SANJI_QWEN35_2B,
+        ],
+        "strategyConfig": {
+            "fallbackStrategy": "fallback",
+            "workerCount": 1,
+            "enableTelemetry": True,
+            "maxRetries": 1,
+            "ttftTimeoutMs": 30000,
+        },
+    },
+    "fleet-local-moe": {
+        "models": [
+            MAGNITUDE_SANJI_LFM25_8B,
+            MAGNITUDE_LUFFY_QWEN4_35B,
+            MAGNITUDE_SANJI_QWEN35_2B,
+        ],
+        "strategyConfig": {
+            "fallbackStrategy": "fallback",
+            "workerCount": 1,
+            "enableTelemetry": True,
+            "maxRetries": 1,
+            "ttftTimeoutMs": 60000,
         },
     },
 }
@@ -181,7 +273,14 @@ def ensure_api_key(con: sqlite3.Connection, key_file: str, machine_id_file: str,
     return 1
 
 
-def ensure_nodes_and_connections(con: sqlite3.Connection, env: dict, llama_url: str, dry_run: bool, magnitude_url: str = "") -> tuple[int, dict]:
+def ensure_nodes_and_connections(
+    con: sqlite3.Connection,
+    env: dict,
+    llama_url: str,
+    dry_run: bool,
+    magnitude_url: str = "",
+    sanji_magnitude_url: str = "",
+) -> tuple[int, dict]:
     changed = 0
     now = datetime.datetime.now(datetime.timezone.utc).isoformat()
     node_specs = [
@@ -192,6 +291,8 @@ def ensure_nodes_and_connections(con: sqlite3.Connection, env: dict, llama_url: 
     ]
     if magnitude_url:
         node_specs.append(("LocalMagnitude", "magnitude", magnitude_url))
+    if sanji_magnitude_url:
+        node_specs.append(("SanjiMagnitude", "magnitude-sanji", sanji_magnitude_url))
     rows = con.execute("SELECT id, name, data FROM providerNodes").fetchall()
     node_ids = {}
     for name, prefix, base_url in node_specs:
@@ -234,6 +335,8 @@ def ensure_nodes_and_connections(con: sqlite3.Connection, env: dict, llama_url: 
     ]
     if "magnitude" in node_ids:
         conn_specs.append((node_ids["magnitude"], "luffy-local", "local-no-key-needed", 2))
+    if "magnitude-sanji" in node_ids:
+        conn_specs.append((node_ids["magnitude-sanji"], "sanji-local", "local-no-key-needed", 2))
     existing_conns = con.execute("SELECT id, provider, name, data FROM providerConnections").fetchall()
     # Sync providerSpecificData.baseUrl on existing connections for custom nodes (e.g. NanoGPT subscription URL)
     url_by_node_id = {node_ids[p]: u for _, p, u in node_specs if p in node_ids}
@@ -267,7 +370,10 @@ def ensure_nodes_and_connections(con: sqlite3.Connection, env: dict, llama_url: 
                     con.execute("UPDATE providerConnections SET data = ?, isActive = 1, updatedAt = ? WHERE id = ?", (json.dumps(d), now, match[0]))
                 changed += 1
         else:
-            d = {"apiKey": api_key, "testStatus": "active", "providerSpecificData": {"connectionProxyEnabled": False, "connectionProxyUrl": "", "connectionNoProxy": ""}}
+            psd = {"connectionProxyEnabled": False, "connectionProxyUrl": "", "connectionNoProxy": ""}
+            if provider_id in url_by_node_id:
+                psd["baseUrl"] = url_by_node_id[provider_id]
+            d = {"apiKey": api_key, "testStatus": "active", "providerSpecificData": psd}
             if not dry_run:
                 con.execute(
                     "INSERT INTO providerConnections(id, provider, authType, name, email, priority, isActive, data, createdAt, updatedAt) "
@@ -318,23 +424,39 @@ def resolve_combo_models(models: list, node_ids: dict) -> list:
 
 def converge_fleet_combos(con: sqlite3.Connection, node_ids: dict, dry_run: bool) -> int:
     now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    cols = {r[1] for r in con.execute("PRAGMA table_info(combos)").fetchall()}
+    has_ctx = "context_length" in cols
     existing = {r[1]: r[0] for r in con.execute("SELECT id, name FROM combos").fetchall()}
     changed = 0
     for name, spec in FLEET_COMBOS.items():
         resolved_models = resolve_combo_models(spec["models"], node_ids)
+        ctx_len = spec.get("context_length", 131072)
         if name in existing:
             if not dry_run:
-                con.execute(
-                    "UPDATE combos SET models = ?, strategyConfig = ?, revision = revision + 1, updatedAt = ? WHERE id = ?",
-                    (json.dumps(resolved_models), json.dumps(spec["strategyConfig"]), now, existing[name]),
-                )
+                if has_ctx:
+                    con.execute(
+                        "UPDATE combos SET kind = 'llm', models = ?, strategyConfig = ?, context_length = ?, revision = revision + 1, updatedAt = ? WHERE id = ?",
+                        (json.dumps(resolved_models), json.dumps(spec["strategyConfig"]), ctx_len, now, existing[name]),
+                    )
+                else:
+                    con.execute(
+                        "UPDATE combos SET kind = 'llm', models = ?, strategyConfig = ?, revision = revision + 1, updatedAt = ? WHERE id = ?",
+                        (json.dumps(resolved_models), json.dumps(spec["strategyConfig"]), now, existing[name]),
+                    )
         else:
             if not dry_run:
-                con.execute(
-                    "INSERT INTO combos(id, name, kind, models, strategyConfig, revision, createdAt, updatedAt) "
-                    "VALUES (?, ?, 'simple', ?, ?, 1, ?, ?)",
-                    (str(uuid.uuid4()), name, json.dumps(resolved_models), json.dumps(spec["strategyConfig"]), now, now),
-                )
+                if has_ctx:
+                    con.execute(
+                        "INSERT INTO combos(id, name, kind, models, strategyConfig, context_length, revision, createdAt, updatedAt) "
+                        "VALUES (?, ?, 'llm', ?, ?, ?, 1, ?, ?)",
+                        (str(uuid.uuid4()), name, json.dumps(resolved_models), json.dumps(spec["strategyConfig"]), ctx_len, now, now),
+                    )
+                else:
+                    con.execute(
+                        "INSERT INTO combos(id, name, kind, models, strategyConfig, revision, createdAt, updatedAt) "
+                        "VALUES (?, ?, 'llm', ?, ?, 1, ?, ?)",
+                        (str(uuid.uuid4()), name, json.dumps(resolved_models), json.dumps(spec["strategyConfig"]), now, now),
+                    )
         changed += 1
     return changed
 
@@ -370,6 +492,7 @@ def main():
     ap.add_argument("--env-file", default="")
     ap.add_argument("--llama-url", default="http://host.containers.internal:8091/v1")
     ap.add_argument("--magnitude-url", default="")
+    ap.add_argument("--sanji-magnitude-url", default="")
     ap.add_argument("--seed-missing-combos", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
@@ -387,7 +510,9 @@ def main():
     env = read_env(args.env_file)
     con = sqlite3.connect(args.db)
     changed = ensure_api_key(con, args.api_key_file, args.machine_id_file, args.dry_run)
-    c_nodes, node_ids = ensure_nodes_and_connections(con, env, args.llama_url, args.dry_run, args.magnitude_url)
+    c_nodes, node_ids = ensure_nodes_and_connections(
+        con, env, args.llama_url, args.dry_run, args.magnitude_url, args.sanji_magnitude_url
+    )
     changed += c_nodes
     changed += ensure_settings(con, node_ids, args.dry_run)
     changed += converge_fleet_combos(con, node_ids, args.dry_run)

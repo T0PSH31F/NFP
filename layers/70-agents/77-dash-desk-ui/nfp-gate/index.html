@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="nfp-gate-csrf" content="__NFP_GATE_CSRF__">
+<title>NFP Gate — Human Review &amp; Approvals</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #161922; --panel-2: #1d222e; --border: #2a3142;
+    --text: #e6eaf2; --muted: #9aa4b8; --accent: #5b8cff; --accent-soft: #1d2a4a;
+    --ok: #2ecc71; --ok-bg: #132a1e; --warn: #f5a623; --warn-bg: #2e2310;
+    --danger: #ef5350; --danger-bg: #2f1517; --crit: #ff4d6d;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--text); line-height: 1.45; }
+  header {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px 20px; background: rgba(15,17,21,0.92); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+  .dot.live { background: var(--ok); }
+  .meta-row { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); }
+  .tabs { display: flex; gap: 6px; padding: 12px 20px 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .tab {
+    background: transparent; border: none; border-bottom: 2px solid transparent;
+    color: var(--muted); padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .tab.active { color: var(--text); border-bottom-color: var(--accent); }
+  .count {
+    font-size: 11px; padding: 1px 7px; border-radius: 999px;
+    background: var(--panel-2); color: var(--muted); font-variant-numeric: tabular-nums;
+  }
+  .count.hot { background: var(--danger-bg); color: var(--danger); }
+  main { max-width: 1180px; margin: 0 auto; padding: 18px 20px 60px; }
+  .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; align-items: center; }
+  select, input[type=text], input[type=url], input[type=password], textarea {
+    background: var(--panel); border: 1px solid var(--border); color: var(--text);
+    border-radius: 6px; padding: 8px 10px; font-size: 13px; font-family: inherit;
+  }
+  input[type=text]:focus, input[type=url]:focus, input[type=password]:focus, textarea:focus, select:focus {
+    outline: none; border-color: var(--accent);
+  }
+  .btn {
+    border: 1px solid var(--border); background: var(--panel-2); color: var(--text);
+    padding: 7px 13px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;
+    text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn:hover { border-color: #46516b; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.ok { background: var(--ok-bg); border-color: #266b43; color: #7ef0ae; }
+  .btn.danger { background: var(--danger-bg); border-color: #7d2d31; color: #ff9a98; }
+  .btn.warn { background: var(--warn-bg); border-color: #7c5617; color: #ffd180; }
+  .btn.sm { padding: 5px 10px; font-size: 12px; }
+  .grid { display: grid; gap: 12px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px;
+  }
+  .card.urgency-immediate, .card.urgency-critical { border-left: 4px solid var(--crit); }
+  .card.urgency-high { border-left: 4px solid var(--warn); }
+  .card.urgency-normal { border-left: 4px solid var(--accent); }
+  .card.focused { outline: 2px solid var(--accent); }
+  .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .card-title { font-size: 15px; font-weight: 700; margin: 0 0 4px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+  .badge {
+    font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 4px;
+    text-transform: uppercase; letter-spacing: 0.03em; background: var(--panel-2); color: var(--muted);
+  }
+  .badge.immediate, .badge.critical { background: var(--danger-bg); color: #ff8fa3; }
+  .badge.high { background: var(--warn-bg); color: #ffd180; }
+  .badge.approved, .badge.completed { background: var(--ok-bg); color: #7ef0ae; }
+  .badge.rejected, .badge.cancelled, .badge.expired { background: var(--danger-bg); color: #ff9a98; }
+  .badge.deferred { background: var(--accent-soft); color: #9fc0ff; }
+  .summary { color: var(--text); font-size: 13.5px; margin: 6px 0 10px; white-space: pre-wrap; }
+  .callout {
+    background: var(--panel-2); border: 1px solid var(--border); border-left: 3px solid var(--accent);
+    border-radius: 6px; padding: 9px 12px; margin: 8px 0; font-size: 13px; white-space: pre-wrap;
+  }
+  .callout.why { border-left-color: var(--warn); }
+  .callout.next { border-left-color: var(--ok); }
+  .callout-label {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+    color: var(--muted); margin-bottom: 3px;
+  }
+  .meta { color: var(--muted); font-size: 12px; display: flex; flex-wrap: wrap; gap: 12px; }
+  pre.code {
+    background: #0b0d12; border: 1px solid var(--border); border-radius: 6px;
+    padding: 10px; font-family: var(--mono); font-size: 12px; overflow-x: auto; max-height: 280px; margin: 10px 0;
+  }
+  .steps { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 6px; }
+  .steps li label { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; cursor: pointer; }
+  .fields { display: grid; gap: 10px; margin: 12px 0; }
+  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+  .field input, .field textarea { width: 100%; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
+  .empty { text-align: center; padding: 48px 20px; color: var(--muted); border: 1px dashed var(--border); border-radius: 10px; }
+  .toast {
+    position: fixed; right: 18px; bottom: 18px; z-index: 50;
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 14px; font-size: 13px; display: none;
+  }
+  .toast.show { display: block; }
+  .kanban { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 720px) { .two-col { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="dot" id="sse-dot"></span>
+    <span>NFP Gate</span>
+    <span style="color:var(--muted);font-weight:400;font-size:12px">Human Review &amp; Approvals</span>
+  </div>
+  <div class="meta-row">
+    <span id="conn-label">Connecting…</span>
+    <button class="btn sm" id="btn-refresh" type="button">Refresh</button>
+  </div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button class="tab active" data-tab="actions">Actions Required <span class="count" id="c-actions">0</span></button>
+  <button class="tab" data-tab="outbox">Books Outbox <span class="count" id="c-outbox">0</span></button>
+  <button class="tab" data-tab="pending">Alert Cards <span class="count" id="c-pending">0</span></button>
+  <button class="tab" data-tab="portfolio">Books Portfolio <span class="count" id="c-portfolio">0</span></button>
+  <button class="tab" data-tab="stage">+ Stage Action</button>
+</nav>
+
+<main>
+  <section id="view-actions"></section>
+  <section id="view-outbox" hidden></section>
+  <section id="view-pending" hidden></section>
+  <section id="view-portfolio" hidden></section>
+  <section id="view-stage" hidden></section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const CSRF = document.querySelector('meta[name="nfp-gate-csrf"]').content;
+const FOCUS_ID = new URLSearchParams(location.search).get("gate") || "";
+let activeTab = "actions";
+let actionFilter = "open";
+let state = { actions: [], outbox: [], pending: [], portfolio: { books: {} } };
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(window._tt);
+  window._tt = setTimeout(() => el.classList.remove("show"), 3200);
+}
+async function api(path, opts = {}) {
+  const headers = Object.assign({ "Content-Type": "application/json", "X-Gate-CSRF": CSRF }, opts.headers || {});
+  const res = await fetch(path, Object.assign({}, opts, { headers, credentials: "same-origin" }));
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  return data;
+}
+
+async function loadAll() {
+  try {
+    const [a, o, p, k] = await Promise.all([
+      api("/api/actions"),
+      api("/api/outbox"),
+      api("/api/pending"),
+      api("/api/portfolio"),
+    ]);
+    state.actions = a.actions || [];
+    state.outbox = o.items || [];
+    state.pending = p.cards || [];
+    state.portfolio = k.portfolio || { books: {} };
+    renderCounts();
+    renderActive();
+    if (FOCUS_ID) {
+      const target = document.querySelector(`[data-id="${CSS.escape(FOCUS_ID)}"]`);
+      if (target) { target.scrollIntoView({ behavior: "smooth", block: "center" }); target.classList.add("focused"); }
+    }
+  } catch (err) {
+    toast("Load error: " + err.message);
+  }
+}
+
+function renderCounts() {
+  const openActions = state.actions.filter(x => ["pending", "in_progress", "deferred"].includes(x.status)).length;
+  const openOutbox = state.outbox.filter(x => x.status === "pending_approval" || x.status === "pending").length;
+  const ca = document.getElementById("c-actions");
+  ca.textContent = openActions;
+  ca.className = "count" + (openActions ? " hot" : "");
+  const co = document.getElementById("c-outbox");
+  co.textContent = openOutbox;
+  co.className = "count" + (openOutbox ? " hot" : "");
+  const cp = document.getElementById("c-pending");
+  cp.textContent = state.pending.length;
+  cp.className = "count" + (state.pending.length ? " hot" : "");
+  document.getElementById("c-portfolio").textContent = Object.keys((state.portfolio && state.portfolio.books) || {}).length;
+}
+
+function switchTab(name) {
+  activeTab = name;
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  ["actions","outbox","pending","portfolio","stage"].forEach(t => {
+    document.getElementById("view-" + t).hidden = (t !== name);
+  });
+  renderActive();
+}
+
+function renderActive() {
+  if (activeTab === "actions") renderActions();
+  else if (activeTab === "outbox") renderOutbox();
+  else if (activeTab === "pending") renderPending();
+  else if (activeTab === "portfolio") renderPortfolio();
+  else if (activeTab === "stage") renderStage();
+}
+
+function renderActions() {
+  const el = document.getElementById("view-actions");
+  const filtered = state.actions.filter(x => {
+    if (actionFilter === "all") return true;
+    if (actionFilter === "open") return ["pending", "in_progress", "deferred"].includes(x.status);
+    return x.status === actionFilter;
+  });
+  let html = `<div class="toolbar">
+    <select id="filter-status">
+      <option value="open" ${actionFilter==="open"?"selected":""}>Open (Pending / Deferred)</option>
+      <option value="pending" ${actionFilter==="pending"?"selected":""}>Pending only</option>
+      <option value="completed" ${actionFilter==="completed"?"selected":""}>Completed</option>
+      <option value="approved" ${actionFilter==="approved"?"selected":""}>Approved</option>
+      <option value="rejected" ${actionFilter==="rejected"?"selected":""}>Rejected</option>
+      <option value="all" ${actionFilter==="all"?"selected":""}>All</option>
+    </select>
+    <span class="meta">${filtered.length} shown · ${state.actions.length} total</span>
+  </div>`;
+  if (!filtered.length) {
+    html += `<div class="empty">No ${actionFilter} human actions. Agents will pop this window up when action is required.</div>`;
+    el.innerHTML = html;
+    document.getElementById("filter-status").onchange = e => { actionFilter = e.target.value; renderActions(); };
+    return;
+  }
+  html += `<div class="grid">`;
+  for (const item of filtered) {
+    const isOpen = ["pending", "in_progress", "deferred"].includes(item.status);
+    const id = esc(item.id);
+    const steps = Array.isArray(item.steps) ? item.steps : [];
+    const fields = Array.isArray(item.fields) ? item.fields : [];
+    html += `<article class="card urgency-${esc(item.urgency || "normal")}" data-id="${id}">
+      <div class="card-head">
+        <div>
+          <div class="badges">
+            <span class="badge ${esc(item.urgency || "normal")}">${esc(item.urgency || "normal")}</span>
+            <span class="badge">${esc(item.type || "manual")}</span>
+            <span class="badge ${esc(item.status)}">${esc(item.status)}</span>
+            ${item.project ? `<span class="badge">${esc(item.project)}</span>` : ""}
+            ${item.book_slug ? `<span class="badge">${esc(item.book_slug)}</span>` : ""}
+          </div>
+          <h3 class="card-title">${esc(item.title)}</h3>
+        </div>
+        <span class="meta" style="font-family:var(--mono)">${id}</span>
+      </div>
+      ${item.why ? `<div class="callout why"><div class="callout-label">Why this is needed</div>${esc(item.why)}</div>` : ""}
+      ${item.description ? `<div class="summary">${esc(item.description)}</div>` : ""}
+      ${item.instructions ? `<div class="callout"><div class="callout-label">Instructions</div>${esc(item.instructions)}</div>` : ""}
+      <div class="meta">
+        <span>Agent: <strong>${esc(item.agent_id || "agent")}</strong></span>
+        ${item.created_at ? `<span>Created: ${esc(item.created_at.slice(0,19).replace("T"," "))}Z</span>` : ""}
+        ${item.required_by ? `<span>Due: ${esc(item.required_by)}</span>` : ""}
+        ${item.resolved_at ? `<span>Resolved: ${esc(item.resolved_at.slice(0,19).replace("T"," "))}Z</span>` : ""}
+        ${item.has_secret_response ? `<span>Secret handed off (${item.secret_consumed ? "picked up" : "awaiting pickup"})</span>` : ""}
+      </div>
+      ${item.url ? `<div class="actions"><a class="btn primary" data-ext-url="${esc(item.url)}" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">Open External Page ↗</a><span class="meta">${esc(item.url)}</span></div>` : ""}
+      ${Array.isArray(item.artifacts) && item.artifacts.length ? `<div class="actions">${item.artifacts.map(a => {
+        const href = String(a.url || a.path || "");
+        const isWeb = /^https?:\/\//i.test(href);
+        return isWeb
+          ? `<a class="btn sm" href="${esc(href)}" target="_blank" rel="noopener noreferrer">Ref: ${esc(a.label || href)} ↗</a>`
+          : `<span class="badge">Ref: ${esc(a.label || href)} (${esc(href)})</span>`;
+      }).join("")}</div>` : ""}
+      ${item.command ? `<pre class="code">${esc(item.command)}</pre>` : ""}
+      ${item.diff_preview ? `<pre class="code">${esc(typeof item.diff_preview === "string" ? item.diff_preview : (item.diff_preview.unified_diff || JSON.stringify(item.diff_preview, null, 2)))}</pre>` : ""}
+      ${isOpen && steps.length ? `<div class="callout-label" style="margin-top:10px">Action Steps</div><ul class="steps">${steps.map((s, idx) => `<li><label><input type="checkbox" data-step="${idx}"> <span>${esc(s)}</span></label></li>`).join("")}</ul>` : ""}
+      ${item.what_to_return ? `<div class="callout"><div class="callout-label">What to provide / confirm</div>${esc(item.what_to_return)}</div>` : ""}
+      ${item.next_step ? `<div class="callout next"><div class="callout-label">What happens next</div>${esc(item.next_step)}</div>` : ""}
+      ${isOpen && fields.length ? `<div class="fields">${fields.map(f => {
+        const fname = esc(f.name);
+        const ftype = f.secret ? "password" : (f.type === "url" ? "url" : "text");
+        return `<div class="field">
+          <label>${esc(f.label || f.name)}${f.secret ? " (masked · one-time pickup)" : ""}${f.required ? " *" : ""}</label>
+          ${f.type === "textarea"
+            ? `<textarea rows="3" data-field="${fname}" data-secret="${f.secret?1:0}" placeholder="${esc(f.placeholder||"")}"></textarea>`
+            : `<input type="${ftype}" data-field="${fname}" data-secret="${f.secret?1:0}" placeholder="${esc(f.placeholder||"")}" autocomplete="off">`
+          }
+        </div>`;
+      }).join("")}</div>` : ""}
+      ${item.resolution_note ? `<div class="summary" style="color:var(--muted);margin-top:10px">Note: ${esc(item.resolution_note)}</div>` : ""}
+      ${isOpen ? `
+        <div class="field" style="margin-top:10px">
+          <input type="text" data-note placeholder="Optional note / confirmation ID / rejection reason" style="width:100%">
+        </div>
+        <div class="actions">
+          ${["kyc","registration","captcha","manual","capital","input"].includes(item.type)
+            ? `<button class="btn ok" data-act="complete" data-target="${id}">Mark Complete</button>`
+            : `<button class="btn ok" data-act="approve" data-target="${id}">Approve</button>
+               <button class="btn ok sm" data-act="complete" data-target="${id}">Complete</button>`
+          }
+          <button class="btn danger" data-act="reject" data-target="${id}">Reject</button>
+          <button class="btn warn sm" data-act="defer" data-target="${id}">Defer</button>
+        </div>` : ""}
+    </article>`;
+  }
+  html += `</div>`;
+  el.innerHTML = html;
+  document.getElementById("filter-status").onchange = e => { actionFilter = e.target.value; renderActions(); };
+  el.querySelectorAll("[data-ext-url]").forEach(link => {
+    link.onclick = async e => {
+      e.preventDefault();
+      try {
+        await api("/api/open-external", { method: "POST", body: JSON.stringify({ url: link.dataset.extUrl }) });
+        toast("Opened in default browser");
+      } catch (_) {
+        window.open(link.dataset.extUrl, "_blank", "noopener,noreferrer");
+      }
+    };
+  });
+  el.querySelectorAll("[data-act]").forEach(btn => {
+    btn.onclick = async () => {
+      const id = btn.dataset.target;
+      const act = btn.dataset.act;
+      const card = btn.closest(".card");
+      const note = (card.querySelector("[data-note]") || {}).value || "";
+      const responses = {};
+      const secret_responses = {};
+      card.querySelectorAll("[data-field]").forEach(inp => {
+        if (inp.value) {
+          if (inp.dataset.secret === "1") secret_responses[inp.dataset.field] = inp.value;
+          else responses[inp.dataset.field] = inp.value;
+        }
+      });
+      const checked_steps = [];
+      card.querySelectorAll("[data-step]").forEach(cb => { if (cb.checked) checked_steps.push(Number(cb.dataset.step)); });
+      try {
+        await api(`/api/actions/${encodeURIComponent(id)}/${act}`, {
+          method: "POST",
+          body: JSON.stringify({ note, reason: note, responses, secret_responses, checked_steps }),
+        });
+        toast(`${id}: ${act}d`);
+        await loadAll();
+      } catch (err) { toast("Error: " + err.message); }
+    };
+  });
+}
+
+function renderOutbox() {
+  const el = document.getElementById("view-outbox");
+  if (!state.outbox.length) { el.innerHTML = `<div class="empty">No Books outbox items found.</div>`; return; }
+  el.innerHTML = `<div class="grid">${state.outbox.map(item => {
+    const id = esc(item.item_id);
+    const pending = item.status === "pending_approval" || item.status === "pending";
+    return `<article class="card urgency-${pending?"high":"normal"}">
+      <div class="card-head">
+        <div>
+          <div class="badges">
+            <span class="badge">${esc(item.category || "")}</span>
+            <span class="badge">${esc(item.channel || "")}</span>
+            <span class="badge ${esc(item.status)}">${esc(item.status)}</span>
+          </div>
+          <h3 class="card-title">${esc(item.book_slug || id)} — ${esc(item.action_type || "")}</h3>
+        </div>
+        <span class="meta" style="font-family:var(--mono)">${id}</span>
+      </div>
+      <pre class="code">${esc(JSON.stringify(item.payload || {}, null, 2))}</pre>
+      <div class="meta">
+        <span>Dispatch: ${esc(item.dispatch_status || "staged")}</span>
+        ${item.created_at ? `<span>Created: ${esc(item.created_at.slice(0,19).replace("T"," "))}Z</span>` : ""}
+        ${item.approved_at ? `<span>Approved: ${esc(item.approved_at.slice(0,19).replace("T"," "))}Z</span>` : ""}
+      </div>
+      ${pending ? `<div class="actions">
+        <button class="btn ok" data-ob-act="approve" data-id="${id}">Approve (local gate)</button>
+        <button class="btn danger" data-ob-act="reject" data-id="${id}">Reject</button>
+      </div>` : ""}
+    </article>`;
+  }).join("")}</div>`;
+  el.querySelectorAll("[data-ob-act]").forEach(btn => {
+    btn.onclick = async () => {
+      const id = btn.dataset.id;
+      const act = btn.dataset.obAct;
+      const reason = act === "reject" ? (prompt("Rejection reason (optional):") || "") : "";
+      try {
+        await api(`/api/outbox/${encodeURIComponent(id)}/${act}`, { method: "POST", body: JSON.stringify({ reason }) });
+        toast(`Outbox ${id}: ${act}d`);
+        await loadAll();
+      } catch (err) { toast("Error: " + err.message); }
+    };
+  });
+}
+
+function renderPending() {
+  const el = document.getElementById("view-pending");
+  if (!state.pending.length) { el.innerHTML = `<div class="empty">No pending A2UI alert cards in ~/.local/share/nfp-alerts/pending_approvals/.</div>`; return; }
+  el.innerHTML = `<div class="grid">${state.pending.map(c => {
+    const id = esc(c.card_id || c._filename);
+    return `<article class="card urgency-${esc(c.risk_level || "medium")}">
+      <div class="badges">
+        <span class="badge ${esc(c.risk_level || "medium")}">${esc(c.risk_level || "medium")}</span>
+        <span class="badge">${esc(c.source_agent || "agent")}</span>
+      </div>
+      <h3 class="card-title">${esc(c.title || id)}</h3>
+      <div class="summary">${esc(c.summary || "")}</div>
+      ${c.command ? `<pre class="code">${esc(c.command)}</pre>` : ""}
+      ${c.url ? `<div class="actions"><a class="btn primary sm" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">Open Link ↗</a></div>` : ""}
+      <div class="actions">
+        <button class="btn ok" data-pc-act="approve" data-id="${id}">Approve</button>
+        <button class="btn danger" data-pc-act="reject" data-id="${id}">Deny</button>
+      </div>
+    </article>`;
+  }).join("")}</div>`;
+  el.querySelectorAll("[data-pc-act]").forEach(btn => {
+    btn.onclick = async () => {
+      try {
+        await api(`/api/pending/${encodeURIComponent(btn.dataset.id)}/decide`, {
+          method: "POST", body: JSON.stringify({ decision: btn.dataset.pcAct }),
+        });
+        toast(`Card ${btn.dataset.id}: ${btn.dataset.pcAct}d`);
+        await loadAll();
+      } catch (err) { toast("Error: " + err.message); }
+    };
+  });
+}
+
+function renderPortfolio() {
+  const el = document.getElementById("view-portfolio");
+  const books = Object.values((state.portfolio && state.portfolio.books) || {});
+  if (!books.length) { el.innerHTML = `<div class="empty">No portfolio_kanban.json entries found.</div>`; return; }
+  el.innerHTML = `<div class="kanban">${books.map(b => `<article class="card">
+    <div class="badges"><span class="badge">${esc(b.state || "unknown")}</span></div>
+    <h3 class="card-title">${esc(b.title || b.slug)}</h3>
+    <div class="meta" style="margin-bottom:8px">${esc(b.slug)}</div>
+    <div class="meta">Chapters: ${Object.keys(b.chapters || {}).length}</div>
+    <div class="badges" style="margin-top:8px">${(b.platforms || []).map(p => `<span class="badge">${esc(p)}</span>`).join("")}</div>
+  </article>`).join("")}</div>`;
+}
+
+function renderStage() {
+  const el = document.getElementById("view-stage");
+  el.innerHTML = `<form class="card" id="stage-form">
+    <h3 class="card-title">Stage Required Human Action</h3>
+    <div class="two-col fields">
+      <div class="field"><label>Title *</label><input type="text" name="title" required placeholder="Complete Kraken KYC"></div>
+      <div class="field"><label>Type</label><select name="type">
+        <option value="manual">manual</option>
+        <option value="kyc">kyc</option>
+        <option value="registration">registration</option>
+        <option value="captcha">captcha</option>
+        <option value="capital">capital</option>
+        <option value="approval">approval</option>
+        <option value="input">input</option>
+        <option value="command">command</option>
+      </select></div>
+      <div class="field"><label>Urgency</label><select name="urgency">
+        <option value="immediate">immediate (popup + voice + ntfy)</option>
+        <option value="high">high (popup + ntfy)</option>
+        <option value="normal" selected>normal</option>
+        <option value="low">low</option>
+      </select></div>
+      <div class="field"><label>Agent ID</label><input type="text" name="agent_id" value="human-manual"></div>
+      <div class="field"><label>Project / Book Slug</label><input type="text" name="project" placeholder="crypto-zero-to-stack-guide"></div>
+      <div class="field"><label>External URL (KYC / Portal)</label><input type="url" name="url" placeholder="https://..."></div>
+    </div>
+    <div class="field"><label>Why this is needed (context / what's blocked)</label><textarea name="why" rows="2" placeholder="Payouts are paused until identity verification finishes"></textarea></div>
+    <div class="field" style="margin-top:10px"><label>Summary / Description</label><textarea name="description" rows="2" placeholder="Short summary of the request"></textarea></div>
+    <div class="field" style="margin-top:10px"><label>Instructions (detailed steps / guidance)</label><textarea name="instructions" rows="3" placeholder="Exact instructions so the user knows what to click, check, or verify"></textarea></div>
+    <div class="field" style="margin-top:10px"><label>Checklist Steps (one per line)</label><textarea name="steps" rows="3" placeholder="Log in&#10;Complete verification&#10;Copy confirmation ID"></textarea></div>
+    <div class="two-col fields" style="margin-top:10px">
+      <div class="field"><label>What to provide / confirm</label><input type="text" name="what_to_return" placeholder="Confirmation ID or 'done'"></div>
+      <div class="field"><label>What happens next</label><input type="text" name="next_step" placeholder="Agent resumes payout setup automatically"></div>
+    </div>
+    <div class="actions"><button class="btn primary" type="submit">Stage Action</button></div>
+  </form>`;
+  document.getElementById("stage-form").onsubmit = async e => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const steps = String(fd.get("steps") || "").split("\n").map(s => s.trim()).filter(Boolean);
+    try {
+      const res = await api("/api/actions", {
+        method: "POST",
+        body: JSON.stringify({
+          title: fd.get("title"),
+          type: fd.get("type"),
+          urgency: fd.get("urgency"),
+          agent_id: fd.get("agent_id"),
+          project: fd.get("project"),
+          url: fd.get("url"),
+          why: fd.get("why"),
+          description: fd.get("description"),
+          instructions: fd.get("instructions"),
+          what_to_return: fd.get("what_to_return"),
+          next_step: fd.get("next_step"),
+          steps,
+        }),
+      });
+      toast(`Staged ${res.action.id}`);
+      switchTab("actions");
+    } catch (err) { toast("Error: " + err.message); }
+  };
+}
+
+function connectSSE() {
+  const es = new EventSource("/api/events");
+  const dot = document.getElementById("sse-dot");
+  const lbl = document.getElementById("conn-label");
+  es.onopen = () => { dot.classList.add("live"); lbl.textContent = "Live (SSE)"; };
+  es.onerror = () => { dot.classList.remove("live"); lbl.textContent = "Reconnecting…"; };
+  es.onmessage = () => loadAll();
+}
+
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+document.getElementById("btn-refresh").onclick = loadAll;
+loadAll();
+connectSSE();
+</script>
+</body>
+</html>

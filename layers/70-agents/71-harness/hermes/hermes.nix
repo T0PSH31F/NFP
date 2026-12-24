@@ -188,7 +188,7 @@
           config.sops.placeholder.extremerouter_api_key;
       localGatewayKeyEnv = if isOmniPrimary then "OMNIROUTE_API_KEY" else "EXTREMEROUTER_API_KEY";
 
-      hermesDesktopPkg =
+      baseHermesDesktopPkg =
         if (inputs ? llm-agents && inputs.llm-agents ? outPath) then
           let
             pkgPath = "${inputs.llm-agents}/packages/hermes-desktop/package.nix";
@@ -210,6 +210,29 @@
             pkgs.hermes-desktop or null
         else
           pkgs.hermes-desktop or null;
+
+      # Route Hermes Desktop to NFP's managed services.hermes-agent.package
+      # (upstream uv-locked env with qrcode 7.4.2, sitecustomize.py, portaudio, etc.)
+      # instead of llm-agents' nixpkgs-python hermes-agent (qrcode 8.2, which violates
+      # qqbot's `qrcode>=7.4.2,<8`). symlinkJoin reuses the built/cached Electron app.
+      hermesDesktopPkg =
+        if baseHermesDesktopPkg == null then
+          null
+        else
+          pkgs.symlinkJoin {
+            name = "${baseHermesDesktopPkg.name or "hermes-desktop"}-nfp";
+            paths = [ baseHermesDesktopPkg ];
+            postBuild = ''
+              rm "$out/bin/hermes-desktop"
+              if ! grep -q '^export HERMES_DESKTOP_HERMES=' "${baseHermesDesktopPkg}/bin/hermes-desktop"; then
+                echo "Expected HERMES_DESKTOP_HERMES export in ${baseHermesDesktopPkg}/bin/hermes-desktop" >&2
+                exit 1
+              fi
+              sed "s|^export HERMES_DESKTOP_HERMES=.*|export HERMES_DESKTOP_HERMES='${config.services.hermes-agent.package}/bin/hermes'|" \
+                "${baseHermesDesktopPkg}/bin/hermes-desktop" > "$out/bin/hermes-desktop"
+              chmod +x "$out/bin/hermes-desktop"
+            '';
+          };
     in
     lib.mkIf cfg.enable {
       # NixOS-level sops secrets for the hermes-env template.
@@ -275,8 +298,13 @@
                 };
               }
             );
+            # Upstream nix/packages.nix omits `version`, so install-stamp.json
+            # defaults to "0.0.0" and blocks plugins with `requires_hermes`.
+            hermesVersion =
+              (builtins.fromTOML (builtins.readFile "${inputs.hermes-agent}/pyproject.toml")).project.version;
             origAgent = inputs.hermes-agent.packages.${pkgs.stdenv.hostPlatform.system}.default.override {
               pmPackages = fixedPmPackages;
+              version = hermesVersion;
             };
             extraRuntimePath = pkgs.lib.makeBinPath (
               [ pkgs.uv ]
@@ -373,6 +401,12 @@
       };
 
       systemd.services.hermes-agent = {
+        path = [
+          pkgs.nodejs
+          pkgs.python3
+          pkgs.curl
+          pkgs.libnotify
+        ];
         serviceConfig = {
           UMask = lib.mkForce "0002";
           # Fix #16: Suppress hermes journal spam — agent emits frequent SSE/health
@@ -380,7 +414,13 @@
           LogRateLimitBurst = 200;
           LogRateLimitIntervalSec = 30;
         };
-        environment.HERMES_HOME_MODE = "2775";
+        environment = {
+          HERMES_HOME_MODE = "2775";
+          STARVOX_64_URL = "http://127.0.0.1:8880";
+          NFP_GATE_URL = "http://127.0.0.1:3103";
+          BRAIN_URL = "http://127.0.0.1:8010";
+          NO_PROXY = "127.0.0.1,localhost,luffy.nfp.nix,sanji.nfp.nix,100.64.0.3,100.64.0.6";
+        };
       };
 
       system.activationScripts.hermes-glados-tts = {
@@ -464,10 +504,10 @@
           # and repair mutable config.yaml routes/MCPs that cause retry loops.
           ${
             pkgs.python3.withPackages (ps: [ ps.pyyaml ])
-          }/bin/python3 - "${config.services.hermes-agent.stateDir}/.hermes" "${extremeRouterUrl}" "${omniRouteUrl}" <<'PYEOF' || true
+          }/bin/python3 - "${config.services.hermes-agent.stateDir}/.hermes" "${extremeRouterUrl}" "${omniRouteUrl}" "${routerEndpoints.magnitudeLuffy}" "${routerEndpoints.magnitudeSanji}" <<'PYEOF' || true
           import os, shutil, sys, yaml
 
-          hermes_dir, er_url, omni_url = sys.argv[1], sys.argv[2], sys.argv[3]
+          hermes_dir, er_url, omni_url, mag_luffy_url, mag_sanji_url = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]
           tools_dir = os.path.join(hermes_dir, "tools")
           if os.path.isdir(tools_dir):
               for name in os.listdir(tools_dir):
@@ -512,6 +552,18 @@
                       provs["omniroute"] = {
                           "base_url": omni_url,
                           "api_key": "''${OMNIROUTE_API_KEY}",
+                          "request_timeout_seconds": 180,
+                          "fetch_models": True,
+                      }
+                      provs["magnitude-luffy"] = {
+                          "base_url": mag_luffy_url,
+                          "api_key": "magnitude",
+                          "request_timeout_seconds": 300,
+                          "fetch_models": True,
+                      }
+                      provs["magnitude-sanji"] = {
+                          "base_url": mag_sanji_url,
+                          "api_key": "magnitude",
                           "request_timeout_seconds": 180,
                           "fetch_models": True,
                       }
@@ -617,6 +669,16 @@
                             api_key: "''${EXTREMEROUTER_API_KEY}"
                             request_timeout_seconds: 180
                             fetch_models: true
+                          magnitude-luffy:
+                            base_url: "${routerEndpoints.magnitudeLuffy}"
+                            api_key: "magnitude"
+                            request_timeout_seconds: 300
+                            fetch_models: true
+                          magnitude-sanji:
+                            base_url: "${routerEndpoints.magnitudeSanji}"
+                            api_key: "magnitude"
+                            request_timeout_seconds: 180
+                            fetch_models: true
 
                         custom_providers:
                           - name: nous
@@ -638,6 +700,14 @@
                           - name: extreme-direct
                             base_url: "${routerEndpoints.extremeRouterDirect}"
                             api_key: "''${EXTREMEROUTER_API_KEY}"
+                            fetch_models: true
+                          - name: magnitude-luffy
+                            base_url: "${routerEndpoints.magnitudeLuffy}"
+                            api_key: "magnitude"
+                            fetch_models: true
+                          - name: magnitude-sanji
+                            base_url: "${routerEndpoints.magnitudeSanji}"
+                            api_key: "magnitude"
                             fetch_models: true
 
                         fallback_providers:
@@ -831,6 +901,40 @@
                               host: "0.0.0.0"
 
                         mcp_servers:
+                          starvox-64:
+                            command: ${pkgs.python3}/bin/python3
+                            args:
+                              - ${../../75-mcp/starvox-64-mcp.py}
+                              - --mcp
+                            env:
+                              STARVOX_64_URL: "http://127.0.0.1:8880"
+                          nfp-gate:
+                            command: ${pkgs.python3}/bin/python3
+                            args:
+                              - ${../../77-dash-desk-ui/nfp-gate.py}
+                              - --mcp
+                            env:
+                              NFP_GATE_URL: "http://127.0.0.1:3103"
+                          brain-service:
+                            command: ${pkgs.python3}/bin/python3
+                            args:
+                              - ${../../73-memory/brain_remote_mcp.py}
+                            env:
+                              BRAIN_URL: "http://127.0.0.1:8010"
+                          honcho:
+                            command: ${pkgs.python3}/bin/python3
+                            args:
+                              - ${../../73-memory/honcho_remote_mcp.py}
+                            env: {}
+                          nfp-todo:
+                            command: ${pkgs.python3}/bin/python3
+                            args:
+                              - ${../../75-mcp/nfp-todo-mcp.py}
+                              - --mcp
+                              - --agent
+                              - hermes
+                            env:
+                              NFP_AGENT_ID: hermes
                           ${
                             if
                               (config.layers.layer-75.mcp.enable or false) && (config.layers.layer-75.mcp.mcptoon.enable or false)
@@ -862,15 +966,6 @@
                                   args:
                                     - ${../../75-mcp/jev-mcp.py}
                                   env: {}
-                                nfp-todo:
-                                  command: ${pkgs.python3}/bin/python3
-                                  args:
-                                    - ${../../75-mcp/nfp-todo-mcp.py}
-                                    - --mcp
-                                    - --agent
-                                    - hermes
-                                  env:
-                                    NFP_AGENT_ID: hermes
                                 mcp-nixos:
                                   command: ${lib.getExe pkgs.mcp-nixos}
                                   args: []

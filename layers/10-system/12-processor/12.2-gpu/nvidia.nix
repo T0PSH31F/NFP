@@ -27,7 +27,7 @@ with lib;
     environment.systemPackages = with pkgs; [
       nvidia-vaapi-driver
       libva-utils
-      nvtopPackages.nvidia
+      nvtop
     ];
 
     # Graphics packages for NVIDIA

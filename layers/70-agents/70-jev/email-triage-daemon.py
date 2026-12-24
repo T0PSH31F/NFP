@@ -24,8 +24,37 @@ DEFAULT_JEV_URL = os.environ.get("JEV_ENGINE_URL", "http://127.0.0.1:20130")
 DEFAULT_THRESHOLD = 0.80
 
 
-def send_langfuse_trace(name, input_data, output_data, metadata=None, langfuse_host="http://127.0.0.1:3005", public_key=None, secret_key=None):
-    """Send trace event to Langfuse ingestion API."""
+def _mask_emails(value):
+    """Redact raw email addresses in trace input/output previews."""
+    import re
+    pat = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+    if isinstance(value, str):
+        return pat.sub("[redacted-email]", value)
+    if isinstance(value, dict):
+        return {k: _mask_emails(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_mask_emails(v) for v in value]
+    return value
+
+
+def send_langfuse_trace(
+    name,
+    input_data,
+    output_data,
+    metadata=None,
+    langfuse_host="http://127.0.0.1:3005",
+    public_key=None,
+    secret_key=None,
+    session_id=None,
+    tags=None,
+    model=None,
+):
+    """Send a Langfuse v4 OTLP/HTTP trace span (`/api/public/otel/v1/traces`).
+
+    Uses real-time v4 ingestion (`x-langfuse-ingestion-version: 4`), active
+    observation naming, explicit input/output with PII email masking, and
+    propagated trace-level attributes.
+    """
     if not public_key:
         public_key = os.environ.get("LANGFUSE_PUBLIC_KEY")
     if not secret_key:
@@ -42,46 +71,72 @@ def send_langfuse_trace(name, input_data, output_data, metadata=None, langfuse_h
             except Exception:
                 pass
     if not public_key or not secret_key:
-        return
+        return False
 
-    now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
-    trace_id = str(uuid.uuid4())
-    event = {
-        "batch": [
-            {
-                "id": str(uuid.uuid4()),
-                "type": "trace-create",
-                "timestamp": now_iso,
-                "body": {
-                    "id": trace_id,
+    meta = metadata or {}
+    latency_ms = float(meta.get("latency_ms", 0.0) or 0.0)
+    end_ns = int(time.time() * 1e9)
+    start_ns = max(0, end_ns - int(latency_ms * 1e6))
+    obs_type = "generation" if model else "span"
+    attrs = [
+        {"key": "langfuse.trace.name", "value": {"stringValue": name}},
+        {"key": "langfuse.observation.type", "value": {"stringValue": obs_type}},
+        {"key": "langfuse.observation.input", "value": {"stringValue": json.dumps(_mask_emails(input_data), default=str)}},
+        {"key": "langfuse.observation.output", "value": {"stringValue": json.dumps(_mask_emails(output_data), default=str)}},
+        {"key": "langfuse.trace.tags", "value": {"arrayValue": {"values": [{"stringValue": str(t)} for t in (tags or ["email-triage", "jev-system1"])]}}},
+    ]
+    if session_id:
+        attrs.append({"key": "langfuse.session.id", "value": {"stringValue": str(session_id)}})
+    if model:
+        attrs.append({"key": "gen_ai.request.model", "value": {"stringValue": str(model)}})
+        attrs.append({"key": "langfuse.observation.model.name", "value": {"stringValue": str(model)}})
+    for k, v in meta.items():
+        attrs.append({"key": f"langfuse.trace.metadata.{k}", "value": {"stringValue": str(v)}})
+
+    payload = {
+        "resourceSpans": [{
+            "resource": {
+                "attributes": [
+                    {"key": "service.name", "value": {"stringValue": "jev-email-triage"}},
+                    {"key": "host.name", "value": {"stringValue": os.uname().nodename}},
+                ]
+            },
+            "scopeSpans": [{
+                "scope": {"name": "nfp.jev.email_triage"},
+                "spans": [{
+                    "traceId": os.urandom(16).hex(),
+                    "spanId": os.urandom(8).hex(),
                     "name": name,
-                    "timestamp": now_iso,
-                    "input": input_data,
-                    "output": output_data,
-                    "metadata": metadata or {}
-                }
-            }
-        ]
+                    "kind": 1,
+                    "startTimeUnixNano": str(start_ns),
+                    "endTimeUnixNano": str(end_ns),
+                    "attributes": attrs,
+                    "status": {"code": 1},
+                }]
+            }]
+        }]
     }
-    auth_str = f"{public_key}:{secret_key}"
-    auth_b64 = base64.b64encode(auth_str.encode()).decode()
+    auth_b64 = base64.b64encode(f"{public_key}:{secret_key}".encode()).decode()
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     urls = [langfuse_host.rstrip("/"), "http://127.0.0.1:3005", "http://luffy.nfp.nix:3005"]
     for host in urls:
         try:
             req = urllib.request.Request(
-                f"{host}/api/public/ingestion",
-                data=json.dumps(event).encode("utf-8"),
+                f"{host}/api/public/otel/v1/traces",
+                data=json.dumps(payload).encode("utf-8"),
                 headers={
                     "Content-Type": "application/json",
-                    "Authorization": f"Basic {auth_b64}"
+                    "Authorization": f"Basic {auth_b64}",
+                    "x-langfuse-ingestion-version": "4",
                 },
-                method="POST"
+                method="POST",
             )
-            with urllib.request.urlopen(req, timeout=1.5) as resp:
-                if resp.status in (200, 201):
-                    return
+            with opener.open(req, timeout=2.0) as resp:
+                if 200 <= resp.status < 300:
+                    return True
         except Exception:
             continue
+    return False
 
 EMAIL_TRIAGE_QUESTIONS = [
     {
@@ -418,10 +473,12 @@ def triage_himalaya_account(account, args, processed_keys, history, pending_aler
                 })
 
             send_langfuse_trace(
-                name="jev-email-triage",
+                name="classify-email",
                 input_data={"subject": subject, "from": from_str, "account": account},
                 output_data={"category": category, "action_required": action_req, "target_agent": target_agent, "confidence": agg_conf},
-                metadata={"account": account, "engine": "jev-system1", "latency_ms": decision_res.get("latency_ms", 0.0)}
+                metadata={"account": account, "engine": "jev-system1", "feature": "himalaya-triage", "latency_ms": decision_res.get("latency_ms", 0.0)},
+                session_id=f"email-triage:{account}",
+                tags=["email-triage", "himalaya", "jev-system1"],
             )
 
     return scanned, triaged
@@ -517,10 +574,12 @@ def run_triage(args):
                     })
 
                 send_langfuse_trace(
-                    name="jev-email-triage-maildir",
+                    name="classify-email",
                     input_data={"subject": parsed["subject"], "from": parsed["from"]},
                     output_data={"category": category, "action_required": action_req, "target_agent": target_agent, "confidence": agg_conf},
-                    metadata={"engine": "jev-system1", "latency_ms": decision_res.get("latency_ms", 0.0)}
+                    metadata={"engine": "jev-system1", "feature": "maildir-triage", "latency_ms": decision_res.get("latency_ms", 0.0)},
+                    session_id="email-triage:maildir",
+                    tags=["email-triage", "maildir", "jev-system1"],
                 )
 
     # Always check himalaya if available and either no maildir or himalaya-account requested
