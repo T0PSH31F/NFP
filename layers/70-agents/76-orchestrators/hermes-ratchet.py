@@ -224,6 +224,12 @@ def create_worktree(slug: str) -> Tuple[Path, str]:
 
     if worktree_path.exists():
         shutil.rmtree(worktree_path, ignore_errors=True)
+    subprocess.run(
+        ["git", "worktree", "prune"],
+        cwd=str(REPO_ROOT),
+        capture_output=True,
+        timeout=10,
+    )
     SCRATCH_BASE.mkdir(parents=True, exist_ok=True)
 
     subprocess.run(

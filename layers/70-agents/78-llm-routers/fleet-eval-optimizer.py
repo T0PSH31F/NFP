@@ -47,8 +47,11 @@ ARCHITECT_CANDIDATES = [
     "nanogpt/mistralai/devstral-2-123b-instruct-2512",
     "gemini/gemini-3.1-pro-preview",
     "gemini/gemini-3-flash-preview",
-    "openrouter/openrouter/free",
     "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "codestral/codestral-latest",
+    "cf/@cf/zai-org/glm-4.7-flash",
+    "cf/@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "openrouter/openrouter/free",
     "groq/openai/gpt-oss-120b",
     "mistral/magistral-medium-latest",
     "mistral/codestral-latest",
@@ -58,11 +61,13 @@ FAST_WORKER_CANDIDATES = [
     "nanogpt/z-ai/glm-5.3-flash",
     "nanogpt/minimax/minimax-m3.1-flash",
     "nanogpt/openai/gpt-oss-120b",
-    "groq/openai/gpt-oss-120b",
-    "groq/qwen/qwen3.8-27b",
+    "codestral/codestral-latest",
     "cf/@cf/zai-org/glm-4.7-flash",
     "cf/@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
     "openrouter/openrouter/free",
+    "groq/openai/gpt-oss-120b",
+    "groq/qwen/qwen3.8-27b",
 ]
 
 DORMANT_BACKUPS = [
@@ -260,14 +265,19 @@ def rank_models(candidates: list[str], results: dict[str, dict], preserve_top: s
     def score(m: str):
         r = results.get(m, {})
         is_top_healthy = (m == preserve_top and r.get("ok"))
-        # Deprioritize low-TPM Groq free tier behind high-context providers so
-        # real >8k-token agent prompts don't immediately hit HTTP 413.
-        low_tpm = 1 if m.startswith("groq/") else 0
+        # Tier deterministic high-context legs ahead of openrouter/free (can roll 1.7B models)
+        # and well ahead of low-TPM Groq free tier (8k TPM -> HTTP 413 on real agent prompts).
+        if m.startswith("groq/"):
+            tier_penalty = 2
+        elif m == "openrouter/openrouter/free":
+            tier_penalty = 1
+        else:
+            tier_penalty = 0
         return (
             0 if is_top_healthy else 1,
             0 if r.get("tool_ok") else 1,
             0 if r.get("ok") else 1,
-            low_tpm,
+            tier_penalty,
             r.get("ms", 99999),
         )
     return sorted(candidates, key=score)
@@ -297,9 +307,13 @@ def optimize_combos(db_path: str, results: dict[str, dict], node_ids: dict[str, 
     dormant_resolved = resolve_node_legs(DORMANT_BACKUPS, nids)
     top_arch = resolve_node_legs(["nanogpt/moonshotai/kimi-k2.7-code"], nids)[0]
 
+    ranked_arch = rank_models(arch_resolved, results, preserve_top=top_arch)
+    ranked_fast = rank_models(fast_resolved, results)
     desired = {
-        "fleet-architect": rank_models(arch_resolved, results, preserve_top=top_arch) + [llama_leg],
-        "fleet-fast-workers": rank_models(fast_resolved, results) + dormant_resolved + mag_sanji_legs + [llama_leg],
+        "fleet-architect": ranked_arch + [llama_leg],
+        "fleet-fast-workers": ranked_fast + dormant_resolved + mag_sanji_legs + [llama_leg],
+        "Free": ranked_fast + [llama_leg],
+        "Coding": ranked_arch + [llama_leg],
     }
 
     updated = []
