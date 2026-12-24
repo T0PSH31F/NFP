@@ -47,7 +47,7 @@ in
       after = [ "graphical-session.target" ];
       wantedBy = [ "graphical-session.target" ];
       serviceConfig = {
-        ExecStart = "${cfg.package}/bin/lxconnect";
+        ExecStart = "${cfg.package}/bin/lxconnect daemon";
         Restart = "on-failure";
         RestartSec = 5;
       };

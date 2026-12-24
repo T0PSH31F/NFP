@@ -101,10 +101,17 @@
       "verification": [
         "python3 layers/00-cyberia/06-scripts/nfp-ai-health.py --test"
       ],
-      "state": "untried",
-      "claimedBy": null,
+      "state": "passing",
+      "claimedBy": "antigravity",
       "blockedReason": null,
-      "evidence": []
+      "evidence": [
+        {
+          "sha": "51debf3a",
+          "command": "python3 layers/00-cyberia/06-scripts/nfp-ai-health.py --test",
+          "output": "duration=53.3ms total=7 healthy=7 unhealthy=0 (ExtremeRouter :20128, Hermes :8085, Pi Durable :8089, Books MCP :8766, Jev :20127, Agent Oversight :3102, Starvox-64 :8880 all OK HTTP 200); TEST PASSED",
+          "at": "2026-12-24T11:38:57Z"
+        }
+      ]
     }
   ]
 }
