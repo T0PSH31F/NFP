@@ -471,6 +471,7 @@ in
           description = "NFP Multi-Repo Todo & Agent Chat Web Board (127.0.0.1:8765)";
           after = [ "network-online.target" ];
           wantedBy = [ "default.target" ];
+          unitConfig.ConditionUser = user;
           serviceConfig = {
             Type = "simple";
             ExecStart = "${pythonBin} ${todoBackend} --web --host 127.0.0.1 --port 8765";
