@@ -22,11 +22,11 @@
       </div>
 
       <nav class="nav-links" aria-label="Category Filter">
-        <button type="button" class="nav-btn active" data-category="all">All</button>
-        <button type="button" class="nav-btn" data-category="watch">Watch</button>
-        <button type="button" class="nav-btn" data-category="listen">Listen</button>
-        <button type="button" class="nav-btn" data-category="play">Play</button>
-        <button type="button" class="nav-btn" data-category="read">Read</button>
+        <button type="button" class="nav-btn active" aria-label="View all categories" data-category="all">All</button>
+        <button type="button" class="nav-btn" data-category="watch" aria-label="Watch category">Watch</button>
+        <button type="button" class="nav-btn" data-category="listen" aria-label="Listen category">Listen</button>
+        <button type="button" class="nav-btn" data-category="play" aria-label="Play category">Play</button>
+        <button type="button" class="nav-btn" data-category="read" aria-label="Read category">Read</button>
       </nav>
 
       <div class="header-actions">
@@ -160,6 +160,58 @@
       </div>
     </section>
   </main>
+
+  <!-- Services & Portfolio -->
+  <section class="directory-group" id="services-section">
+    <header class="group-header">
+      <h2 class="group-title"><span class="group-num">03</span> Services &amp; Portfolio</h2>
+      <span class="group-note">Erik Wright's shipped systems</span>
+    </header>
+    <article class="card" data-category="services">
+      <img src="assets/card-nfp.jpg" alt="NFP NixOS AI Fleet" class="card-img" loading="lazy">
+      <h3><a href="https://nfp.lovelain.lol" class="card-primary-link" target="_blank" rel="noopener">NFP NixOS AI Fleet</a></h3>
+      <p>Decentralized fleet of NixOS workstations and servers, LLM‑augmented control plane, self‑hosted AI pipelines.</p>
+      <footer><span class="card-tag">AI &amp; Automation</span><span class="card-cta" aria-hidden="true">Details &rarr;</span></footer>
+    </article>
+    <article class="card" data-category="services">
+      <img src="assets/card-multi.jpg" alt="Multi-Agent Control Plane" class="card-img" loading="lazy">
+      <h3><a href="https://multi-agent.lovelain.lol" class="card-primary-link" target="_blank" rel="noopener">Multi‑Agent Control Plane</a></h3>
+      <p>Coordination layer for heterogeneous AI agents, n8n automations, and policy‑driven routing.</p>
+      <footer><span class="card-tag">Agent Network</span><span class="card-cta" aria-hidden="true">Details &rarr;</span></footer>
+    </article>
+    <article class="card" data-category="services">
+      <img src="assets/card-llm.jpg" alt="Self‑Hosted LLM Routing" class="card-img" loading="lazy">
+      <h3><a href="https://llm-routing.lovelain.lol" class="card-primary-link" target="_blank" rel="noopener">Self‑Hosted LLM Routing</a></h3>
+      <p>Private LLM inference gateway with token‑economy driven request routing and x402 payment hooks.</p>
+      <footer><span class="card-tag">LLM Services</span><span class="card-cta" aria-hidden="true">Details &rarr;</span></footer>
+    </article>
+  </section>
+
+  <!-- Technical Blog / Build Log -->
+  <section class="directory-group" id="blog-section">
+    <header class="group-header">
+      <h2 class="group-title"><span class="group-num">04</span> Technical Blog</h2>
+      <span class="group-note">Build‑log case studies</span>
+    </header>
+    <article class="card" data-category="blog">
+      <img src="assets/card-blog1.jpg" alt="Token economy case study" class="card-img" loading="lazy">
+      <h3><a href="blog/token-economy.html" class="card-primary-link">Token‑economy cuts in NFP builds</a></h3>
+      <p>Redesigning reward distributions for agent‑task completions, reducing on‑chain cost by 40 %.</p>
+      <footer><span class="card-tag">Token Economy</span><span class="card-cta" aria-hidden="true">Read &rarr;</span></footer>
+    </article>
+    <article class="card" data-category="blog">
+      <img src="assets/card-blog2.jpg" alt="Zero‑slop guide publishing" class="card-img" loading="lazy">
+      <h3><a href="blog/zero-slop-guide.html" class="card-primary-link">Zero‑slop guide publishing pipeline</a></h3>
+      <p>Markdown‑first authoring, Pandoc→HTML, automated bundle metadata, x402 checkout hooks.</p>
+      <footer><span class="card-tag">Publishing</span><span class="card-cta" aria-hidden="true">Read &rarr;</span></footer>
+    </article>
+    <article class="card" data-category="blog">
+      <img src="assets/card-blog3.jpg" alt="Multi‑agent routing performance" class="card-img" loading="lazy">
+      <h3><a href="blog/agent-routing.html" class="card-primary-link">Multi‑agent routing performance</a></h3>
+      <p>Empirical latencies across Jev, OmniRoute, extreme‑router; scaling to 10 k concurrent queries.</p>
+      <footer><span class="card-tag">Routing</span><span class="card-cta" aria-hidden="true">Read &rarr;</span></footer>
+    </article>
+  </section>
 
   <footer class="site-footer">
     <div class="footer-container">

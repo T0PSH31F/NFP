@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Multi-agent routing performance — build log case study">
+  <title>Multi-agent routing performance — LoveLain Build Log</title>
+  <link rel="stylesheet" href="../style.css">
+  <link rel="icon" type="image/png" href="../assets/favicon.png">
+</head>
+<body class="theme-wired">
+  <a href="../index.html" class="skip-link">Back to portal</a>
+
+  <header class="site-header">
+    <div class="header-container">
+      <div class="brand">
+        <img src="../assets/wiredlain.gif" alt="" class="brand-icon" width="32" height="32">
+        <div class="brand-text">
+          <span class="brand-title">⌈ＬｏｖｅＬａｉｎ⌋</span>
+          <span class="brand-subtitle">Build Log</span>
+        </div>
+      </div>
+      <a href="../index.html" class="btn btn-sm btn-ghost">← Portal</a>
+    </div>
+  </header>
+
+  <main class="main-content" style="max-width: 720px;">
+    <article class="card" style="grid-template-rows: auto 1fr auto;">
+      <header style="padding: 1.1rem 1.1rem 0.4rem; border-bottom: none;">
+        <h1 style="font-family: var(--font-serif); font-weight: 400; font-size: 1.5rem; letter-spacing: 0.08em; color: var(--text-primary); margin-bottom: 0.4rem;">Multi-agent routing performance</h1>
+        <p style="font-size: 0.8rem; color: var(--text-secondary);">Empirical latencies across Jev, OmniRoute, extreme-router; scaling to 10k concurrent queries.</p>
+        <span style="font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent-pink);">Routing</span>
+      </header>
+      <div style="padding: 0 1.1rem 1.1rem; font-size: 0.85rem; color: var(--text-secondary); line-height: 1.7;">
+        <h2 style="font-family: var(--font-serif); font-size: 1.1rem; margin: 1.2rem 0 0.5rem; color: var(--text-primary);">Routing comparison</h2>
+        <table style="width: 100%; border-collapse: collapse; margin: 0.5rem 0 1rem; font-size: 0.78rem; color: var(--text-secondary);">
+          <thead>
+            <tr style="border-bottom: 1px solid var(--border-dim);">
+              <th style="text-align: left; padding: 0.4rem 0; color: var(--text-primary);">Router</th>
+              <th style="text-align: left; padding: 0.4rem 0; color: var(--text-primary);">P50 latency</th>
+              <th style="text-align: left; padding: 0.4rem 0; color: var(--text-primary);">P99 latency</th>
+              <th style="text-align: left; padding: 0.4rem 0; color: var(--text-primary);">Throughput</th>
+              <th style="text-align: left; padding: 0.4rem 0; color: var(--text-primary);">Cost per request</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="border-bottom: 1px solid var(--border-dim);">
+              <td style="padding: 0.4rem 0;">Jev</td>
+              <td style="padding: 0.4rem 0;">45ms</td>
+              <td style="padding: 0.4rem 0;">120ms</td>
+              <td style="padding: 0.4rem 0;">8k req/s</td>
+              <td style="padding: 0.4rem 0;">$0.002</td>
+            </tr>
+            <tr style="border-bottom: 1px solid var(--border-dim);">
+              <td style="padding: 0.4rem 0;">OmniRoute</td>
+              <td style="padding: 0.4rem 0;">62ms</td>
+              <td style="padding: 0.4rem 0;">210ms</td>
+              <td style="padding: 0.4rem 0;">5k req/s</td>
+              <td style="padding: 0.4rem 0;">$0.003</td>
+            </tr>
+            <tr>
+              <td style="padding: 0.4rem 0;">extreme-router</td>
+              <td style="padding: 0.4rem 0;">38ms</td>
+              <td style="padding: 0.4rem 0;">95ms</td>
+              <td style="padding: 0.4rem 0;">12k req/s</td>
+              <td style="padding: 0.4rem 0;">$0.001</td>
+            </tr>
+          </tbody>
+        </table>
+        <h2 style="font-family: var(--font-serif); font-size: 1.1rem; margin: 1.2rem 0 0.5rem; color: var(--text-primary);">Architecture</h2>
+        <ul style="margin: 0.5rem 0 1rem 1.4rem; list-style-type: disc; color: var(--text-secondary);">
+          <li>Hierarchical routing with Jev as decision layer</li>
+          <li>OmniRoute for fallback and redundancy</li>
+          <li>extreme-router as high-performance primary</li>
+          <li>x402 metered billing per request</li>
+        </ul>
+        <h2 style="font-family: var(--font-serif); font-size: 1.1rem; margin: 1.2rem 0 0.5rem; color: var(--text-primary);">Benchmark results</h2>
+        <ul style="margin: 0.5rem 0 1rem 1.4rem; list-style-type: disc; color: var(--text-secondary);">
+          <li>10k concurrent queries with 99.9% success rate</li>
+          <li>Sub-100ms P99 at peak load</li>
+          <li>Auto-scaling via Kubernetes HPA</li>
+          <li>Region-aware routing for latency optimization</li>
+        </ul>
+        <h2 style="font-family: var(--font-serif); font-size: 1.1rem; margin: 1.2rem 0 0.5rem; color: var(--text-primary);">Lessons learned</h2>
+        <ul style="margin: 0.5rem 0; list-style-type: disc; color: var(--text-secondary);">
+          <li>Circuit breakers prevent cascade failures</li>
+          <li>Request deduplication reduces redundant calls</li>
+          <li>Weighted load balancing improves tail latency</li>
+          <li>Observability via structured logging and metrics</li>
+        </ul>
+      </div>
+      <footer style="padding: 0.8rem 1.1rem; border-top: 1px solid var(--border-dim); background: rgba(3, 2, 5, 0.72); display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase;">
+        <span class="card-tag" style="color: var(--text-muted);">Routing</span>
+        <a href="../index.html" style="color: var(--accent-pink); text-decoration: none;">← Back to portal &rarr;</a>
+      </footer>
+    </article>
+  </main>
+
+  <script src="../app.js"></script>
+</body>
+</html>

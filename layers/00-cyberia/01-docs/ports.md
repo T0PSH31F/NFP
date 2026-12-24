@@ -39,6 +39,7 @@
 | **3100** | Loki                   | luffy  | `layers/20-services/26-monitoring/monitoring.nix` | Log Aggregation Backend         |
 | **3101** | Paperclip              | luffy  | `layers/70-agents/76-orchestrators/paperclip.nix` | Multi-agent Task Queue Engine (clients on `sanji`) |
 | **3102** | Agent Oversight        | luffy  | `layers/70-agents/77-dash-desk-ui/agent-oversight.nix` | Live Agent Tasks, Evals & Token Spend Console |
+| **3103** | NFP Gate               | luffy  | `layers/70-agents/77-dash-desk-ui/nfp-gate.nix` | Fleet-wide Human Review, KYC & Approval Gate WebUI (`gate.nfp.nix`) |
 | **3456** | GNO                    | luffy  | `layers/70-agents/73-memory/gno.nix`              | Knowledge Graph & Hybrid Search |
 | **3457** | YourSpotify Client     | luffy  | `layers/20-services/24-communication/your-spotify.nix` | Spotify Listening Analytics UI  |
 | **3458** | YourSpotify API        | luffy  | `layers/20-services/24-communication/your-spotify.nix` | Spotify Listening Analytics API (moved from :3456) |
@@ -75,6 +76,7 @@
 | **8100** | Local TTS (Piper/F5)   | Both   | `layers/70-agents/72-voice/voice.nix`              | Local TTS server (moved from :8098) |
 | **8101** | LocalAI                | luffy  | `layers/70-agents/74-ai-infra/localai.nix`         | LocalAI inference (moved from :8081) |
 | **8102** | llama-swap Proxy       | Both   | `layers/70-agents/74-ai-infra/llama-swap.nix`      | llama-swap proxy (moved from :8085) |
+| **8110** | For Sale$$$ Studio     | Both   | `~/Projects/For_Sale$$$`                           | Resale Upload, AI Pricing, CRM & Thermal Label Portal (moved from :8099 to avoid `ntfy-sh`) |
 | **8123** | Home Assistant         | luffy  | `layers/20-services/27-automation/home-assistant.nix` | Smart Home Automation Hub       |
 | **8124** | ClickHouse HTTP (Langfuse) | luffy | `layers/70-agents/73-memory/langfuse.nix`       | Loopback-only Langfuse v3 TSDB (container `:8123`) |
 | **8191** | FlareSolverr           | luffy  | `layers/20-services/23-media/flaresolverr.nix`    | Prowlarr Cloudflare Proxy       |
@@ -87,6 +89,8 @@
 | **8765** | NFP Todo & Chat Board  | Both   | `layers/40-desktop/48-rofi/todo-system.nix`       | Multi-Repo Todo Web UI (`nfp-todo-web`) |
 | **8766** | Pi Durable Books MCP   | luffy  | `layers/20-services/27-automation/agentaflow-gateway.nix` | Autonomous Books Factory FastMCP Server |
 | **8787** | Readarr                | luffy  | `layers/20-services/23-media/media-stack.nix`     | Book Collection Manager         |
+| **8790** | ARTEX WebUI            | luffy  | `layers/20-services/27-automation/artex.nix`      | Autonomous Pentest Panel (`artex.nfp.nix`) |
+| **8791** | ARTEX Recording Proxy  | luffy  | `layers/20-services/27-automation/artex.nix`      | Traffic Capture MITM Proxy (loopback) |
 | **8880** | Hermes Live Voice      | Both   | `layers/70-agents/71-harness/hermes/hermes-live-voice.nix` | Real-time Voice Gateway |
 | **8888** | SearXNG                | luffy  | `layers/20-services/27-automation/`               | Meta Search Engine              |
 | **8989** | Sonarr                 | luffy  | `layers/20-services/23-media/media-stack.nix`     | TV Series Management            |

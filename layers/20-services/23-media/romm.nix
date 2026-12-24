@@ -38,7 +38,7 @@ in
       source = mkOption {
         type = types.str;
         default = "gdrive:Games/Games/ROMs";
-        description = "rclone remote:path to mount read-only at cfg.romsDir";
+        description = "rclone remote:path to mount at cfg.romsDir";
       };
 
       rcloneConfigFile = mkOption {
@@ -176,7 +176,7 @@ in
           "-/run/wrappers/bin/fusermount3 -uz ${cfg.romsDir}"
           "${pkgs.coreutils}/bin/mkdir -p ${cfg.romsDir}"
         ];
-        ExecStart = "${pkgs.rclone}/bin/rclone mount ${escapeShellArg cfg.remoteRoms.source} ${escapeShellArg cfg.romsDir} --config ${escapeShellArg cfg.remoteRoms.rcloneConfigFile} --read-only --allow-other --vfs-cache-mode full --vfs-cache-max-size 10G --dir-cache-time 12h";
+        ExecStart = "${pkgs.rclone}/bin/rclone mount ${escapeShellArg cfg.remoteRoms.source} ${escapeShellArg cfg.romsDir} --config ${escapeShellArg cfg.remoteRoms.rcloneConfigFile} --allow-other --vfs-cache-mode full --vfs-cache-max-size 10G --dir-cache-time 12h";
         ExecStartPost = "${pkgs.bash}/bin/bash -c 'i=0; while [ \"$i\" -lt 30 ]; do ${pkgs.util-linux}/bin/mountpoint -q ${escapeShellArg cfg.romsDir} && exit 0; i=$((i+1)); ${pkgs.coreutils}/bin/sleep 0.5; done; exit 1'";
         ExecStop = "-/run/wrappers/bin/fusermount3 -uz ${cfg.romsDir}";
         Restart = "on-failure";
@@ -219,7 +219,7 @@ in
         "--add-host=host.containers.internal:host-gateway"
       ];
       volumes = [
-        "${cfg.romsDir}:/romm/library/roms${optionalString cfg.remoteRoms.enable ":ro,rslave"}"
+        "${cfg.romsDir}:/romm/library/roms${optionalString cfg.remoteRoms.enable ":rslave"}"
         "${cfg.dataDir}:/romm/resources"
       ];
     };

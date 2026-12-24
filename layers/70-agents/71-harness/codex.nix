@@ -61,6 +61,22 @@
                 model_provider = "extreme-router";
                 model = "openrouter/auto";
               };
+              magnitude-qwen4-35b = {
+                model_provider = "extreme-router";
+                model = "magnitude-qwen4-35b";
+              };
+              magnitude-lfm25-8b = {
+                model_provider = "extreme-router";
+                model = "magnitude-lfm25-8b";
+              };
+              magnitude-qwen35-2b = {
+                model_provider = "extreme-router";
+                model = "magnitude-qwen35-2b";
+              };
+              local-moe = {
+                model_provider = "extreme-router";
+                model = "fleet-local-moe";
+              };
             };
             model_providers = {
               omniroute = {
@@ -86,6 +102,18 @@
                 base_url = routerEndpoints.extremeRouterDirect;
                 env_key = "EXTREMEROUTER_API_KEY";
                 wire_api = "responses";
+              };
+              magnitude-luffy = {
+                name = "Magnitude (luffy — Qwen4 35B-A3B)";
+                base_url = routerEndpoints.magnitudeLuffy;
+                env_key = "EXTREMEROUTER_API_KEY";
+                wire_api = "chat";
+              };
+              magnitude-sanji = {
+                name = "Magnitude (sanji — LFM2.5 8B / Qwen3.5 2B)";
+                base_url = routerEndpoints.magnitudeSanji;
+                env_key = "EXTREMEROUTER_API_KEY";
+                wire_api = "chat";
               };
             };
           }

@@ -1555,6 +1555,29 @@ in
                 WantedBy = [ "graphical-session.target" ];
               };
             };
+
+            # Keep barrulus/umbriel-shaders catalogue.json fresh (<24h mtime) because
+            # Noctalia's 25ms async HTTP callback CPU budget aborts Catalogue.fetch()
+            # on the 495KB catalogue, whereas the 100ms startup load budget succeeds.
+            umbriel-shaders-catalogue-sync = {
+              Unit = {
+                Description = "Refresh Noctalia Umbriel Shaders catalogue cache";
+              };
+              Service = {
+                Type = "oneshot";
+                ExecStart = pkgs.writeShellScript "umbriel-shaders-catalogue-sync" ''
+                  set -euo pipefail
+                  dir="$HOME/.local/state/noctalia/plugins/data/barrulus/umbriel-shaders"
+                  url="https://raw.githubusercontent.com/noctalia-dev/community-umbriel-shaders/catalogue/catalogue.json"
+                  ${pkgs.coreutils}/bin/mkdir -p "$dir"
+                  tmp="$(${pkgs.coreutils}/bin/mktemp "$dir/catalogue.json.XXXXXX")"
+                  trap '${pkgs.coreutils}/bin/rm -f "$tmp"' EXIT
+                  ${pkgs.curl}/bin/curl -fsSL --retry 2 --max-time 30 "$url" -o "$tmp"
+                  ${pkgs.jq}/bin/jq -e '.schema_version == 1 and (.effects | type == "array") and (.effects | length > 0)' "$tmp" >/dev/null
+                  ${pkgs.coreutils}/bin/mv -f "$tmp" "$dir/catalogue.json"
+                '';
+              };
+            };
           };
 
           # Re-sync colors every 15 min while a graphical session is active
@@ -1571,6 +1594,22 @@ in
             };
             Install = {
               WantedBy = [ "graphical-session.target" ];
+            };
+          };
+
+          # Refresh twice daily so catalogue.json stays under the plugin's 24h maxAgeSeconds
+          timers.umbriel-shaders-catalogue-sync = {
+            Unit = {
+              Description = "Refresh Noctalia Umbriel Shaders catalogue cache every 12h";
+            };
+            Timer = {
+              OnStartupSec = "2min";
+              OnUnitActiveSec = "12h";
+              Persistent = true;
+              Unit = "umbriel-shaders-catalogue-sync.service";
+            };
+            Install = {
+              WantedBy = [ "timers.target" ];
             };
           };
         };

@@ -40,6 +40,8 @@
         ANTHROPIC_BASE_URL = lib.mkDefault routerEndpoints.extremeRouter;
         CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY = "1";
         ANTHROPIC_BASE_URL_EXTREME_DIRECT = routerEndpoints.extremeRouterDirect;
+        MAGNITUDE_LUFFY_URL = lib.mkDefault routerEndpoints.magnitudeLuffy;
+        MAGNITUDE_SANJI_URL = lib.mkDefault routerEndpoints.magnitudeSanji;
       };
     };
 

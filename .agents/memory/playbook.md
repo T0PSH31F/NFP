@@ -69,6 +69,8 @@
 
 | Date | Incident Type | Context / Root Cause | Applied Countermeasure / Mutation | Gatekeeper Status |
 | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-24 | Failed Tool: pi-task | Error: Process exited with code 1: Provider finish_reason (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
+| 2026-12-24 | Failed Tool: pi-task | Error: Process exited with code 1: Warning: No project se (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
 | 2026-12-17 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
 | 2026-12-17 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |
 | 2026-12-17 | Failed Tool: pi-task | Error: Process exited with code 1: Input exceeds context  (Count: 1) | Wrap tool execution with retry and timeout bounds | PASSED |

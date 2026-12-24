@@ -13,6 +13,7 @@ import http.client
 import json
 import os
 import re
+import socket
 import subprocess
 import sys
 import tempfile
@@ -35,6 +36,8 @@ PORT = int(os.environ.get("HERMES_LIVE_PORT", "8880"))
 HOST = os.environ.get("HERMES_LIVE_HOST", "127.0.0.1")
 ROUTER_BASE_URL = os.environ.get("ROUTER_BASE_URL") or "http://luffy.nfp.nix:20128"
 JEV_BASE_URL = os.environ.get("JEV_BASE_URL", "http://127.0.0.1:20127")
+WYOMING_STT_HOST = os.environ.get("WYOMING_STT_HOST", "127.0.0.1")
+WYOMING_STT_PORT = int(os.environ.get("WYOMING_STT_PORT", "10300"))
 STATE_DIR = os.environ.get("HERMES_VOICE_STATE_DIR", "/var/lib/hermes-voice")
 GLADOS_ONNX = os.environ.get("GLADOS_ONNX_MODEL", "/home/t0psh31f/Projects/GLaDOS/models/TTS/glados.onnx")
 SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?;:])\s+")
@@ -152,12 +155,74 @@ def synthesize_tts_sentence(
     return ok, elapsed_ms
 
 
+def transcribe_wyoming_pcm(
+    pcm_bytes: bytes,
+    rate: int = 16000,
+    width: int = 2,
+    channels: int = 1,
+    host: str = WYOMING_STT_HOST,
+    port: int = WYOMING_STT_PORT,
+    timeout: float = 12.0,
+) -> str:
+    """Transcribe raw PCM via Wyoming faster-whisper TCP server (:10300) using stdlib sockets."""
+    if not pcm_bytes:
+        return ""
+    with socket.create_connection((host, port), timeout=timeout) as sock:
+        sock.settimeout(timeout)
+
+        def _send(ev_type: str, data: Optional[Dict[str, Any]] = None, payload: bytes = b"") -> None:
+            hdr: Dict[str, Any] = {"type": ev_type}
+            data_bytes = json.dumps(data).encode("utf-8") if data else b""
+            if data_bytes:
+                hdr["data_length"] = len(data_bytes)
+            if payload:
+                hdr["payload_length"] = len(payload)
+            sock.sendall((json.dumps(hdr) + "\n").encode("utf-8") + data_bytes + payload)
+
+        _send("transcribe", {"language": "en"})
+        _send("audio-start", {"rate": rate, "width": width, "channels": channels})
+        chunk_sz = 3200
+        for i in range(0, len(pcm_bytes), chunk_sz):
+            _send("audio-chunk", {"rate": rate, "width": width, "channels": channels}, pcm_bytes[i : i + chunk_sz])
+        _send("audio-stop")
+
+        fh = sock.makefile("rb")
+        while True:
+            line = fh.readline()
+            if not line:
+                break
+            hdr = json.loads(line.decode("utf-8", "replace"))
+            dlen = int(hdr.get("data_length", 0))
+            plen = int(hdr.get("payload_length", 0))
+            dbytes = fh.read(dlen) if dlen else b""
+            if plen:
+                fh.read(plen)
+            if hdr.get("type") == "transcript":
+                data = json.loads(dbytes.decode("utf-8", "replace")) if dbytes else {}
+                return str(data.get("text") or "").strip()
+    return ""
+
+
 def transcribe_stt_wav(wav_path: str) -> Tuple[str, float]:
     """
     Transcribe WAV via local whisper-server (:8097), Wyoming faster-whisper (:10300),
-    or WAV metadata header in golden-test mode.
+    or fallback string in golden-test mode.
     """
     t0 = time.perf_counter()
+    # 1. Try Wyoming faster-whisper (:10300)
+    try:
+        with wave.open(wav_path, "rb") as wf:
+            rate = wf.getframerate()
+            width = wf.getsampwidth()
+            channels = wf.getnchannels()
+            pcm_bytes = wf.readframes(wf.getnframes())
+        txt = transcribe_wyoming_pcm(pcm_bytes, rate=rate, width=width, channels=channels)
+        if txt:
+            return txt, round((time.perf_counter() - t0) * 1000.0, 2)
+    except Exception:
+        pass
+
+    # 2. Try whisper.cpp HTTP server (:8097)
     for port in (8097,):
         try:
             with open(wav_path, "rb") as f:
@@ -193,6 +258,7 @@ async def stream_llm_sentences(
     model: str = "voice-fast",
     max_tokens: int = 120,
     system_prompt: Optional[str] = None,
+    messages: Optional[List[Dict[str, str]]] = None,
 ) -> AsyncGenerator[Tuple[str, Dict[str, Any]], None]:
     """
     Stream SSE deltas from Jev / ExtremeRouter and yield individual sentences as soon as
@@ -208,18 +274,22 @@ async def stream_llm_sentences(
         "You are GLaDOS. Respond in 1-2 short, crisp, dryly sarcastic sentences suitable for immediate low-latency voice synthesis."
     )
 
+    chat_messages: List[Dict[str, str]] = [{"role": "system", "content": effective_prompt}]
+    if messages:
+        for m in messages[-14:]:
+            role = str(m.get("role", "user"))
+            content = str(m.get("content", "")).strip()
+            if role in ("user", "assistant") and content:
+                chat_messages.append({"role": role, "content": content})
+    else:
+        chat_messages.append({"role": "user", "content": prompt})
+
     payload = {
         "model": model,
         "stream": True,
         "max_tokens": max_tokens,
         "temperature": 0.3,
-        "messages": [
-            {
-                "role": "system",
-                "content": effective_prompt,
-            },
-            {"role": "user", "content": prompt},
-        ],
+        "messages": chat_messages,
     }
     body = json.dumps(payload).encode("utf-8")
 
@@ -522,6 +592,87 @@ async def run_golden_path_test(jev_url: str, router_url: str) -> Dict[str, Any]:
     return results
 
 
+async def run_voice_conversation_turn(
+    messages: List[Dict[str, str]],
+    notification_context: str = "",
+    persona_override: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Multi-turn conversational voice reply anchored to a recent notification and active Starvox-64 persona."""
+    t0 = time.perf_counter()
+    last_user = ""
+    for m in reversed(messages):
+        if m.get("role") == "user" and str(m.get("content", "")).strip():
+            last_user = str(m["content"]).strip()
+            break
+
+    # Support live mid-conversation persona switching (e.g. "switch voice to cortana")
+    switched_persona = False
+    if last_user:
+        m_sw = re.search(
+            r"(?:switch|change|set|select)(?:\s+the)?\s+(?:voice|persona)\s+(?:to\s+)?([a-z0-9_\-\s]+)",
+            last_user.lower(),
+        )
+        if m_sw:
+            candidate = m_sw.group(1).strip().rstrip(".!?")
+            sw = PERSONA_MANAGER.set_active_persona(candidate)
+            if sw is not None:
+                switched_persona = True
+                persona_override = sw.id
+
+    persona = (
+        PERSONA_MANAGER.get_persona(persona_override)
+        if persona_override
+        else PERSONA_MANAGER.get_active_persona()
+    ) or PERSONA_MANAGER.get_active_persona()
+
+    base_sys = persona.system_prompt or "You are GLaDOS. Respond concisely in character."
+    sys_parts = [
+        base_sys,
+        "You are in a live spoken back-and-forth voice channel with Erik right after delivering a notification.",
+        "Keep every reply concise (1-3 crisp spoken sentences, plain text only, no markdown bullets or code blocks) so it sounds natural via TTS.",
+    ]
+    if notification_context.strip():
+        sys_parts.append(f"Notification you just spoke to Erik: {notification_context.strip()[:500]}")
+    if switched_persona:
+        sys_parts.append(f"You just switched your active fleet voice persona to {persona.name}. Acknowledge the switch briefly in character.")
+    full_system = "\n".join(sys_parts)
+
+    headers = load_auth_headers()
+    sentences: List[str] = []
+    for base_url in (JEV_BASE_URL, ROUTER_BASE_URL):
+        for candidate_model in ("gh/gpt-4o-mini", "ag/gemini-3-flash", "fleet-fast-workers", "voice-fast"):
+            try:
+                async for sent, _dec in stream_llm_sentences(
+                    last_user,
+                    base_url,
+                    headers,
+                    model=candidate_model,
+                    max_tokens=160,
+                    system_prompt=full_system,
+                    messages=messages,
+                ):
+                    sentences.append(sent)
+                if sentences:
+                    break
+            except Exception:
+                continue
+        if sentences:
+            break
+
+    reply_text = " ".join(sentences).strip()
+    if not reply_text:
+        reply_text = "I received your response, though the upstream model failed to answer in time. Please repeat that."
+
+    return {
+        "status": "ok" if sentences else "fallback",
+        "reply": reply_text,
+        "persona": persona.id,
+        "persona_name": persona.name,
+        "switched_persona": switched_persona,
+        "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+    }
+
+
 async def handle_http(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
     try:
         req_line = await asyncio.wait_for(reader.readline(), timeout=15.0)
@@ -668,6 +819,24 @@ async def handle_http(reader: asyncio.StreamReader, writer: asyncio.StreamWriter
             finally:
                 if os.path.exists(wav_path):
                     os.unlink(wav_path)
+            return
+
+        if method == "POST" and path == "/v1/voice/converse":
+            req_json = json.loads(raw_body.decode("utf-8")) if raw_body else {}
+            msgs = req_json.get("messages") or []
+            if not msgs and req_json.get("prompt"):
+                msgs = [{"role": "user", "content": str(req_json["prompt"])}]
+            res = await run_voice_conversation_turn(
+                messages=msgs,
+                notification_context=str(req_json.get("notification_context") or ""),
+                persona_override=req_json.get("persona"),
+            )
+            body = json.dumps(res).encode("utf-8")
+            writer.write(
+                f"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {len(body)}\r\nConnection: close\r\n\r\n".encode("latin-1")
+                + body
+            )
+            await writer.drain()
             return
 
         if method == "POST" and path in ("/v1/voice/turn", "/v1/voice/demo"):

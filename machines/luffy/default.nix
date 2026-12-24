@@ -128,6 +128,7 @@ in
   layers.layer-20.services.data.aifiles-pipeline.enable = true;
   layers.layer-20.services.data.copyparty.enable = true;
   layers.layer-20.services.data.storage-backups.enable = true;
+  layers.layer-20.services.config.artex.enable = true;
   layers.layer-20.services.auth.authentik.enable = true;
   layers.layer-76.hermes-live-voice.enable = true;
   layers.layer-78.llm-routers.jev = {
@@ -218,8 +219,8 @@ in
     ];
   };
 
-  # Magnitude ACN / local inference on :11436 (disabled: 0.3.41 requires desktop-host.node + desktop owner pipe)
-  services.magnitude-inference.enable = false;
+  # Magnitude local inference engine on :11436 (0.3.47 headless cli-only + icn-base, /inference/v1)
+  services.magnitude-inference.enable = true;
 
   # Headplane web UI for local Headscale server
   layers.layer-20.services.config.headplane = {
@@ -289,6 +290,7 @@ in
 
   layers.layer-75.mcp.headroom.enable = true;
   layers.layer-77.agent-oversight.enable = true;
+  layers.layer-77.nfp-gate.enable = true;
 
   # Greeter follows desktop tag default (noctalia-greeter / hyprland-uwsm);
   # keep explicit only if diverging from tag default — currently redundant,
@@ -910,8 +912,10 @@ in
   # Reverse tunnel (headscale-tunnel-nami) and Prowlarr service overrides
   # are defined in systemd.services above.
 
-  # Provide a safe-gc convenience script
+  # Provide cloudflared, sing-box, and safe-gc convenience script
   environment.systemPackages = [
+    pkgs.cloudflared
+    pkgs.sing-box
     (pkgs.writeShellScriptBin "nix-safe-gc" ''
       echo "Running safe garbage collection (deleting generations older than ''${1:-14d})..."
       ${pkgs.nix}/bin/nix-collect-garbage --delete-older-than "''${1:-14d}"

@@ -94,6 +94,8 @@ in
       OPENAI_BASE_URL_EXTREME_ROUTER = lib.mkDefault cfg.routerEndpoint;
       OPENAI_BASE_URL_OMNIROUTE = lib.mkDefault omniRouteEndpoint;
       OPENAI_BASE_URL_EXTREME_DIRECT = routerEndpoints.extremeRouterDirect;
+      OPENAI_BASE_URL_MAGNITUDE_LUFFY = lib.mkDefault routerEndpoints.magnitudeLuffy;
+      OPENAI_BASE_URL_MAGNITUDE_SANJI = lib.mkDefault routerEndpoints.magnitudeSanji;
       AIDER_MODEL = cfg.defaultModel;
     };
 
@@ -102,12 +104,55 @@ in
         xdg.configFile."aider/aider.conf.yml".text = ''
           model: ${cfg.defaultModel}
           openai-api-base: ${cfg.routerEndpoint}
+          model-metadata-file: /home/${user}/.config/aider/aider.model.metadata.json
           auto-commits: ${if cfg.autoCommits then "true" else "false"}
           architect: ${if cfg.architect then "true" else "false"}
           dark-mode: ${if cfg.darkTheme then "true" else "false"}
           ${optionalString (cfg.lintCmd != null) "auto-lint: true\nlint-cmd: ${cfg.lintCmd}"}
           gui: ${if cfg.gui then "true" else "false"}
         '';
+        xdg.configFile."aider/aider.model.metadata.json".text = builtins.toJSON {
+          "openai/magnitude-qwen4-35b" = {
+            max_tokens = 32768;
+            max_input_tokens = 1048576;
+            max_output_tokens = 32768;
+            input_cost_per_token = 0;
+            output_cost_per_token = 0;
+            litellm_provider = "openai";
+            mode = "chat";
+            supports_function_calling = true;
+          };
+          "openai/magnitude-lfm25-8b" = {
+            max_tokens = 32000;
+            max_input_tokens = 128000;
+            max_output_tokens = 32000;
+            input_cost_per_token = 0;
+            output_cost_per_token = 0;
+            litellm_provider = "openai";
+            mode = "chat";
+            supports_function_calling = true;
+          };
+          "openai/magnitude-qwen35-2b" = {
+            max_tokens = 32768;
+            max_input_tokens = 262144;
+            max_output_tokens = 32768;
+            input_cost_per_token = 0;
+            output_cost_per_token = 0;
+            litellm_provider = "openai";
+            mode = "chat";
+            supports_function_calling = true;
+          };
+          "openai/fleet-local-moe" = {
+            max_tokens = 32000;
+            max_input_tokens = 128000;
+            max_output_tokens = 32000;
+            input_cost_per_token = 0;
+            output_cost_per_token = 0;
+            litellm_provider = "openai";
+            mode = "chat";
+            supports_function_calling = true;
+          };
+        };
       };
     };
   };

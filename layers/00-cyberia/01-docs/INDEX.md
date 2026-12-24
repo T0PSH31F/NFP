@@ -96,6 +96,7 @@ graph TD
 - [Fleet Monitoring](file:///home/t0psh31f/Clan/NFP/layers/00-cyberia/01-docs/monitoring.md) — Netdata, Prometheus, and Grafana dash configs.
 
 ### 5. Desktop, TUI & Tools
+- [Tooling, Gates & Voice Interfaces](file:///home/t0psh31f/Clan/NFP/layers/00-cyberia/01-docs/tooling-and-interfaces.md) — Canonical registry for `nfp-gate` (`:3103`), `starvox-64` (`:8880`), response channel, `agent-oversight` (`:3102`), `ntfy-sh` (`:8099`), and `For Sale$$$` (`:8110`).
 - [Desktop Environments & Theming](file:///home/t0psh31f/Clan/NFP/layers/00-cyberia/01-docs/desktop-environments.md) — Layer 30 / 40 decoupling and Quickshell Rise bar customization.
 - [Yazelix Terminal Suite](file:///home/t0psh31f/Clan/NFP/layers/00-cyberia/01-docs/yazelix_guide.md) — Yazi, Helix, and Zellij integrated desktop workflow.
 - [Vicinae Launcher Secrets](file:///home/t0psh31f/Clan/NFP/layers/00-cyberia/01-docs/vicinae-secrets.md) — Secure key management for quick actions.

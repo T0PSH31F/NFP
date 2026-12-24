@@ -79,6 +79,29 @@ in
             extreme-router = {
               baseUrl = cfg.routerEndpoint;
               name = "ExtremeRouter";
+              models = {
+                "fleet-architect" = {
+                  name = "Fleet Architect Combo";
+                };
+                "fleet-fast-workers" = {
+                  name = "Fleet Fast Workers Combo";
+                };
+                "fleet-uncensored" = {
+                  name = "Fleet Uncensored Combo";
+                };
+                "magnitude-qwen4-35b" = {
+                  name = "Huihui Qwen4 35B-A3B Abliterated (Magnitude luffy via ER)";
+                };
+                "magnitude-lfm25-8b" = {
+                  name = "LFM2.5 8B-A1B Hermes Agentic Coder Abliterated v3 (Magnitude sanji via ER)";
+                };
+                "magnitude-qwen35-2b" = {
+                  name = "Qwen3.5 2B-A1.3B MoE Abliterated (Magnitude sanji via ER)";
+                };
+                "fleet-local-moe" = {
+                  name = "Fleet Local Uncensored MoE Cascade";
+                };
+              };
             };
             omniroute = {
               baseUrl = omniRouteEndpoint;
@@ -91,6 +114,30 @@ in
             extreme-direct = {
               baseUrl = routerEndpoints.extremeRouterDirect;
               name = "ExtremeRouter Direct";
+            };
+            magnitude-luffy = {
+              baseUrl = routerEndpoints.magnitudeLuffy;
+              name = "Magnitude (luffy — Qwen4 35B-A3B)";
+              models = {
+                "hf:huihui-ai/Huihui-Qwen4-35B-A3B-abliterated-GGUF/unsloth/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf" =
+                  {
+                    name = "Huihui Qwen4 35B-A3B Abliterated (UD-Q4_K_M)";
+                  };
+              };
+            };
+            magnitude-sanji = {
+              baseUrl = routerEndpoints.magnitudeSanji;
+              name = "Magnitude (sanji — Fast MoEs)";
+              models = {
+                "hf:mradermacher/LFM2.5-8B-A1B-Hermes-Agentic-Coder-Abliterated-v3-i1-GGUF/LFM2.5-8B-A1B-Hermes-Agentic-Coder-Abliterated-v3.i1-Q4_K_M.gguf" =
+                  {
+                    name = "LFM2.5 8B-A1B Hermes Agentic Coder Abliterated v3 (Q4_K_M)";
+                  };
+                "hf:mradermacher/Qwen3.5-2B-MoE-A1.3B-abliterated-i1-GGUF/Qwen3.5-2B-MoE-A1.3B-abliterated.i1-Q6_K.gguf" =
+                  {
+                    name = "Qwen3.5 2B-A1.3B MoE Abliterated (Q6_K)";
+                  };
+              };
             };
           };
           mcpServers = { };

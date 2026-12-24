@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Zero-slop guide publishing pipeline — build log case study">
+  <title>Zero-slop guide publishing pipeline — LoveLain Build Log</title>
+  <link rel="stylesheet" href="../style.css">
+  <link rel="icon" type="image/png" href="../assets/favicon.png">
+</head>
+<body class="theme-wired">
+  <a href="../index.html" class="skip-link">Back to portal</a>
+
+  <header class="site-header">
+    <div class="header-container">
+      <div class="brand">
+        <img src="../assets/wiredlain.gif" alt="" class="brand-icon" width="32" height="32">
+        <div class="brand-text">
+          <span class="brand-title">⌈ＬｏｖｅＬａｉｎ⌋</span>
+          <span class="brand-subtitle">Build Log</span>
+        </div>
+      </div>
+      <a href="../index.html" class="btn btn-sm btn-ghost">← Portal</a>
+    </div>
+  </header>
+
+  <main class="main-content" style="max-width: 720px;">
+    <article class="card" style="grid-template-rows: auto 1fr auto;">
+      <header style="padding: 1.1rem 1.1rem 0.4rem; border-bottom: none;">
+        <h1 style="font-family: var(--font-serif); font-weight: 400; font-size: 1.5rem; letter-spacing: 0.08em; color: var(--text-primary); margin-bottom: 0.4rem;">Zero-slop guide publishing pipeline</h1>
+        <p style="font-size: 0.8rem; color: var(--text-secondary);">Markdown-first authoring, Pandoc→HTML, automated bundle metadata, x402 checkout hooks.</p>
+        <span style="font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent-pink);">Publishing</span>
+      </header>
+      <div style="padding: 0 1.1rem 1.1rem; font-size: 0.85rem; color: var(--text-secondary); line-height: 1.7;">
+        <h2 style="font-family: var(--font-serif); font-size: 1.1rem; margin: 1.2rem 0 0.5rem; color: var(--text-primary);">Pipeline overview</h2>
+        <ul style="margin: 0.5rem 0 1rem 1.4rem; list-style-type: disc; color: var(--text-secondary);">
+          <li>Authoring: Markdown with front-matter metadata</li>
+          <li>Build: Pandoc + Typst for PDF/EPUB generation</li>
+          <li>Metadata: Auto-generated from YAML manifests</li>
+          <li>Distribution: x402 payment + Gumroad/Stripe checkout</li>
+        </ul>
+        <h2 style="font-family: var(--font-serif); font-size: 1.1rem; margin: 1.2rem 0 0.5rem; color: var(--text-primary);">Tools & stack</h2>
+        <ul style="margin: 0.5rem 0 1rem 1.4rem; list-style-type: disc; color: var(--text-secondary);">
+          <li>Pandoc 3.x for multi-format output</li>
+          <li>Typst for high-quality PDF typesetting</li>
+          <li>Custom EPUB3 generator with validated schemas</li>
+          <li>x402 middleware for metered payments</li>
+        </ul>
+        <h2 style="font-family: var(--font-serif); font-size: 1.1rem; margin: 1.2rem 0 0.5rem; color: var(--text-primary);">Features</h2>
+        <ul style="margin: 0.5rem 0 1rem 1.4rem; list-style-type: disc; color: var(--text-secondary);">
+          <li>Zero hardcoded secrets in build artifacts</li>
+          <li>Automated checksum verification</li>
+          <li>Instant download delivery post-payment</li>
+          <li>Version-controlled releases with changelogs</li>
+        </ul>
+        <h2 style="font-family: var(--font-serif); font-size: 1.1rem; margin: 1.2rem 0 0.5rem; color: var(--text-primary);">Integration points</h2>
+        <ul style="margin: 0.5rem 0; list-style-type: disc; color: var(--text-secondary);">
+          <li>GitHub Actions for CI/CD</li>
+          <li>Gumroad/Stripe webhook handlers</li>
+          <li>x402 payment verification on Base Sepolia</li>
+          <li>Automated email delivery via SendGrid</li>
+        </ul>
+      </div>
+      <footer style="padding: 0.8rem 1.1rem; border-top: 1px solid var(--border-dim); background: rgba(3, 2, 5, 0.72); display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase;">
+        <span class="card-tag" style="color: var(--text-muted);">Publishing</span>
+        <a href="../index.html" style="color: var(--accent-pink); text-decoration: none;">← Back to portal &rarr;</a>
+      </footer>
+    </article>
+  </main>
+
+  <script src="../app.js"></script>
+</body>
+</html>

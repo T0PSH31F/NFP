@@ -120,8 +120,8 @@ with lib;
         distrobox
         compose2nix
 
-        # Bridge utilities
-        bridge-utils
+        # Bridge utilities (replaces removed bridge-utils/brctl)
+        iproute2
 
         # OCI tools
         buildah

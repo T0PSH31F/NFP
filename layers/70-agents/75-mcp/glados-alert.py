@@ -126,7 +126,65 @@ def dispatch_alert(
     visual_sent = False
     audio_sent = False
 
-    if GLADOS_ALERT_SH.exists() and not no_audio:
+    if shutil.which("notify-send"):
+        try:
+            subprocess.Popen(
+                ["notify-send", "-u", urgency, "-a", agent or "nfp-agent", title, body],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
+            visual_sent = True
+        except OSError:
+            pass
+
+    # Route actionable/high-risk/blocker alerts into NFP Gate so the interactive GUI pops up
+    gate_url = ""
+    if action.strip() or blocker or risk in ("high", "critical"):
+        import urllib.request
+
+        gate_base = os.environ.get("NFP_GATE_URL", "http://127.0.0.1:3103").rstrip("/")
+        payload = json.dumps({
+            "title": title,
+            "type": "approval" if (blocker or risk in ("high", "critical")) else "manual",
+            "urgency": "critical" if risk == "critical" else ("high" if (blocker or risk == "high" or action.strip()) else "normal"),
+            "agent_id": agent or "nfp-agent",
+            "why": issue,
+            "description": body,
+            "instructions": action.strip() or issue,
+            "what_to_return": action.strip(),
+            "notify": True,
+        }).encode("utf-8")
+        try:
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            req = urllib.request.Request(
+                f"{gate_base}/api/actions",
+                data=payload,
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with opener.open(req, timeout=3.0) as resp:
+                gate_resp = json.loads(resp.read().decode("utf-8"))
+                gate_url = (gate_resp.get("action") or {}).get("gate_url", "")
+                visual_sent = True
+        except Exception:
+            pass
+
+    if not no_audio:
+        starvox_bin = shutil.which("starvox-64") or "/run/current-system/sw/bin/starvox-64"
+        if Path(starvox_bin).exists():
+            try:
+                subprocess.Popen(
+                    [starvox_bin, "speak", speech],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    start_new_session=True,
+                )
+                audio_sent = True
+            except OSError:
+                pass
+
+    if not audio_sent and GLADOS_ALERT_SH.exists() and not no_audio:
         try:
             subprocess.Popen(
                 [
@@ -146,18 +204,6 @@ def dispatch_alert(
             )
             visual_sent = True
             audio_sent = GLADOS_PY.exists()
-        except OSError:
-            pass
-
-    if not visual_sent and shutil.which("notify-send"):
-        try:
-            subprocess.Popen(
-                ["notify-send", "-u", urgency, "-a", agent or "nfp-agent", title, body],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                start_new_session=True,
-            )
-            visual_sent = True
         except OSError:
             pass
 
@@ -203,6 +249,7 @@ def dispatch_alert(
         "action": action,
         "visual": visual_sent,
         "audio": audio_sent,
+        "gate_url": gate_url,
     }
 
 

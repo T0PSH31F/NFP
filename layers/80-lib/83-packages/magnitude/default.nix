@@ -7,16 +7,17 @@
 }:
 
 let
-  version = "0.3.41";
+  version = "0.3.47";
+  icnNativeBuild = "0.1.0+src.dfd806ca36ea5357a7597548";
 
-  acnSrc = fetchurl {
-    url = "https://github.com/magnitudedev/magnitude/releases/download/%40magnitudedev/cli%40${version}/magnitude-acn-linux-x64-gnu.tar.gz";
-    hash = "sha256-etjVoT5yDpy1K0AFYUE7uhdL3cbalIO2vsvOY5F8AWA=";
+  cliOnlySrc = fetchurl {
+    url = "https://github.com/magnitudedev/magnitude/releases/download/%40magnitudedev/cli%40${version}/magnitude-cli-only-linux-x64-gnu.tar.gz";
+    hash = "sha256-SLuN+jFfzbH5HWtpH86PS/cj4HC24FWhxXDD0myZbvg=";
   };
 
-  cliSrc = fetchurl {
-    url = "https://github.com/magnitudedev/magnitude/releases/download/%40magnitudedev/cli%40${version}/magnitude-cli-linux-x64-gnu.tar.gz";
-    hash = "sha256-YAUBcbwNDsEcHyGYF4JdwBGSzq3/WmF1QBcb6T04xx0=";
+  icnBaseSrc = fetchurl {
+    url = "https://github.com/magnitudedev/magnitude/releases/download/%40magnitudedev/cli%40${version}/magnitude-icn-base-linux-x64-gnu.tar.gz";
+    hash = "sha256-rJmigN0lEFWGWC0RcHrj3Iv3P0dHTwM5kCo5mZnv338=";
   };
 in
 stdenv.mkDerivation {
@@ -38,22 +39,36 @@ stdenv.mkDerivation {
   installPhase = ''
     runHook preInstall
 
-    mkdir -p "$out/bin"
-    tar -xzf "${acnSrc}" -C "$out"
-    tar -xzf "${cliSrc}" -C "$out"
-    chmod 0755 "$out/bin/magnitude-service" "$out/bin/magnitude-cli"
-    ln -s magnitude-cli "$out/bin/magnitude"
+    mkdir -p "$out/bin" "$out/lib/magnitude/cli/${version}" "$out/lib/magnitude/icn"
+    tar -xzf "${cliOnlySrc}" -C "$out/lib/magnitude/cli/${version}"
+    tar -xzf "${icnBaseSrc}" -C "$out/lib/magnitude/icn"
 
-    wrapProgram "$out/bin/magnitude-service" \
-      --prefix LD_LIBRARY_PATH : "/run/opengl-driver/lib"
-    wrapProgram "$out/bin/magnitude-cli" \
-      --prefix LD_LIBRARY_PATH : "/run/opengl-driver/lib"
+    chmod 0755 \
+      "$out/lib/magnitude/cli/${version}/magnitude" \
+      "$out/lib/magnitude/cli/${version}/magnitude-service" \
+      "$out/lib/magnitude/cli/${version}/magnitude-command" \
+      "$out/lib/magnitude/icn/bin/magnitude-inference"
+
+    printf '{"schemaVersion":1,"nativeBuild":"%s"}\n' "${icnNativeBuild}" \
+      > "$out/lib/magnitude/icn/installation.json"
+
+    makeWrapper "$out/lib/magnitude/cli/${version}/magnitude" "$out/bin/magnitude" \
+      --set MAGNITUDE_NATIVE_HOST "$out/lib/magnitude/cli/${version}/desktop-host.node" \
+      --set MAGNITUDE_ICN_PATH "$out/lib/magnitude/icn/installation.json" \
+      --prefix LD_LIBRARY_PATH : "/run/opengl-driver/lib:$out/lib/magnitude/icn/runtime"
+
+    makeWrapper "$out/lib/magnitude/cli/${version}/magnitude-service" "$out/bin/magnitude-service" \
+      --set MAGNITUDE_NATIVE_HOST "$out/lib/magnitude/cli/${version}/desktop-host.node" \
+      --set MAGNITUDE_ICN_PATH "$out/lib/magnitude/icn/installation.json" \
+      --prefix LD_LIBRARY_PATH : "/run/opengl-driver/lib:$out/lib/magnitude/icn/runtime"
+
+    ln -s magnitude "$out/bin/magnitude-cli"
 
     runHook postInstall
   '';
 
   meta = with lib; {
-    description = "Magnitude ACN (Agent Control Node) local inference service and CLI";
+    description = "Magnitude local inference engine, headless server (magnitude serve), and CLI";
     homepage = "https://github.com/magnitudedev/magnitude";
     license = licenses.asl20;
     mainProgram = "magnitude";

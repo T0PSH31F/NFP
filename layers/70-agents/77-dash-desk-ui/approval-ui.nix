@@ -15,8 +15,23 @@ let
     (config.layers.desktop.compositors.umbriel.enable or false)
     || (config.programs.hyprland.enable or false)
     || (config.services.displayManager.enable or false);
+  primaryUser = config.layers.meta.primaryUser or "t0psh31f";
+  gateUrl =
+    if (config.layers.layer-77.nfp-gate.enable or false) then
+      "http://127.0.0.1:${toString (config.layers.layer-77.nfp-gate.port or 3103)}"
+    else
+      "http://${config.layers.meta.fleetAddresses.luffy or "luffy.nfp.nix"}:3103";
   approvalBin = pkgs.writeShellScriptBin "nfp-approval-ui" ''
     export ZENITY_BIN="${pkgs.zenity}/bin/zenity"
+    export NOTIFY_SEND_BIN="${pkgs.libnotify}/bin/notify-send"
+    export NFP_GATE_URL="''${NFP_GATE_URL:-${gateUrl}}"
+    export PATH="/etc/profiles/per-user/${primaryUser}/bin:/run/current-system/sw/bin:${
+      lib.makeBinPath [
+        pkgs.libnotify
+        pkgs.xdg-utils
+        pkgs.zenity
+      ]
+    }:$PATH"
     exec ${pkgs.python3}/bin/python3 ${./approval-ui.py} "$@"
   '';
 in

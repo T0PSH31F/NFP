@@ -269,7 +269,18 @@ def optimize_combos(db_path: str, results: dict[str, dict], node_ids: dict[str, 
     con = sqlite3.connect(db_path)
     nids = node_ids or find_provider_node_ids(con)
     llama_id = nids.get("llamacpp", "")
-    llama_leg = f"{llama_id}/qwen3-30b-a3b-abliterated" if llama_id else "llamacpp/qwen3-30b-a3b-abliterated"
+    llama_leg = f"{llama_id}/huihui_ai/qwen3.5-abliterated:4b" if llama_id else "llamacpp/huihui_ai/qwen3.5-abliterated:4b"
+    mag_sanji_legs = (
+        resolve_node_legs(
+            [
+                "magnitude-sanji/hf:mradermacher/LFM2.5-8B-A1B-Hermes-Agentic-Coder-Abliterated-v3-i1-GGUF/LFM2.5-8B-A1B-Hermes-Agentic-Coder-Abliterated-v3.i1-Q4_K_M.gguf",
+                "magnitude-sanji/hf:mradermacher/Qwen3.5-2B-MoE-A1.3B-abliterated-i1-GGUF/Qwen3.5-2B-MoE-A1.3B-abliterated.i1-Q6_K.gguf",
+            ],
+            nids,
+        )
+        if "magnitude-sanji" in nids
+        else []
+    )
 
     arch_resolved = resolve_node_legs(ARCHITECT_CANDIDATES, nids)
     fast_resolved = resolve_node_legs(FAST_WORKER_CANDIDATES, nids)
@@ -278,7 +289,7 @@ def optimize_combos(db_path: str, results: dict[str, dict], node_ids: dict[str, 
 
     desired = {
         "fleet-architect": rank_models(arch_resolved, results, preserve_top=top_arch) + [llama_leg],
-        "fleet-fast-workers": rank_models(fast_resolved, results) + dormant_resolved + [llama_leg],
+        "fleet-fast-workers": rank_models(fast_resolved, results) + dormant_resolved + mag_sanji_legs + [llama_leg],
     }
 
     updated = []
@@ -290,7 +301,7 @@ def optimize_combos(db_path: str, results: dict[str, dict], node_ids: dict[str, 
         cur = json.loads(row[1] or "[]")
         if cur != models:
             con.execute(
-                "UPDATE combos SET models = ?, revision = revision + 1, updatedAt = ? WHERE id = ?",
+                "UPDATE combos SET models = ?, context_length = COALESCE(context_length, 131072), revision = revision + 1, updatedAt = ? WHERE id = ?",
                 (json.dumps(models), now, row[0]),
             )
             updated.append(name)

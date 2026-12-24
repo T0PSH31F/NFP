@@ -142,6 +142,8 @@
       type = lib.types.listOf lib.types.str;
       default = [
         "ollama"
+        "magnitude"
+        "magnitude-sanji"
         "anthropic"
         "openrouter"
         "gemini"
@@ -379,9 +381,10 @@
               --machine-id-file ${cfg.dataDir}/machine-id \
               --env-file ${effectiveEnvFile} \
               --llama-url "http://sanji.nfp.nix:11434/v1" \
+              --sanji-magnitude-url "http://100.64.0.6:11436/inference/v1" \
               --seed-missing-combos${
                 lib.optionalString (config.services.magnitude-inference.enable or false)
-                  " \\\n              --magnitude-url \"http://host.containers.internal:${toString config.services.magnitude-inference.port}/v1\""
+                  " \\\n              --magnitude-url \"http://host.containers.internal:${toString config.services.magnitude-inference.port}/inference/v1\""
               } || true
           '';
         };

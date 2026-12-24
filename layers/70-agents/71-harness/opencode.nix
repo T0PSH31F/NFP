@@ -545,6 +545,41 @@
                     output = 16384;
                   };
                 };
+                "magnitude-qwen4-35b" = {
+                  name = "Huihui Qwen4 35B-A3B Abliterated (Magnitude luffy via ER)";
+                  limit = {
+                    context = 1048576;
+                    output = 32768;
+                  };
+                  modalities = {
+                    input = [
+                      "text"
+                      "image"
+                    ];
+                    output = [ "text" ];
+                  };
+                };
+                "magnitude-lfm25-8b" = {
+                  name = "LFM2.5 8B-A1B Hermes Agentic Coder Abliterated v3 (Magnitude sanji via ER)";
+                  limit = {
+                    context = 128000;
+                    output = 32000;
+                  };
+                };
+                "magnitude-qwen35-2b" = {
+                  name = "Qwen3.5 2B-A1.3B MoE Abliterated (Magnitude sanji via ER)";
+                  limit = {
+                    context = 262144;
+                    output = 32768;
+                  };
+                };
+                "fleet-local-moe" = {
+                  name = "Fleet Local Uncensored MoE Cascade (sanji 8B -> luffy 35B -> sanji 2B)";
+                  limit = {
+                    context = 128000;
+                    output = 32000;
+                  };
+                };
                 "Coding" = {
                   name = "ExtremeRouter Coding Combo (Cascade)";
                   limit = {
@@ -803,6 +838,89 @@
                     output = 16384;
                   };
                 };
+                "magnitude-qwen4-35b" = {
+                  name = "Huihui Qwen4 35B-A3B Abliterated (Magnitude luffy via OmniRoute)";
+                  limit = {
+                    context = 1048576;
+                    output = 32768;
+                  };
+                };
+                "magnitude-lfm25-8b" = {
+                  name = "LFM2.5 8B-A1B Hermes Agentic Coder Abliterated v3 (Magnitude sanji via OmniRoute)";
+                  limit = {
+                    context = 128000;
+                    output = 32000;
+                  };
+                };
+                "magnitude-qwen35-2b" = {
+                  name = "Qwen3.5 2B-A1.3B MoE Abliterated (Magnitude sanji via OmniRoute)";
+                  limit = {
+                    context = 262144;
+                    output = 32768;
+                  };
+                };
+                "fleet-local-moe" = {
+                  name = "Fleet Local Uncensored MoE Cascade (via OmniRoute)";
+                  limit = {
+                    context = 128000;
+                    output = 32000;
+                  };
+                };
+              };
+            };
+
+            magnitude-luffy = {
+              npm = "@ai-sdk/openai-compatible";
+              baseUrl = routerEndpoints.magnitudeLuffy;
+              options = {
+                baseURL = routerEndpoints.magnitudeLuffy;
+                apiKey = "magnitude";
+              };
+              name = "Magnitude (luffy — 35B MoE)";
+              models = {
+                "hf:huihui-ai/Huihui-Qwen4-35B-A3B-abliterated-GGUF/unsloth/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf" =
+                  {
+                    name = "Huihui Qwen4 35B-A3B Abliterated (UD-Q4_K_M)";
+                    limit = {
+                      context = 1048576;
+                      output = 32768;
+                    };
+                    modalities = {
+                      input = [
+                        "text"
+                        "image"
+                      ];
+                      output = [ "text" ];
+                    };
+                  };
+              };
+            };
+
+            magnitude-sanji = {
+              npm = "@ai-sdk/openai-compatible";
+              baseUrl = routerEndpoints.magnitudeSanji;
+              options = {
+                baseURL = routerEndpoints.magnitudeSanji;
+                apiKey = "magnitude";
+              };
+              name = "Magnitude (sanji — Fast MoEs)";
+              models = {
+                "hf:mradermacher/LFM2.5-8B-A1B-Hermes-Agentic-Coder-Abliterated-v3-i1-GGUF/LFM2.5-8B-A1B-Hermes-Agentic-Coder-Abliterated-v3.i1-Q4_K_M.gguf" =
+                  {
+                    name = "LFM2.5 8B-A1B Hermes Agentic Coder Abliterated v3 (Q4_K_M)";
+                    limit = {
+                      context = 128000;
+                      output = 32000;
+                    };
+                  };
+                "hf:mradermacher/Qwen3.5-2B-MoE-A1.3B-abliterated-i1-GGUF/Qwen3.5-2B-MoE-A1.3B-abliterated.i1-Q6_K.gguf" =
+                  {
+                    name = "Qwen3.5 2B-A1.3B MoE Abliterated (Q6_K)";
+                    limit = {
+                      context = 262144;
+                      output = 32768;
+                    };
+                  };
               };
             };
 

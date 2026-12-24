@@ -414,6 +414,28 @@ in
           cacheTtlSeconds = 0;
           description = "Shared multi-agent Todo list MCP server with flock and per-agent section write guards";
         };
+        nfp-gate = {
+          enable = true;
+          transport = "stdio";
+          command = "${pkgs.python3}/bin/python3";
+          args = [
+            "${../77-dash-desk-ui/nfp-gate.py}"
+            "--mcp"
+          ];
+          env = {
+            NFP_GATE_URL =
+              if (config.layers.layer-77.nfp-gate.enable or false) then
+                "http://127.0.0.1:${toString (config.layers.layer-77.nfp-gate.port or 3103)}"
+              else
+                "http://${config.layers.meta.fleetAddresses.luffy or "luffy.nfp.nix"}:3103";
+          };
+          domain = "decision";
+          risk = "write";
+          approval = "never";
+          maxResultBytes = 262144;
+          cacheTtlSeconds = 0;
+          description = "Fleet-wide human review gate, KYC hand-off & approval WebUI (gui_status, gate_request, gate_wait, gate_open, gate_list, gate_cancel, gate_pickup_secret)";
+        };
         starvox-64 = {
           enable = true;
           transport = "stdio";
@@ -669,6 +691,17 @@ in
           cacheTtlSeconds = 0;
           description = "Vercel deployment MCP endpoint";
         };
+        coinbase = {
+          enable = true;
+          transport = "streamable-http";
+          url = "https://agents.coinbase.com/mcp";
+          domain = "finance";
+          risk = "write";
+          approval = "always";
+          maxResultBytes = 1048576;
+          cacheTtlSeconds = 0;
+          description = "Coinbase Agents remote MCP (OAuth; allowlisted harnesses: Hermes, Claude Code, Codex CLI)";
+        };
         posthog = {
           enable = pkgs ? nodejs;
           transport = "stdio";
@@ -705,6 +738,44 @@ in
           (pkgs.writeShellScriptBin "nfp-todo" ''
             exec ${pkgs.python3}/bin/python3 ${./nfp-todo-mcp.py} "$@"
           '')
+          (pkgs.writeShellScriptBin "nfp-gate" ''
+            export NFP_GATE_URL="''${NFP_GATE_URL:-${
+              if (config.layers.layer-77.nfp-gate.enable or false) then
+                "http://127.0.0.1:${toString (config.layers.layer-77.nfp-gate.port or 3103)}"
+              else
+                "http://${config.layers.meta.fleetAddresses.luffy or "luffy.nfp.nix"}:3103"
+            }}"
+            exec ${pkgs.python3}/bin/python3 ${../77-dash-desk-ui/nfp-gate.py} "$@"
+          '')
+          (pkgs.writeShellScriptBin "starvox-response-channel" ''
+            export STARVOX_64_URL="''${STARVOX_64_URL:-''${NFP_VOICE_URL:-${
+              if (config.layers.layer-76.hermes-live-voice.enable or false) then
+                "http://127.0.0.1:${toString (config.layers.layer-76.hermes-live-voice.port or 8880)}"
+              else
+                "http://${config.layers.meta.fleetAddresses.luffy or "luffy.nfp.nix"}:8880"
+            }}}"
+            export WYOMING_STT_HOST="''${WYOMING_STT_HOST:-${
+              if (config.services.wyoming-services.enable or false) then
+                "127.0.0.1"
+              else
+                (config.layers.meta.fleetAddresses.luffy or "luffy.nfp.nix")
+            }}"
+            export WYOMING_STT_PORT="''${WYOMING_STT_PORT:-10300}"
+            export STARVOX_POPUP_DIR="''${STARVOX_POPUP_DIR:-${../72-voice/response-popup}}"
+            export PATH="${
+              lib.makeBinPath (
+                with pkgs;
+                [
+                  pipewire
+                  pulseaudio
+                  zenity
+                  coreutils
+                ]
+                ++ lib.optional (pkgs ? quickshell) pkgs.quickshell
+              )
+            }:/etc/profiles/per-user/${user}/bin:/run/current-system/sw/bin:$PATH"
+            exec ${pkgs.python3}/bin/python3 ${../72-voice/starvox-response-channel.py} "$@"
+          '')
           (pkgs.writeShellScriptBin "starvox-64" ''
             export STARVOX_64_URL="''${STARVOX_64_URL:-''${NFP_VOICE_URL:-${
               if (config.layers.layer-76.hermes-live-voice.enable or false) then
@@ -712,6 +783,16 @@ in
               else
                 "http://${config.layers.meta.fleetAddresses.luffy or "luffy.nfp.nix"}:8880"
             }}}"
+            export STARVOX_CHANNEL_BIN="''${STARVOX_CHANNEL_BIN:-/run/current-system/sw/bin/starvox-response-channel}"
+            export PATH="${
+              lib.makeBinPath (
+                with pkgs;
+                [
+                  pipewire
+                  pulseaudio
+                ]
+              )
+            }:$PATH"
             exec ${pkgs.python3}/bin/python3 ${./starvox-64-mcp.py} "$@"
           '')
           (pkgs.writeShellScriptBin "glados-tts-cli" ''

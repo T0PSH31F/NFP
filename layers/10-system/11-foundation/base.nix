@@ -35,8 +35,9 @@
     key = "nix_github_access_token";
   };
   sops.templates."nix-access-tokens.conf" = {
-    mode = "0400";
+    mode = "0440";
     owner = "root";
+    group = "wheel";
     content = ''
       access-tokens = github.com=${config.sops.placeholder.nix_github_access_token}
     '';

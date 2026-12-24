@@ -1328,6 +1328,18 @@ let
       default_floating_size_px = { width = 1020, height = 900 }
 
       [[window_rule]]
+      match.app_id = "^(nfp-gate-popup|chrome-gate\\.nfp\\.nix.*|chrome-127\\.0\\.0\\.1.*)$"
+      default_floating = true
+      default_floating_size_px = { width = 940, height = 860 }
+      default_focused = true
+
+      [[window_rule]]
+      match.title = "NFP Gate"
+      default_floating = true
+      default_floating_size_px = { width = 940, height = 860 }
+      default_focused = true
+
+      [[window_rule]]
       match.app_id = "^(opencode|oh-my-opencode|hermes|agy)$"
       default_workspace = "1"
 

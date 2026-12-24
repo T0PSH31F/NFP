@@ -3,6 +3,7 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }:
 with lib;
@@ -77,12 +78,29 @@ in
       };
     };
 
+    # When nginx is force-disabled (e.g. Caddy-only luffy), the nginx user does
+    # not exist and phpfpm-grocy exits 78 ("cannot get uid for user 'nginx'").
+    services.phpfpm.pools.grocy.settings."listen.owner" = mkIf (!config.services.nginx.enable) (
+      mkForce (if config.services.caddy.enable then config.services.caddy.user else "grocy")
+    );
+
     services.nginx.virtualHosts."grocy.local".listen = mkForce [
       {
         addr = "127.0.0.1";
         inherit (cfg) port;
       }
     ];
+
+    # Caddy-only hosts (e.g. luffy) do not run nginx, so serve php-fpm directly on loopback for healthchecks & tailnet proxy
+    services.caddy.virtualHosts."http://127.0.0.1:${toString cfg.port}" =
+      mkIf (config.services.caddy.enable && !config.services.nginx.enable)
+        {
+          extraConfig = ''
+            root * ${pkgs.grocy}/public
+            php_fastcgi unix/${config.services.phpfpm.pools.grocy.socket}
+            file_server
+          '';
+        };
 
     environment.persistence."/persist" =
       mkIf (config.layers.layer-10.system.config.impermanence.enable or false)

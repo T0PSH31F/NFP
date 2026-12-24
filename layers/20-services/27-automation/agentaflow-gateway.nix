@@ -43,6 +43,40 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    sops.secrets.etheruem_base_402x_key = {
+      sopsFile = ../../../layers/00-cyberia/03-treasure/secrets/external_services.yaml;
+      owner = "t0psh31f";
+      group = "users";
+      mode = "0400";
+    };
+
+    sops.secrets.coinbaseCDP_API_id = {
+      sopsFile = ../../../layers/00-cyberia/03-treasure/secrets/external_services.yaml;
+      owner = "t0psh31f";
+      group = "users";
+      mode = "0400";
+    };
+
+    sops.secrets.coinbaseCDP_API_secret = {
+      sopsFile = ../../../layers/00-cyberia/03-treasure/secrets/external_services.yaml;
+      owner = "t0psh31f";
+      group = "users";
+      mode = "0400";
+    };
+
+    sops.templates."agentaflow-x402.env" = {
+      owner = "t0psh31f";
+      group = "users";
+      mode = "0400";
+      content = ''
+        X402_PAY_TO_ADDRESS=${config.sops.placeholder.etheruem_base_402x_key}
+        X402_NETWORK=eip155:8453
+        X402_FACILITATOR_URL=https://api.cdp.coinbase.com/platform/v2/x402
+        CDP_API_KEY_ID=${config.sops.placeholder.coinbaseCDP_API_id}
+        CDP_API_KEY_SECRET=${config.sops.placeholder.coinbaseCDP_API_secret}
+      '';
+    };
+
     systemd.tmpfiles.rules = [
       "d /var/lib/agentaflow 0750 t0psh31f users -"
       "d /var/lib/pi-durable 0750 t0psh31f users -"
@@ -66,7 +100,10 @@ in
         User = "t0psh31f";
         Group = "users";
         WorkingDirectory = cfg.gatewayDir;
-        EnvironmentFile = "-${cfg.environmentFile}";
+        EnvironmentFile = [
+          config.sops.templates."agentaflow-x402.env".path
+          "-${cfg.environmentFile}"
+        ];
         ExecStart = "${cfg.gatewayDir}/.venv/bin/uvicorn gateway.main:app --host ${cfg.host} --port ${toString cfg.port}";
         Restart = "always";
         RestartSec = "5s";
@@ -112,7 +149,10 @@ in
         User = "t0psh31f";
         Group = "users";
         WorkingDirectory = cfg.gatewayDir;
-        EnvironmentFile = "-${cfg.environmentFile}";
+        EnvironmentFile = [
+          config.sops.templates."agentaflow-x402.env".path
+          "-${cfg.environmentFile}"
+        ];
         ExecStart = "${cfg.gatewayDir}/.venv/bin/python gateway/canary_verify.py";
         WatchdogSec = "60s";
       };

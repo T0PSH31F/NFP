@@ -1,0 +1,101 @@
+{
+  "lockVersion": 1,
+  "skills": [
+    {
+      "path": "book-purifier",
+      "name": "book-purifier",
+      "selector": {
+        "version": 1
+      },
+      "version": 1
+    },
+    {
+      "path": "extremerouter",
+      "name": "extremerouter",
+      "selector": {
+        "version": 1
+      },
+      "version": 1
+    },
+    {
+      "path": "harness-session-protocol",
+      "name": "harness-session-protocol",
+      "selector": {
+        "version": 1
+      },
+      "version": 1
+    },
+    {
+      "path": "jev-triage",
+      "name": "jev-triage",
+      "selector": {
+        "version": 1
+      },
+      "version": 1
+    },
+    {
+      "path": "langfuse",
+      "name": "langfuse",
+      "selector": {
+        "version": 1
+      },
+      "version": 1
+    },
+    {
+      "path": "lead-and-market-intel",
+      "name": "lead-and-market-intel",
+      "selector": {
+        "version": 1
+      },
+      "version": 1
+    },
+    {
+      "path": "nfp-module-authoring",
+      "name": "nfp-module-authoring",
+      "selector": {
+        "version": 1
+      },
+      "version": 1
+    },
+    {
+      "path": "persistence-audit",
+      "name": "persistence-audit",
+      "selector": {
+        "version": 1
+      },
+      "version": 1
+    },
+    {
+      "path": "reverse_engineer",
+      "name": "reverse-engineer",
+      "selector": {
+        "version": 1
+      },
+      "version": 1
+    },
+    {
+      "path": "skill-authoring",
+      "name": "skill-authoring",
+      "selector": {
+        "version": 1
+      },
+      "version": 1
+    },
+    {
+      "path": "telemetry",
+      "name": "telemetry",
+      "selector": {
+        "version": 1
+      },
+      "version": 1
+    },
+    {
+      "path": "ui_replicator",
+      "name": "ui-replicator",
+      "selector": {
+        "version": 1
+      },
+      "version": 1
+    }
+  ]
+}

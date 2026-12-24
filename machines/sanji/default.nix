@@ -194,8 +194,8 @@
     environmentFile = config.sops.templates."omniroute-env".path;
   };
 
-  # Magnitude ACN / local inference on :11436 (disabled: 0.3.41 requires desktop-host.node + desktop owner pipe)
-  services.magnitude-inference.enable = false;
+  # Magnitude local inference engine on :11436 (0.3.47 headless cli-only + icn-base, /inference/v1)
+  services.magnitude-inference.enable = true;
 
   layers.layer-20.services.config.netdata.enable = lib.mkForce false;
   layers.layer-76.orchestrators = {
