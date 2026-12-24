@@ -179,8 +179,8 @@ in
   # Central fleet orchestrators hosted strictly on luffy (single instance for all 3 machines)
   layers.layer-76.orchestrators = {
     paperclip = {
-      enable = true;
-      client.enable = true;
+      enable = false;
+      client.enable = false;
       remoteHost = "luffy.nfp.nix";
     };
     aionui = {
@@ -199,10 +199,10 @@ in
   # Primary ExtremeRouter instance hosted on upgraded luffy (migrated from retired z0r0)
   layers.layer-78.llm-routers.extreme-router.enable = true;
 
-  # Local CPU MoE Hardware Floor (X299 64GB DDR4) — final fallback for fleet-uncensored & fleet-fast-workers
-  # Port 8091 (8080 is used by signal-cli-daemon); bound 0.0.0.0 so Podman containers (ExtremeRouter) can reach it via host.containers.internal:8091
+  # Local CPU MoE Hardware Floor disabled by default to preserve RAM on luffy
+  # (re-enable on demand; sanji Ollama serves local models when cloud is down)
   services.llama-cpp-server = {
-    enable = true;
+    enable = false;
     host = "0.0.0.0";
     port = 8091;
     model = "/storage/Agents/Models/gguf/Huihui-Qwen3-30B-A3B-Instruct-2507-abliterated.Q4_K_M.gguf";
@@ -219,8 +219,8 @@ in
     ];
   };
 
-  # Magnitude local inference engine on :11436 (0.3.47 headless cli-only + icn-base, /inference/v1)
-  services.magnitude-inference.enable = true;
+  # Magnitude local inference engine disabled to avoid overlapping local daemons
+  services.magnitude-inference.enable = false;
 
   # Headplane web UI for local Headscale server
   layers.layer-20.services.config.headplane = {
@@ -229,9 +229,9 @@ in
     headscaleUrl = "http://127.0.0.1:8086";
   };
 
-  # OmniRoute AI Gateway on luffy
+  # OmniRoute pruned in favor of single ExtremeRouter gateway (:20128)
   services.ai-services.omniroute = {
-    enable = true;
+    enable = false;
     port = 20129;
     environmentFile = config.sops.templates."omniroute-env".path;
   };
@@ -352,7 +352,7 @@ in
       port = 9001;
     };
     penpot = {
-      enable = true;
+      enable = false;
       port = 9002;
     };
     novu = {
@@ -911,6 +911,9 @@ in
 
   # Reverse tunnel (headscale-tunnel-nami) and Prowlarr service overrides
   # are defined in systemd.services above.
+
+  # Restic primary repo on /storage/Backups/restic (/data/backups is not mounted)
+  layers.layer-20.services.backups.restic.repository = "/storage/Backups/restic";
 
   # Provide cloudflared, sing-box, and safe-gc convenience script
   environment.systemPackages = [

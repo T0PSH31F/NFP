@@ -98,16 +98,23 @@ def restart_unit(unit: str) -> bool:
 
 
 def alert_glados(message: str) -> None:
-    for cmd in (
-        ["/home/t0psh31f/.local/bin/glados-alert.sh", "--title", "Fleet Eval Watchdog", "--source", "fleet-eval-optimizer", "--risk", "high", message],
-        ["/home/t0psh31f/.local/bin/glados-tts-cli", message],
-    ):
-        if os.path.exists(cmd[0]):
-            try:
-                subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            except Exception:
-                pass
-            return
+    try:
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        req = urllib.request.Request(
+            "http://127.0.0.1:8099/nfp-alerts",
+            data=message.encode("utf-8"),
+            headers={"Title": "Fleet Eval Watchdog", "Priority": "high", "Tags": "warning"},
+            method="POST",
+        )
+        opener.open(req, timeout=4).close()
+    except Exception:
+        pass
+    tts = "/run/current-system/sw/bin/starvox-64"
+    if os.path.exists(tts):
+        try:
+            subprocess.Popen([tts, "speak", message], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except Exception:
+            pass
 
 
 def check_and_heal_services() -> dict:
@@ -117,7 +124,6 @@ def check_and_heal_services() -> dict:
         ("podman-extreme-router.service", "http://127.0.0.1:20128/api/health"),
         ("pi-durable-daemon.service", "http://127.0.0.1:8089/healthz"),
         ("hermes-agent.service", None),
-        ("llama-cpp-server.service", "http://127.0.0.1:8091/v1/models"),
     ]
     for unit, health_url in checks:
         healthy = unit_active(unit) and (health_url is None or http_ok(health_url))
@@ -197,7 +203,7 @@ def probe_model(base_url: str, api_key: str, model: str, timeout: int = 15, tool
             {"role": "user", "content": "Check luffy on port 20128." if tool_mode else "Reply with only: OK"},
         ],
         "temperature": 0.0,
-        "max_tokens": 96,
+        "max_tokens": 256,
         "stream": True,
     }
     if tool_mode:
@@ -254,10 +260,14 @@ def rank_models(candidates: list[str], results: dict[str, dict], preserve_top: s
     def score(m: str):
         r = results.get(m, {})
         is_top_healthy = (m == preserve_top and r.get("ok"))
+        # Deprioritize low-TPM Groq free tier behind high-context providers so
+        # real >8k-token agent prompts don't immediately hit HTTP 413.
+        low_tpm = 1 if m.startswith("groq/") else 0
         return (
             0 if is_top_healthy else 1,
             0 if r.get("tool_ok") else 1,
             0 if r.get("ok") else 1,
+            low_tpm,
             r.get("ms", 99999),
         )
     return sorted(candidates, key=score)
@@ -369,6 +379,8 @@ def main() -> int:
         "combos": {k: (v["status"], v["tool_ok"], v["ms"]) for k, v in combo_evals.items()},
         "optimized": updated_combos,
     }))
+    if combo_evals and not any(v.get("ok") for v in combo_evals.values()):
+        alert_glados("Alert: zero of three ExtremeRouter fleet combos passed evaluation.")
     return 0
 
 

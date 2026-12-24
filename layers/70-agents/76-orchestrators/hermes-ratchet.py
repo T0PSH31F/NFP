@@ -514,6 +514,33 @@ def execute_cycle() -> bool:
         return False
 
 
+def sweep_stale_hermes_branches() -> int:
+    """Delete merged hermes/* branches left behind by crashed or killed runs."""
+    removed = 0
+    try:
+        wt_out = subprocess.check_output(
+            ["git", "worktree", "list", "--porcelain"], cwd=str(REPO_ROOT), text=True, timeout=10
+        )
+        active_branches = {
+            ln.removeprefix("branch refs/heads/").strip()
+            for ln in wt_out.splitlines()
+            if ln.startswith("branch refs/heads/")
+        }
+        merged = subprocess.check_output(
+            ["git", "branch", "--merged", "main", "--format=%(refname:short)"],
+            cwd=str(REPO_ROOT), text=True, timeout=10
+        )
+        for br in merged.splitlines():
+            br = br.strip()
+            if br.startswith("hermes/") and br not in active_branches:
+                r = subprocess.run(["git", "branch", "-D", br], cwd=str(REPO_ROOT), capture_output=True, timeout=5)
+                if r.returncode == 0:
+                    removed += 1
+    except Exception:
+        pass
+    return removed
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Hermes Autonomous Ratchet Harness")
     parser.add_argument("--once", action="store_true", help="Run a single cycle and exit")
@@ -521,6 +548,9 @@ def main() -> None:
     args = parser.parse_args()
 
     print("[hermes-ratchet] Autonomous Karpathy Ratchet Harness starting...", flush=True)
+    reaped = sweep_stale_hermes_branches()
+    if reaped:
+        print(f"[hermes-ratchet] Reaped {reaped} stale merged hermes/* branches.", flush=True)
     if args.once:
         execute_cycle()
         return
@@ -528,6 +558,7 @@ def main() -> None:
     while True:
         try:
             execute_cycle()
+            sweep_stale_hermes_branches()
         except KeyboardInterrupt:
             print("\n[hermes-ratchet] Terminated by user.", flush=True)
             break
