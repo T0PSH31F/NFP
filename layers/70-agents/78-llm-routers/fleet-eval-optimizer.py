@@ -47,10 +47,8 @@ ARCHITECT_CANDIDATES = [
     "nanogpt/mistralai/devstral-2-123b-instruct-2512",
     "gemini/gemini-3.1-pro-preview",
     "gemini/gemini-3-flash-preview",
-    "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
-    "codestral/codestral-latest",
     "cf/@cf/zai-org/glm-4.7-flash",
-    "cf/@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
     "openrouter/openrouter/free",
     "groq/openai/gpt-oss-120b",
     "mistral/magistral-medium-latest",
@@ -61,11 +59,9 @@ FAST_WORKER_CANDIDATES = [
     "nanogpt/z-ai/glm-5.3-flash",
     "nanogpt/minimax/minimax-m3.1-flash",
     "nanogpt/openai/gpt-oss-120b",
-    "codestral/codestral-latest",
     "cf/@cf/zai-org/glm-4.7-flash",
-    "cf/@cf/meta/llama-3.3-70b-instruct-fp8-fast",
-    "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
     "openrouter/openrouter/free",
+    "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
     "groq/openai/gpt-oss-120b",
     "groq/qwen/qwen3.8-27b",
 ]
@@ -204,8 +200,8 @@ def probe_model(base_url: str, api_key: str, model: str, timeout: int = 15, tool
     payload = {
         "model": model,
         "messages": [
-            {"role": "system", "content": "Call check_tailscale_peer immediately." if tool_mode else "Reply with OK."},
-            {"role": "user", "content": "Check luffy on port 20128." if tool_mode else "Reply with only: OK"},
+            {"role": "system", "content": [{"type": "text", "text": "Call check_tailscale_peer immediately." if tool_mode else "Reply with OK."}]},
+            {"role": "user", "content": [{"type": "text", "text": "Check luffy on port 20128." if tool_mode else "Reply with only: OK"}]},
         ],
         "temperature": 0.0,
         "max_tokens": 256,
@@ -285,6 +281,9 @@ def rank_models(candidates: list[str], results: dict[str, dict], preserve_top: s
 
 def optimize_combos(db_path: str, results: dict[str, dict], node_ids: dict[str, str] | None = None) -> list[str]:
     if not os.path.exists(db_path):
+        return []
+    # Never scramble combos if zero legs succeeded (e.g. transient router 429 burst)
+    if not any(v.get("ok") for v in results.values()):
         return []
     con = sqlite3.connect(db_path)
     nids = node_ids or find_provider_node_ids(con)
@@ -371,6 +370,7 @@ def main() -> int:
     leg_evals = {}
     for leg in unique_legs:
         leg_evals[leg] = probe_model(args.base_url, api_key, leg, timeout=12, tool_mode=True)
+        time.sleep(0.5)
 
     updated_combos = optimize_combos(args.db, leg_evals, node_ids=node_ids) if args.optimize else []
 
