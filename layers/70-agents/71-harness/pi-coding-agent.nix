@@ -215,7 +215,7 @@ in
                   sid = f"pi-crypto-{datetime.date.today().isoformat()}"
                   now_hhmm = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
                   stamp = datetime.datetime.now().strftime("%Y-%m-%d_%H%M")
-                  for mdl in ("Free", "${cfg.defaultModel}", "Coding"):
+                  for mdl in ("${cfg.defaultModel}", "Free", "Coding"):
                       req = urllib.request.Request(
                           "http://127.0.0.1:${toString cfg.daemonPort}/v1/delegate",
                           data=json.dumps({
@@ -234,8 +234,8 @@ in
                       print(raw, flush=True)
                       try:
                           res = json.loads(raw)
-                          if res.get("status") == "completed":
-                              output = str(res.get("output") or "").strip()
+                          output = str(res.get("output") or "").strip()
+                          if res.get("status") == "completed" and output:
                               # Write dated update & append progress inside agent's dedicated folder
                               upd_file = pdir / "updates" / f"{stamp}.md"
                               try:
