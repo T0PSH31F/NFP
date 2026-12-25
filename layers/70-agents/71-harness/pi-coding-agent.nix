@@ -131,6 +131,7 @@ in
       path = [
         pkgs.bash
         pkgs.coreutils
+        pkgs.curl
         pkgs.gh
         pkgs.git
         pkgs.nix
@@ -851,6 +852,11 @@ in
              - Default provider is `extreme-router` (`${cfg.routerEndpoint}`) with OmniRoute (`${omniRouteEndpoint}`) and Jev decision router (`http://127.0.0.1:20127/v1`).
           4. **Unified `mcptoon` MCP & Skills Gateway**:
              - All MCP servers and skills are routed behind `mcptoon`. Use `mcptoon_manifest`/`mcptoon_inspect`/`mcptoon_call` for tools and `mcptoon_resolve_skills` (`k=5`) before loading any `SKILL.md`.
+          5. **Available Memory, RAG, Browser & Fleet Tools**:
+             - **RAG / PKB**: `brain-service` via `mcptoon` (`http://127.0.0.1:8010`).
+             - **Conversational Memory**: `honcho` via `mcptoon` (`http://127.0.0.1:8000`).
+             - **Camoufox Browser (REST)**: `http://127.0.0.1:9377` (`GET /health`, `POST /tabs`, `POST /tabs/<id>/navigate`) via `curl` (bypass proxy with `--noproxy '*'`). Do NOT claim you cannot browse before checking Camoufox, `mcp-searxng`, or `firecrawl-mcp`.
+             - **GitHub / SSH / Nix**: `gh` (`GITHUB_TOKEN` preloaded as `T0PSH31F`), `github` MCP via `mcptoon`, passwordless `ssh` (`root@100.64.0.6` for `sanji`), and `nix` are available directly in `bash`.
         '';
       in
       {
