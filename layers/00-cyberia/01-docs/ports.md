@@ -26,6 +26,7 @@
 | **993**  | Himalaya IMAPS         | Both   | `layers/50-cli-tui-programs/53-tools/`             | Email client IMAP               |
 | **1055** | Tailscale Sidecar SOCKS5| luffy  | `layers/20-services/21-networking/tailscale-sidecar.nix` | Isolated SOCKS5 proxy listener (`127.0.0.1:1055`) |
 | **1056** | Tailscale Sidecar HTTP  | luffy  | `layers/20-services/21-networking/tailscale-sidecar.nix` | Isolated HTTP proxy listener (`127.0.0.1:1056`) |
+| **1080** | sing-box SOCKS5        | luffy  | `machines/luffy/default.nix`                       | Authenticated loopback SOCKS5 for `socks-tunnel` (`127.0.0.1:1080`) |
 | **3000** | Hermes Workspace       | Both   | `layers/70-agents/71-harness/hermes/workspace.nix` | Hermes Agent Web GUI            |
 | **3002** | AdGuard Web            | luffy  | `layers/20-services/21-networking/adguard.nix`    | AdGuard Admin Dashboard         |
 | **3005** | Langfuse (v3+)         | luffy  | `layers/70-agents/73-memory/langfuse.nix`         | LLM Observability & OTel Traces (ClickHouse UTC + Valkey + MinIO on `/storage`) |

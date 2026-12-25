@@ -708,6 +708,11 @@ in
         format = lib.mkForce "yaml";
         key = "credentials_json";
       };
+      "cloudflared-socks-creds-json" = {
+        sopsFile = lib.mkForce ../../layers/00-cyberia/03-treasure/secrets/cloudflared.yaml;
+        format = lib.mkForce "yaml";
+        key = "socks_credentials_json";
+      };
       "cloudflare-acme-dns-token" = {
         sopsFile = lib.mkForce ../../layers/00-cyberia/03-treasure/secrets/cloudflared.yaml;
         format = lib.mkForce "yaml";
@@ -797,21 +802,82 @@ in
     };
   };
 
-  # Cloudflare Tunnel (Zero-Port-Forward Global HTTPS Ingress for lovelain.lol)
+  # Cloudflare Tunnel (Zero-Port-Forward Global HTTPS Ingress for lovelain.lol + dedicated authenticated SOCKS tunnel)
   services.cloudflared = {
     enable = true;
-    tunnels."836d1df2-2540-4e3c-ae69-8a77d3629a01" = {
-      credentialsFile = config.sops.secrets."cloudflared-creds-json".path;
-      edgeIPVersion = "4";
-      originRequest = {
-        noTLSVerify = true;
-        originServerName = "lovelain.lol";
+    tunnels = {
+      "836d1df2-2540-4e3c-ae69-8a77d3629a01" = {
+        credentialsFile = config.sops.secrets."cloudflared-creds-json".path;
+        edgeIPVersion = "4";
+        originRequest = {
+          noTLSVerify = true;
+          originServerName = "lovelain.lol";
+        };
+        ingress = {
+          "lovelain.lol" = "https://127.0.0.1:443";
+          "*.lovelain.lol" = "https://127.0.0.1:443";
+        };
+        default = "http_status:404";
       };
-      ingress = {
-        "lovelain.lol" = "https://127.0.0.1:443";
-        "*.lovelain.lol" = "https://127.0.0.1:443";
+      "3a1e8c02-2b0a-4a33-8ba1-ffec9bcd3bfb" = {
+        credentialsFile = config.sops.secrets."cloudflared-socks-creds-json".path;
+        edgeIPVersion = "4";
+        ingress = {
+          "socks.lovelain.lol" = {
+            service = "tcp://127.0.0.1:1080";
+            originRequest = {
+              proxyType = "socks";
+            };
+          };
+        };
+        default = "http_status:404";
       };
-      default = "http_status:404";
+    };
+  };
+
+  # Authenticated loopback SOCKS5 listener for socks-tunnel (defense-in-depth auth via clan.core.vars)
+  clan.core.vars.generators.sing-box-socks = {
+    files."password" = {
+      secret = true;
+      owner = "root";
+      group = "root";
+      mode = "0400";
+    };
+    runtimeInputs = [ pkgs.openssl ];
+    script = ''
+      openssl rand -base64 24 | tr -d '\n' > "$out/password"
+    '';
+  };
+
+  services.sing-box = {
+    enable = true;
+    settings = {
+      log = {
+        level = "warn";
+      };
+      inbounds = [
+        {
+          type = "socks";
+          tag = "socks-in";
+          listen = "127.0.0.1";
+          listen_port = 1080;
+          users = [
+            {
+              username = "t0psh31f";
+              password._secret = config.clan.core.vars.generators.sing-box-socks.files."password".path;
+            }
+          ];
+        }
+      ];
+      outbounds = [
+        {
+          type = "direct";
+          tag = "direct-out";
+        }
+      ];
+      route = {
+        final = "direct-out";
+      };
     };
   };
 
