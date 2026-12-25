@@ -54,12 +54,9 @@ FLEET_COMBOS = {
             "nanogpt/deepseek/deepseek-v4.1-flash-1017-uncensored",
             "nanogpt/deepseek/deepseek-v4.1-flash-uncensored",
             "nanogpt/qwen/qwen4-35b-a3b-abliterated",
-            "chutes/dealignai/GLM-5.3-Flash-UNCENSORED-TEE",
-            "chutes/dealignai/DeepSeek-V4.1-Flash-1017-UNCENSORED-TEE",
+            "openrouter/openrouter/free",
             "llamacpp/huihui_ai/qwen3.5-abliterated:4b",
             "llamacpp/huihui_ai/qwen2.5-abliterate:7b",
-            "openrouter/openrouter/free",
-            MAGNITUDE_LUFFY_QWEN4_35B,
             MAGNITUDE_SANJI_LFM25_8B,
         ],
         "strategyConfig": {
