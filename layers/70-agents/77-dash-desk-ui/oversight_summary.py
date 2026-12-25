@@ -1221,7 +1221,9 @@ def generate_6h_summary(
     """Compile a 6-hour quarterly Hermes executive summary, save under ~/Notes/EverOS/summaries/, and alert via Starvox-64."""
     now_local = datetime.datetime.now()
     now_iso = utc_now_iso()
-    cutoff_6h = (utc_now() - datetime.timedelta(hours=6)).isoformat()
+    # Dynamic review window matching schedule: 00:00, 08:00, 12:00, 16:00, 20:00
+    window_hours = 8 if 4 <= now_local.hour < 10 else 4
+    cutoff_6h = (utc_now() - datetime.timedelta(hours=window_hours)).isoformat()
 
     r6 = _query_6h_router(er_db)
     w24 = overview.get("router", {}).get("windows", {}).get("24h", {})
@@ -1232,13 +1234,14 @@ def generate_6h_summary(
     audit = overview.get("audit", [])
     evals = overview.get("evals", {}).get("suite_latest") or {}
 
-    # Gather completed receipts (last 6h + all recent)
+    # Gather ONLY receipts updated in the current review window (newest first)
     recent_receipts = []
     for proj in projects:
         for st in proj.get("subtasks", []):
             rec = st.get("receipt")
-            if rec and (rec.get("at", "") >= cutoff_6h or st.get("state") == "done"):
+            if rec and rec.get("at", "") >= cutoff_6h:
                 recent_receipts.append((proj["name"], st["title"], rec))
+    recent_receipts.sort(key=lambda item: item[2].get("at", ""), reverse=True)
 
     cleared_events = [
         a for a in audit
@@ -1260,7 +1263,19 @@ def generate_6h_summary(
         improvements.append("Fleet is operating cleanly within token caps and zero-marginal-cost targets. No critical inefficiencies detected in this 6-hour window.")
 
     slot_label = now_local.strftime("%Y-%m-%d_%H%M")
-    quarter_name = {0: "Q1 (Midnight)", 1: "Q2 (Morning)", 2: "Q3 (Midday)", 3: "Q4 (Evening)"}[now_local.hour // 6]
+    hour = now_local.hour
+    if hour < 4:
+        quarter_name = "Midnight"
+    elif hour < 10:
+        quarter_name = "8 AM"
+    elif hour < 14:
+        quarter_name = "Noon"
+    elif hour < 18:
+        quarter_name = "4 PM"
+    elif hour < 22:
+        quarter_name = "8 PM"
+    else:
+        quarter_name = "Late Night"
     SUMMARIES_DIR.mkdir(parents=True, exist_ok=True)
     out_path = SUMMARIES_DIR / f"{slot_label}_hermes-6h-summary.md"
 

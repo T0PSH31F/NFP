@@ -142,10 +142,10 @@ in
       };
 
       systemd.timers.hermes-6h-summary = {
-        description = "Run Hermes 6-Hour Agentic Executive Review quarterly throughout the day";
+        description = "Run Hermes Agentic Review at 00:00, 08:00, 12:00, 16:00, 20:00";
         wantedBy = [ "timers.target" ];
         timerConfig = {
-          OnCalendar = "00,06,12,18:00:00";
+          OnCalendar = "00,08,12,16,20:00:00";
           Persistent = true;
           Unit = "hermes-6h-summary.service";
         };
