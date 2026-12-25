@@ -133,6 +133,8 @@ in
         pkgs.coreutils
         pkgs.gh
         pkgs.git
+        pkgs.nix
+        pkgs.openssh
         pkgs.ripgrep
         pkgs.python3
         pkgs.piper-tts
