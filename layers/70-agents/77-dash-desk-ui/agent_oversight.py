@@ -2926,6 +2926,17 @@ INDEX_HTML = r"""<!doctype html>
       const trail = m.slice(url.length);
       return `<a href="${url}" target="_blank" rel="noopener noreferrer" style="color:#60a5fa;text-decoration:underline">${url}</a>${trail}`;
     });
+    async function previewOversightFile(path, cardId) {
+      const el = document.getElementById("fp-" + cardId);
+      if (!el) return;
+      if (el.style.display === "block" && el.dataset.path === path) { el.style.display = "none"; return; }
+      el.style.display = "block"; el.dataset.path = path; el.textContent = "Loading " + path + "...";
+      try {
+        const r = await fetch("/api/file-preview?path=" + encodeURIComponent(path));
+        const d = await r.json();
+        el.textContent = d.ok ? (d.content || "(empty file)") : ("Error: " + (d.error || "unavailable"));
+      } catch (e) { el.textContent = "Error: " + e; }
+    }
     const fmtNum = (n) => {
       n = Number(n || 0);
       if (n >= 1e9) return (n / 1e9).toFixed(2) + "B";
@@ -3626,22 +3637,46 @@ INDEX_HTML = r"""<!doctype html>
           </div>
         </details>` : "") || '<div style="color:var(--muted);font-size:13px">No pending grill-me interviews.</div>';
 
-      $("#hitl-queue").innerHTML = waiting.map((t) => `
+      $("#hitl-queue").innerHTML = waiting.map((t) => {
+        const blob = [t.title, t.description, t.blocker_question, t.last_output].filter(Boolean).join(" ");
+        const urls = [...new Set((blob.match(/https?:\/\/[^\s<>"'`)]+/g) || []).map((u) => u.replace(/[.,;:]+$/, "")))];
+        const paths = [...new Set((blob.match(/(?:\/home\/t0psh31f|\/persist)\/[^\s<>"'`)]+/g) || []).map((p) => p.replace(/[.,;:]+$/, "")))];
+        const linkBtns = urls.map((u) => {
+          let label = u;
+          try { const pu = new URL(u); label = pu.hostname + (pu.pathname !== "/" ? pu.pathname.slice(0, 26) : ""); } catch {}
+          return `<a class="sm" style="display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:7px;border:1px solid #334155;background:#1e293b;color:#93c5fd;text-decoration:none;font-size:12px" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Open: ${esc(label)} &#8599;</a>`;
+        }).join("");
+        const fileBtns = paths.map((p) => {
+          const base = p.split("/").filter(Boolean).pop() || p;
+          return `<button type="button" class="sm" onclick='previewOversightFile(${JSON.stringify(p)}, ${JSON.stringify(t.id)})'>View: ${esc(base)}</button>`;
+        }).join("");
+        return `
         <div class="hitl-card">
           <div class="k-meta">
             <span class="pill warn">${esc(t.priority)}</span>
             <span class="pill">@${esc(t.owner)}</span>
             <span class="pill">${esc(t.autonomy)}</span>
+            ${t.cwd ? `<span class="pill mono" style="font-size:11px">${esc(t.cwd.replace("/home/t0psh31f", "~"))}</span>` : ""}
           </div>
           <h3>${linkify(t.title)}</h3>
           <p class="hitl-q">${linkify(t.blocker_question || t.description)}</p>
+          ${(linkBtns || fileBtns) ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">${linkBtns}${fileBtns}</div>` : ""}
+          ${(t.description || t.last_output) ? `
+          <details class="receipt-box" style="margin-bottom:8px">
+            <summary>Details &amp; Last Worker Output</summary>
+            <div class="receipt-meta">
+              ${t.description ? `<div><strong>Details:</strong> ${linkify(t.description)}</div>` : ""}
+              ${t.last_output ? `<div class="mono" style="white-space:pre-wrap;font-size:11px;margin-top:6px;max-height:180px;overflow:auto">${esc(t.last_output)}</div>` : ""}
+            </div>
+          </details>` : ""}
+          <pre id="fp-${esc(t.id)}" class="mono" style="display:none;white-space:pre-wrap;font-size:11px;max-height:260px;overflow:auto;background:#0b1220;border:1px solid #1e293b;border-radius:8px;padding:10px;margin:8px 0"></pre>
           <div class="hitl-actions">
             <button type="button" class="sm primary" onclick='openUnblock(${JSON.stringify(t.id)}, ${JSON.stringify(t.title)}, ${JSON.stringify(t.blocker_question || t.description)})'>Unblock &amp; Resume</button>
-            <button type="button" class="sm ok" onclick='taskAction(${JSON.stringify(t.id)}, "hermes_clear", {note:"Cleared by Hermes; summarized in next 6h review."})'>Hermes Clear &amp; Log</button>
+            <button type="button" class="sm ok" onclick='taskAction(${JSON.stringify(t.id)}, "hermes_clear", {note:"Cleared by Hermes; summarized in next review."})'>Mark Done &amp; Log</button>
             <button type="button" class="sm" onclick='taskAction(${JSON.stringify(t.id)}, "ping")'>Ping Starvox-64</button>
           </div>
-        </div>
-      `).join("") || '<div style="color:var(--muted);font-size:13px">No blocked tasks waiting for human hands.</div>';
+        </div>`;
+      }).join("") || '<div style="color:var(--muted);font-size:13px">No blocked tasks waiting for human hands.</div>';
 
       renderProjects(data);
       renderSummaries(data);
@@ -3887,6 +3922,34 @@ class OversightHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, {"summaries": osum.list_summaries(20), "starvox": osum.get_active_starvox_persona()})
         elif parsed.path == "/api/evals/status":
             self._send_json(HTTPStatus.OK, collect_evals())
+        elif parsed.path == "/api/file-preview":
+            from urllib.parse import parse_qs
+            raw_p = (parse_qs(parsed.query).get("path") or [""])[0].strip()
+            allowed_roots = (
+                Path("/home/t0psh31f/Notes/EverOS").resolve(),
+                Path("/home/t0psh31f/Clan/NFP").resolve(),
+                Path("/home/t0psh31f/Projects").resolve(),
+                Path("/persist/var/lib/pi-agent/sessions").resolve(),
+            )
+            try:
+                target = Path(raw_p).expanduser().resolve()
+                low = str(target).lower()
+                if any(tok in low for tok in ("/secrets", "sops-nix", ".env", "id_ed25519", "id_rsa", ".age")):
+                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "Sensitive path blocked"})
+                elif not any(target == root or root in target.parents for root in allowed_roots):
+                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "Path outside allowed review roots"})
+                elif not target.exists():
+                    self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "File not found"})
+                elif target.is_dir():
+                    entries = sorted(p.name + ("/" if p.is_dir() else "") for p in target.iterdir())[:80]
+                    self._send_json(HTTPStatus.OK, {"ok": True, "path": str(target), "content": "\n".join(entries)})
+                else:
+                    txt = target.read_text(encoding="utf-8", errors="replace")
+                    if len(txt) > 24000:
+                        txt = txt[:12000] + "\n\n... [truncated] ...\n\n" + txt[-10000:]
+                    self._send_json(HTTPStatus.OK, {"ok": True, "path": str(target), "content": txt})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
         else:
             self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
 
