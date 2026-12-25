@@ -789,7 +789,7 @@ def collect_router_telemetry() -> dict[str, Any]:
                 SELECT provider, model, COALESCE(promptTokens, 0), COALESCE(completionTokens, 0),
                        COALESCE(cost, 0.0), COALESCE(status, ''), COALESCE(latencyTotalMs, 0)
                 FROM usageHistory
-                WHERE timestamp >= datetime('now', ?)
+                WHERE timestamp >= strftime('%Y-%m-%dT%H:%M:%SZ', 'now', ?)
                 """,
                 (sql_offset,),
             ).fetchall()

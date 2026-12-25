@@ -191,7 +191,7 @@ in
               let
                 triggerScript = pkgs.writeScript "pi-crypto-cycle" ''
                   #!${pkgs.python3}/bin/python3
-                  import datetime, json, pathlib, re, sys, urllib.request
+                  import datetime, hashlib, json, pathlib, re, sys, urllib.request
                   opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
                   # Respect Agent Oversight runtime budget circuit breaker
                   try:
@@ -212,6 +212,15 @@ in
                       raise SystemExit(0)
                   for sub in ("notes", "updates", "work"):
                       (pdir / sub).mkdir(parents=True, exist_ok=True)
+                  # Zero-token short-circuit: skip LLM call if intel.md has not changed since last cycle
+                  intel_path = pdir / "intel.md"
+                  if intel_path.exists():
+                      cur_hash = hashlib.sha256(intel_path.read_bytes()).hexdigest()
+                      stamp_file = pdir / ".last_intel_sha256"
+                      if stamp_file.exists() and stamp_file.read_text(encoding="utf-8").strip() == cur_hash:
+                          print(f"[pi-crypto-cycle] Skipped (0 tokens): intel.md unchanged ({cur_hash[:12]}).", flush=True)
+                          raise SystemExit(0)
+                      stamp_file.write_text(cur_hash, encoding="utf-8")
                   prompt = (
                       f"STANDING MISSION: Agent 1 — Zero-Capital Crypto & Compounding Strategist (Dedicated Workspace: {pdir}). "
                       f"Run one scheduled cycle of {pdir}/mission.md. Read {pdir}/intel.md and {pdir}/ledger.md. "
@@ -222,9 +231,9 @@ in
                       "takeaways to /home/${user}/Projects/Autonomous_Income/Books/crypto-zero-to-stack-guide/research_feed.md. "
                       "If a verified opportunity needs Erik's wallet/KYC/phone/CAPTCHA, print `HUMAN_HANDS_READY: <concise action>`."
                   )
-                  sid = f"pi-crypto-{datetime.date.today().isoformat()}"
                   now_hhmm = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
                   stamp = datetime.datetime.now().strftime("%Y-%m-%d_%H%M")
+                  sid = f"pi-crypto-{stamp}"
                   for mdl in ("${cfg.defaultModel}", "Free", "Coding"):
                       req = urllib.request.Request(
                           "http://127.0.0.1:${toString cfg.daemonPort}/v1/delegate",
@@ -308,10 +317,10 @@ in
         };
 
     systemd.timers.pi-crypto-cycle = mkIf (cfg.enableDaemon && config.networking.hostName == "luffy") {
-      description = "Schedule 24/7 Pi Zero-Capital Crypto Strategy Cycle every 2 hours";
+      description = "Schedule 24/7 Pi Zero-Capital Crypto Strategy Cycle twice daily";
       wantedBy = [ "timers.target" ];
       timerConfig = {
-        OnCalendar = "0/2:30:00";
+        OnCalendar = "09,21:30:00";
         RandomizedDelaySec = "2m";
         Persistent = true;
       };

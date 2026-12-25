@@ -1160,7 +1160,7 @@ def _query_6h_router(er_db: Path) -> dict[str, Any]:
                    COALESCE(cost,0.0),
                    CASE WHEN lower(COALESCE(status,'')) IN ('ok','200','success') THEN 0 ELSE 1 END
             FROM usageHistory
-            WHERE timestamp >= datetime('now', '-6 hours')
+            WHERE timestamp >= strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-6 hours')
             """
         ).fetchall()
         by_prov: dict[str, dict[str, Any]] = {}

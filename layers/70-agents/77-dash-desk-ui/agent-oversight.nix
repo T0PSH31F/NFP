@@ -186,10 +186,10 @@ in
       };
 
       systemd.timers.hermes-promo-hunter = {
-        description = "Schedule Agent 2 Promo & Bankroll-Ladder Strategist every 3 hours";
+        description = "Schedule Agent 2 Promo & Bankroll-Ladder Strategist twice daily";
         wantedBy = [ "timers.target" ];
         timerConfig = {
-          OnCalendar = "01,04,07,10,13,16,19,22:15:00";
+          OnCalendar = "08,20:15:00";
           RandomizedDelaySec = "3m";
           Persistent = true;
           Unit = "hermes-promo-hunter.service";
@@ -231,10 +231,10 @@ in
       };
 
       systemd.timers.hermes-affiliate-hunter = {
-        description = "Schedule Hermes Affiliate Inbox Hunter every 6 hours";
+        description = "Schedule Hermes Affiliate Inbox Hunter twice daily";
         wantedBy = [ "timers.target" ];
         timerConfig = {
-          OnCalendar = "02,08,14,20:00:00";
+          OnCalendar = "08,20:00:00";
           RandomizedDelaySec = "3m";
           Persistent = true;
           Unit = "hermes-affiliate-hunter.service";
@@ -311,10 +311,10 @@ in
       };
 
       systemd.timers.hermes-freelance-hunter = {
-        description = "Schedule Agent 3 Freelance Automation Lead Hunter every 4 hours";
+        description = "Schedule Agent 3 Freelance Automation Lead Hunter twice daily";
         wantedBy = [ "timers.target" ];
         timerConfig = {
-          OnCalendar = "00,04,08,12,16,20:45:00";
+          OnCalendar = "09,21:45:00";
           RandomizedDelaySec = "3m";
           Persistent = true;
           Unit = "hermes-freelance-hunter.service";
@@ -356,10 +356,10 @@ in
       };
 
       systemd.timers.pi-web-builder = {
-        description = "Schedule Agent 4 Storefront & Portfolio/Blog Builder every 4 hours";
+        description = "Schedule Agent 4 Storefront & Portfolio/Blog Builder twice daily";
         wantedBy = [ "timers.target" ];
         timerConfig = {
-          OnCalendar = "02,06,10,14,18,22:05:00";
+          OnCalendar = "10,22:05:00";
           RandomizedDelaySec = "3m";
           Persistent = true;
           Unit = "pi-web-builder.service";
