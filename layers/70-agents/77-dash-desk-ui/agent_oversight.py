@@ -2899,6 +2899,11 @@ INDEX_HTML = r"""<!doctype html>
     let ACTIVE_SUMMARY = null;
 
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    const linkify = (s) => esc(s).replace(/https?:\/\/[^\s<>"'`)]+/g, (m) => {
+      const url = m.replace(/[.,;:]+$/, "");
+      const trail = m.slice(url.length);
+      return `<a href="${url}" target="_blank" rel="noopener noreferrer" style="color:#60a5fa;text-decoration:underline">${url}</a>${trail}`;
+    });
     const fmtNum = (n) => {
       n = Number(n || 0);
       if (n >= 1e9) return (n / 1e9).toFixed(2) + "B";
@@ -3291,9 +3296,9 @@ INDEX_HTML = r"""<!doctype html>
                 <details class="receipt-box">
                   <summary>Work Receipt &middot; by @${esc(rec.by)} &middot; ${esc((rec.at || "").slice(0, 16))}Z</summary>
                   <div class="receipt-meta">
-                    <div><strong style="color:var(--text)">Accomplished:</strong> ${esc(rec.summary)}</div>
-                    ${(rec.files_changed || []).length ? `<div class="mono"><strong>Files:</strong> ${esc(rec.files_changed.join(", "))}</div>` : ""}
-                    ${(rec.artifacts || []).length ? `<div class="mono"><strong>Artifacts:</strong> ${esc(rec.artifacts.join(", "))}</div>` : ""}
+                    <div><strong style="color:var(--text)">Accomplished:</strong> ${linkify(rec.summary)}</div>
+                    ${(rec.files_changed || []).length ? `<div class="mono"><strong>Files:</strong> ${linkify(rec.files_changed.join(", "))}</div>` : ""}
+                    ${(rec.artifacts || []).length ? `<div class="mono"><strong>Artifacts:</strong> ${linkify(rec.artifacts.join(", "))}</div>` : ""}
                   </div>
                 </details>` : ""}
             </div>`;
@@ -3606,8 +3611,8 @@ INDEX_HTML = r"""<!doctype html>
             <span class="pill">@${esc(t.owner)}</span>
             <span class="pill">${esc(t.autonomy)}</span>
           </div>
-          <h3>${esc(t.title)}</h3>
-          <p class="hitl-q">${esc(t.blocker_question || t.description)}</p>
+          <h3>${linkify(t.title)}</h3>
+          <p class="hitl-q">${linkify(t.blocker_question || t.description)}</p>
           <div class="hitl-actions">
             <button type="button" class="sm primary" onclick='openUnblock(${JSON.stringify(t.id)}, ${JSON.stringify(t.title)}, ${JSON.stringify(t.blocker_question || t.description)})'>Unblock &amp; Resume</button>
             <button type="button" class="sm ok" onclick='taskAction(${JSON.stringify(t.id)}, "hermes_clear", {note:"Cleared by Hermes; summarized in next 6h review."})'>Hermes Clear &amp; Log</button>

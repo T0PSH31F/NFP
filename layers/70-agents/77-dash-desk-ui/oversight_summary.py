@@ -1264,6 +1264,54 @@ def generate_6h_summary(
     SUMMARIES_DIR.mkdir(parents=True, exist_ok=True)
     out_path = SUMMARIES_DIR / f"{slot_label}_hermes-6h-summary.md"
 
+    def _format_md_link(item: str) -> str:
+        """Turn URLs, local paths, and pi-session ids into clickable Markdown links."""
+        s = str(item or "").strip()
+        if not s:
+            return ""
+        if s.startswith(("http://", "https://")):
+            return f"[{s}]({s})"
+        if s.startswith("pi-session:"):
+            sid = s.split(":", 1)[1].strip()
+            sess_dir = Path("/persist/var/lib/pi-agent/sessions")
+            matches = sorted(sess_dir.glob(f"*{sid}*.jsonl"), key=lambda p: p.stat().st_mtime, reverse=True) if sess_dir.exists() else []
+            if matches:
+                return f"[`{s}`](file://{matches[0]})"
+            return f"`{s}`"
+        candidates = []
+        if s.startswith("/"):
+            candidates.append(Path(s))
+        else:
+            for base in (
+                Path("/home/t0psh31f/Clan/NFP"),
+                Path("/home/t0psh31f/Projects/Autonomous_Income/Books"),
+                Path("/home/t0psh31f/Notes/EverOS"),
+            ):
+                candidates.append(base / s)
+        for cand in candidates:
+            if cand.exists():
+                label = cand.name or s
+                return f"[`{label}`](file://{cand})"
+        return f"`{s}`"
+
+    def _linkify_md_text(text: str) -> str:
+        """Auto-link bare https:// URLs and /home/... absolute paths inside prose."""
+        raw = str(text or "")
+        def _repl_url(m: re.Match[str]) -> str:
+            url = m.group(0).rstrip(".,;:)'\"]")
+            trail = m.group(0)[len(url):]
+            return f"[{url}]({url}){trail}"
+        def _repl_path(m: re.Match[str]) -> str:
+            p = m.group(0).rstrip(".,;:)'\"]`")
+            trail = m.group(0)[len(p):]
+            if Path(p).exists():
+                return f"[`{Path(p).name or p}`](file://{p}){trail}"
+            return m.group(0)
+        out = re.sub(r"https?://[^\s<>)\"`]+", _repl_url, raw)
+        out = re.sub(r"(?<!file://)(?:/home/t0psh31f|/persist)/[^\s<>)\"`]+", _repl_path, out)
+        return out
+
+
     lines = [
         "---",
         f"date: {now_iso}",
@@ -1279,7 +1327,7 @@ def generate_6h_summary(
         "",
         f"# Hermes 6-Hour Agentic Review — {now_local.strftime('%Y-%m-%d %H:%M')} ({quarter_name})",
         "",
-        f"> **Control Plane:** [http://agent-oversight.nfp.nix](http://agent-oversight.nfp.nix) · **Eval Grade:** `{evals.get('grade', '—')} ({evals.get('overall_score', '—')}/100)`",
+        f"> **Control Plane:** [http://agent-oversight.nfp.nix](http://agent-oversight.nfp.nix) · **Projects:** [EverOS/projects](file:///home/t0psh31f/Notes/EverOS/projects) · **Summaries:** [EverOS/summaries](file:///home/t0psh31f/Notes/EverOS/summaries) · **Eval Grade:** `{evals.get('grade', '—')} ({evals.get('overall_score', '—')}/100)`",
         "",
         "## 1. Token Spend & Efficiency Snapshot",
         "",
@@ -1307,10 +1355,10 @@ def generate_6h_summary(
     lines.extend(["## 2. Work Accomplished & Receipts", ""])
     if recent_receipts:
         for pname, stitle, rec in recent_receipts[:12]:
-            files_s = ", ".join(f"`{x}`" for x in (rec.get("files_changed") or [])[:4])
-            arts_s = ", ".join(f"`{x}`" for x in (rec.get("artifacts") or [])[:3])
+            files_s = ", ".join(_format_md_link(x) for x in (rec.get("files_changed") or [])[:4])
+            arts_s = ", ".join(_format_md_link(x) for x in (rec.get("artifacts") or [])[:3])
             lines.append(f"- **[{pname}] {stitle}** — by `{rec.get('by', 'agent')}`")
-            lines.append(f"  - *Receipt:* {rec.get('summary', '')}")
+            lines.append(f"  - *Receipt:* {_linkify_md_text(rec.get('summary', ''))}")
             if files_s:
                 lines.append(f"  - *Files:* {files_s}")
             if arts_s:
@@ -1336,7 +1384,12 @@ def generate_6h_summary(
     if pending_blocks:
         lines.append("### Stacked Human Blockers (`waiting_human`)")
         for t in pending_blocks:
-            lines.append(f"- **[{t.get('priority', 'P1')} @{t.get('owner', 'hermes')}] {t['title']}** — {t.get('blocker_question', '')}")
+            cwd = str(t.get("cwd") or "").strip()
+            cwd_link = f" · [workspace](file://{cwd})" if cwd and Path(cwd).exists() else ""
+            lines.append(
+                f"- **[{t.get('priority', 'P1')} @{t.get('owner', 'hermes')}] {_linkify_md_text(t['title'])}** — "
+                f"{_linkify_md_text(t.get('blocker_question', ''))}{cwd_link}"
+            )
         lines.append("")
     if pending_interviews:
         lines.append("### Quick Preference Interviews (`grill-me`)")
