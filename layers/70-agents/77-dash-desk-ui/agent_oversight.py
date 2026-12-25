@@ -462,20 +462,36 @@ def update_task_state(task_id: str, action: str, payload: dict[str, Any]) -> dic
     return {"ok": False, "error": f"Unknown action '{action}'"}
 
 
+def _norm_escalation_key(title: str) -> str:
+    """Normalize escalation titles so near-duplicates (e.g. slight wording changes) collapse into one card."""
+    s = re.sub(r"https?://\S+", "", str(title or "").lower())
+    s = re.sub(r"[^a-z0-9]+", " ", s).strip()
+    return " ".join(s.split()[:8])
+
+
 def register_external_escalation(payload: dict[str, Any]) -> dict[str, Any]:
     """Called by pi-durable-daemon or hermes-ratchet when an autonomous worker hits a roadblock."""
     title = str(payload.get("title", "Agent Blocker")).strip()[:160]
     question = str(payload.get("question") or payload.get("reason") or "Human decision required.").strip()
     owner = str(payload.get("owner", "hermes")).lower()
     cwd = str(payload.get("cwd", str(NFP_ROOT)))
+    # Reject unrendered template placeholder strings (e.g. "<Offer Name — $<deposit>...>")
+    if re.search(r"<[a-zA-Z][^>]{2,}>", title) or re.search(r"<offer name|\$<deposit>", f"{title} {question}", re.I):
+        return {"ok": False, "ignored": "template_placeholder"}
     tasks = load_tasks()
-    existing = next((t for t in tasks if t["title"].lower() == title.lower() and t["state"] != "done"), None)
+    norm_key = _norm_escalation_key(title)
+    existing = next(
+        (t for t in tasks if t["state"] != "done" and (t["title"].lower() == title.lower() or (norm_key and _norm_escalation_key(t["title"]) == norm_key))),
+        None,
+    )
     now = utc_now_iso()
     if existing:
         existing["state"] = "waiting_human"
         existing["blocker_question"] = question
         existing["updated_at"] = now
         task_id = existing["id"]
+        save_tasks(tasks)
+        return {"ok": True, "task_id": task_id, "deduped": True}
     else:
         task_id = f"tsk-{uuid.uuid4().hex[:8]}"
         tasks.insert(0, {
@@ -630,8 +646,14 @@ def dispatch_task_async(task_id: str) -> dict[str, Any]:
                     append_audit("task_completed", "pi", f"Completed '{t['title']}'", {"task_id": task_id, "ms": res.get("elapsed_ms")})
                     _DISPATCH_STATE["last_event"] = f"Completed '{t['title']}'"
                 else:
-                    if int(t.get("attempts", 0)) >= 2:
-                        q = f"Worker failed twice on '{t['title']}': {(output or res.get('status') or 'error')[:180]}"
+                    err_blob = f"{output or ''} {res.get('status') or ''}".lower()
+                    is_transient = any(
+                        tok in err_blob
+                        for tok in ("stream ended without finish_reason", "rate_limit", "rate limit", "http 429", "429:", "413:", "http 503", "503:", "http 502", "timeout")
+                    )
+                    max_attempts = 5 if is_transient else 2
+                    if int(t.get("attempts", 0)) >= max_attempts:
+                        q = f"Worker failed {t.get('attempts', 0)}x on '{t['title']}': {(output or res.get('status') or 'error')[:180]}"
                         t["state"] = "waiting_human"
                         t["blocker_question"] = q
                         save_tasks(cur_tasks)
@@ -639,7 +661,7 @@ def dispatch_task_async(task_id: str) -> dict[str, Any]:
                     else:
                         t["state"] = "queued"
                         save_tasks(cur_tasks)
-                    _DISPATCH_STATE["last_event"] = f"Worker error on '{t['title']}': {res.get('status')}"
+                    _DISPATCH_STATE["last_event"] = f"Worker error ({'auto-retry' if t['state'] == 'queued' else 'escalated'}) on '{t['title']}': {res.get('status')}"
         except Exception as exc:
             cur_tasks = load_tasks()
             t = next((x for x in cur_tasks if x["id"] == task_id), None)
@@ -1531,7 +1553,7 @@ STANDING_TIMERS = [
     ("pi-web-builder.timer", "web-builder", "Agent 4: agentaflow.space & lovelain.lol Builder", "Every 4h (:05)", "pi"),
     ("hermes-affiliate-hunter.timer", "affiliate-hunter", "Hermes Affiliate Inbox Hunter", "Every 6h (02/08/14/20)", "hermes"),
     ("books-pipeline-cycle.timer", "books-pipeline", "Books Factory QA & Bundle Audit", "Every 6h (04/10/16/22)", "pi"),
-    ("hermes-6h-summary.timer", "summary-6h", "Hermes 6h Executive Summary + Voice", "Every 6h (00/06/12/18)", "hermes"),
+    ("hermes-6h-summary.timer", "summary-6h", "Hermes Executive Summary + Voice", "00/08/12/16/20 + urgent", "hermes"),
     ("fleet-eval-optimizer.timer", "eval-opt", "ExtremeRouter & NanoGPT Optimizer", "Every 30m", "router"),
 ]
 
