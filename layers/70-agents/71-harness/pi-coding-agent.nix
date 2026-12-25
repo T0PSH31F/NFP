@@ -131,6 +131,7 @@ in
       path = [
         pkgs.bash
         pkgs.coreutils
+        pkgs.gh
         pkgs.git
         pkgs.ripgrep
         pkgs.python3
@@ -160,7 +161,14 @@ in
         User = user;
         Group = "users";
         WorkingDirectory = "/home/${user}";
-        ExecStart = "${pkgs.python3}/bin/python3 ${./pi-durable-daemon.py}";
+        ExecStart = pkgs.writeShellScript "pi-durable-daemon-launch" ''
+          if [ -z "''${GITHUB_TOKEN:-}" ] && [ -r "/home/${user}/.config/sops-nix/secrets/github_token" ]; then
+            GITHUB_TOKEN="$(cat "/home/${user}/.config/sops-nix/secrets/github_token")"
+            export GITHUB_TOKEN
+            export GITHUB_PERSONAL_ACCESS_TOKEN="$GITHUB_TOKEN"
+          fi
+          exec ${pkgs.python3}/bin/python3 ${./pi-durable-daemon.py}
+        '';
         Restart = "always";
         RestartSec = "5s";
       };
