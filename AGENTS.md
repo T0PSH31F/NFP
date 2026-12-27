@@ -22,8 +22,8 @@ Never mark work complete without recorded evidence. Never expand scope mid-sessi
 
 ## 1. Documentation — Read, Refer, Update
 
-Visual architecture diagrams & operator guides live under `docs/`; canonical port/service references live under `layers/00-cyberia/01-docs/`.
-- **Visual Architecture & Playbook**: `docs/architecture/01-system-topology.md`, `docs/architecture/02-memory-and-context-lifecycle.md`, `docs/architecture/03-governance-and-security-boundaries.md`, `docs/OPERATING_PLAYBOOK.md`, `docs/agy-acp.md`.
+Visual architecture diagrams, operator guides, and canonical port/service references live under `layers/00-cyberia/01-docs/`:
+- **Visual Architecture & Playbook**: `layers/00-cyberia/01-docs/architecture/01-system-topology.md`, `layers/00-cyberia/01-docs/architecture/02-memory-and-context-lifecycle.md`, `layers/00-cyberia/01-docs/architecture/03-governance-and-security-boundaries.md`, `layers/00-cyberia/01-docs/OPERATING_PLAYBOOK.md`, `layers/00-cyberia/01-docs/agy-acp.md`.
 - **Key Reference Docs**: `layers/00-cyberia/01-docs/agent-onboarding.md`, `harness.md`, `ports.md`, `services.md`, `agent-layers.md`, `observability-coverage-matrix.md`, `deployment.md`.
 - **Rules**: Read before changing; update when modifying features/services; check `.agents/rules/` for triggered rules (`clan-architecture.md`, `mcp-nixos-bible.md`, `nix-build-safety.md`, `nix-resource-safety.md`, `organization.md`, `recovery.md`).
 
@@ -73,7 +73,7 @@ clan machines update luffy     # update homelab server & AI control plane
 - **Strict 3-Agent Architecture (`70-agents`)**:
   - **Hermes Agent `v1.1.1+`**: `layers/70-agents/71-harness/hermes/hermes.nix` (gateway `:8085`, browser `:9377`, decoupled Starvox-64 `:8880`; redundant `dashboard.nix :9119` disabled).
   - **Pi Durable TS Kernel**: `layers/70-agents/71-harness/pi-durable-ts.nix` + `services/pi-durable/` (`@earendil-works/pi-durable@1.12.0`, `:8089`, SQLite WAL, Memo Approval Gates, sole `todo.md` watcher).
-  - **Unmodified AGY (`1.5.29`)**: `layers/70-agents/71-harness/antigravity.nix` + `agy_worktree_adapter.py` (isolated git worktrees + Evaluator gate + IDE `agy acp`; see `docs/agy-acp.md`).
+  - **Unmodified AGY (`1.5.29`)**: `layers/70-agents/71-harness/antigravity.nix` + `agy_worktree_adapter.py` (isolated git worktrees + Evaluator gate + IDE `agy acp`; see `layers/00-cyberia/01-docs/agy-acp.md`).
 - **Dual Oversight**: `herdr` (daily live PTY/terminal watcher) + **Unified Command Center** (`luffy:3102` / `https://gate.nfp.nix`, Eva telemetry UI behind Tailscale/Authentik + urgent-only push alerts).
 - **Pluggable Gateway & Inline Circuit Breakers**: `luffy:4005/v1` (`guardrails.nix`) -> hardened `ExtremeRouter` (`127.0.0.1:20128`, with pure MIT `LiteLLM OSS :4000` preserved for Repo 2).
 

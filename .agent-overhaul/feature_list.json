@@ -208,8 +208,8 @@
       "title": "Phase 4: Stale Doc Purge & Cohesive Visual Architecture Suite (Mermaid + Verified SVGs)",
       "acceptance_criteria": [
         "All stale references (z0r0, nami, Kong, OpenViking, ContextForge, ZeroClaw, deleted modules, 20+ port conflicts, 17 MB duplicate Clan PDFs, bloated playbook.md) purged or archived cleanly",
-        "Create docs/architecture/01-system-topology.md, 02-memory-and-context-lifecycle.md, 03-governance-and-security-boundaries.md with both maintainable Mermaid sources and rendered/verified SVGs",
-        "Create docs/OPERATING_PLAYBOOK.md with visual daily workflows (Hermes dictation/delegation, Verification Gates, /steer, Read-Only kill switch, circuit-breaker recovery, weekly memory/skill Git diff audit)",
+        "Create layers/00-cyberia/01-docs/architecture/01-system-topology.md, 02-memory-and-context-lifecycle.md, 03-governance-and-security-boundaries.md with both maintainable Mermaid sources and rendered/verified SVGs",
+        "Create layers/00-cyberia/01-docs/OPERATING_PLAYBOOK.md with visual daily workflows (Hermes dictation/delegation, Verification Gates, /steer, Read-Only kill switch, circuit-breaker recovery, weekly memory/skill Git diff audit)",
         "Root README.md, AGENTS.md, layers/NUMBERING.md, and layers/00-cyberia/01-docs/{ports,services}.md updated with zero broken links"
       ],
       "verification_command": "python3 scripts/verify_docs_and_svgs.py && ./layers/00-cyberia/06-scripts/check-ports-drift.sh",

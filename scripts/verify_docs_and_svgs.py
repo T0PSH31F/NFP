@@ -1,26 +1,30 @@
 #!/usr/bin/env python3
-"""Verify Phase 4 documentation links, SVG integrity, Mermaid parity, and stale-doc/secret hygiene."""
+"""Verify NFP documentation links, SVG integrity, Mermaid parity, README branding assets, and docs/ gitignore hygiene."""
 
 from __future__ import annotations
 
 import json
 import re
+import subprocess
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+DOCS_ROOT = ROOT / "layers" / "00-cyberia" / "01-docs"
 
 DOC_TARGETS = [
     ROOT / "README.md",
     ROOT / "AGENTS.md",
     ROOT / "layers" / "NUMBERING.md",
-    ROOT / "layers" / "00-cyberia" / "01-docs" / "ports.md",
-    ROOT / "layers" / "00-cyberia" / "01-docs" / "services.md",
-    ROOT / "layers" / "00-cyberia" / "01-docs" / "agent-layers.md",
-    ROOT / "layers" / "00-cyberia" / "01-docs" / "observability-coverage-matrix.md",
-    ROOT / "layers" / "00-cyberia" / "01-docs" / "INDEX.md",
-    ROOT / "layers" / "00-cyberia" / "01-docs" / "harness.md",
+    DOCS_ROOT / "ports.md",
+    DOCS_ROOT / "services.md",
+    DOCS_ROOT / "agent-layers.md",
+    DOCS_ROOT / "observability-coverage-matrix.md",
+    DOCS_ROOT / "INDEX.md",
+    DOCS_ROOT / "harness.md",
+    DOCS_ROOT / "OPERATING_PLAYBOOK.md",
+    DOCS_ROOT / "agy-acp.md",
     ROOT / "layers" / "70-agents" / "73-memory" / "README.md",
     ROOT / "layers" / "70-agents" / "74-ai-infra" / "README.md",
     ROOT / "layers" / "70-agents" / "76-orchestrators" / "README.md",
@@ -47,6 +51,7 @@ STALE_PATTERNS = [
 ]
 
 LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
+HTML_SRC_HREF_RE = re.compile(r"""(?:src|href)=["']([^"']+)["']""", re.I)
 
 
 def strip_fenced_code(text: str) -> str:
@@ -70,8 +75,10 @@ def parse_number(raw: str | None) -> float:
 
 def main() -> int:
     errors: list[str] = []
-    md_files = sorted(set(DOC_TARGETS + list((ROOT / "docs").rglob("*.md"))))
+    arch_mds = list((DOCS_ROOT / "architecture").rglob("*.md")) if (DOCS_ROOT / "architecture").exists() else []
+    md_files = sorted(set(DOC_TARGETS + arch_mds))
     checked_links = 0
+    readme_images_verified = 0
     embedded_svgs: dict[Path, list[Path]] = {}
 
     for md in md_files:
@@ -82,7 +89,7 @@ def main() -> int:
         prose = strip_fenced_code(raw)
         has_mermaid = "```mermaid" in raw
 
-        # (a) Verify relative links
+        # (a) Verify Markdown relative links & images
         for match in LINK_RE.finditer(prose):
             target = match.group(1).strip()
             if not target or target.startswith(("#", "http://", "https://", "mailto:", "file://")):
@@ -101,6 +108,25 @@ def main() -> int:
                         f"Doc embeds SVG {resolved.name} without a matching ```mermaid source block: {md.relative_to(ROOT)}"
                     )
 
+        # (a2) Verify HTML <img src> and <a href> in README.md (Option A artwork & links)
+        if md == ROOT / "README.md":
+            for match in HTML_SRC_HREF_RE.finditer(prose):
+                target = match.group(1).strip()
+                if not target or target.startswith(("#", "http://", "https://", "mailto:", "file://")):
+                    continue
+                target_path_str = target.split("#", 1)[0].split("?", 1)[0].strip()
+                if not target_path_str:
+                    continue
+                resolved = (md.parent / target_path_str).resolve()
+                checked_links += 1
+                if not resolved.exists():
+                    errors.append(f"Broken HTML link/image in README.md: {target}")
+                elif resolved.is_file() and resolved.suffix.lower() in (".jpg", ".jpeg", ".png", ".gif", ".svg", ".webp"):
+                    if resolved.stat().st_size == 0:
+                        errors.append(f"Empty image referenced in README.md: {target}")
+                    else:
+                        readme_images_verified += 1
+
         # (c) Check secrets and stale host/port claims
         for label, pat in SECRET_PATTERNS:
             if pat.search(raw):
@@ -109,11 +135,11 @@ def main() -> int:
             if pat.search(prose):
                 errors.append(f"Stale documentation mismatch ({label}) in {md.relative_to(ROOT)}")
 
-    # (b) Verify every rendered SVG under docs/architecture/diagrams/
-    svg_dir = ROOT / "docs" / "architecture" / "diagrams"
+    # (b) Verify every rendered SVG under layers/00-cyberia/01-docs/architecture/diagrams/
+    svg_dir = DOCS_ROOT / "architecture" / "diagrams"
     svg_files = sorted(svg_dir.glob("*.svg")) if svg_dir.exists() else []
     if not svg_files:
-        errors.append("No rendered SVG diagrams found in docs/architecture/diagrams/")
+        errors.append("No rendered SVG diagrams found in layers/00-cyberia/01-docs/architecture/diagrams/")
 
     svg_report: list[dict[str, object]] = []
     for svg in svg_files:
@@ -156,8 +182,19 @@ def main() -> int:
             }
         )
 
-    # Confirm 01-docs bloat purged while 06-scripts & 70-agents remain intact
-    clan_docs_dir = ROOT / "layers" / "00-cyberia" / "01-docs" / "Clan-Docs"
+    # (d) Confirm root docs/ has ZERO tracked files in Git
+    tracked_root_docs = subprocess.run(
+        ["git", "ls-files", "docs/"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    ).stdout.strip().splitlines()
+    if tracked_root_docs:
+        errors.append(f"Root docs/ must remain gitignored with 0 tracked files, found: {tracked_root_docs}")
+
+    # Confirm 01-docs bloat purged while 06-scripts remain intact
+    clan_docs_dir = DOCS_ROOT / "Clan-Docs"
     if clan_docs_dir.exists():
         errors.append("Bloat purge incomplete: layers/00-cyberia/01-docs/Clan-Docs still exists!")
     for purged in (
@@ -176,7 +213,9 @@ def main() -> int:
         "ok": len(errors) == 0,
         "docs_checked": len(md_files),
         "relative_links_verified": checked_links,
+        "readme_images_verified": readme_images_verified,
         "svgs_verified": svg_report,
+        "root_docs_tracked_count": len(tracked_root_docs),
         "clan_docs_purged": not clan_docs_dir.exists(),
         "scripts_preserved": scripts_count,
         "errors": errors,

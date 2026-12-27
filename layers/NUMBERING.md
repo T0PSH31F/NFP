@@ -25,8 +25,8 @@
 ## 2. Sub-Layer Registry
 
 ### 00-cyberia
-- `01-docs`: Canonical documentation & ADRs
-- `02-assets`: Icons, wallpapers, sound effects, cursors
+- `01-docs`: Canonical documentation, visual architecture (Mermaid + SVGs), playbooks & ADRs
+- `02-assets`: Fleet branding artwork (`branding/`), icons, wallpapers, sound effects, cursors
 - `03-treasure`: Secrets & SOPS configuration
 - `04-templates`: Machine & module templates
 - `05-tests`: System integration test specs

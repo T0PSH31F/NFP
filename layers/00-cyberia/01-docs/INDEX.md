@@ -81,11 +81,11 @@ graph TD
 - [NixOS Anti-Patterns](file:///home/t0psh31f/Clan/NFP/layers/00-cyberia/01-docs/nixos-anti-patterns.md) — Anti-pattern avoidance guide.
 
 ### 3. AI Agent Swarm & Visual Architecture
-- [System Topology (Mermaid + SVG)](../../../docs/architecture/01-system-topology.md) — Fleet split, 3-agent architecture, dual `herdr` + Command Center oversight, gateway & OTel spine.
-- [Memory & Context Lifecycle (Mermaid + SVG)](../../../docs/architecture/02-memory-and-context-lifecycle.md) — 4-Layer Memory Plane, Honcho `tier-fast`, GBrain + 2-tier Calibre isolation.
-- [Governance & Security Boundaries (Mermaid + SVG)](../../../docs/architecture/03-governance-and-security-boundaries.md) — Brain vs. hands isolation, `:8115` Credential Proxy, `:4005` Circuit Breakers, Memo Approval Gate + Matrix/`ntfy-sh` push flow.
-- [Daily Operating Playbook (Mermaid + SVG)](../../../docs/OPERATING_PLAYBOOK.md) — Operator runbook, `gate.nfp.nix`, `/steer`, Kill Switch, `search_library`/`deep_index_book`, and Clan cutover checklist.
-- [AGY ACP IDE Setup](../../../docs/agy-acp.md) — JetBrains & Zed `agy acp` setup.
+- [System Topology (Mermaid + SVG)](architecture/01-system-topology.md) — Fleet split, 3-agent architecture, dual `herdr` + Command Center oversight, gateway & OTel spine.
+- [Memory & Context Lifecycle (Mermaid + SVG)](architecture/02-memory-and-context-lifecycle.md) — 4-Layer Memory Plane, Honcho `tier-fast`, GBrain + 2-tier Calibre isolation.
+- [Governance & Security Boundaries (Mermaid + SVG)](architecture/03-governance-and-security-boundaries.md) — Brain vs. hands isolation, `:8115` Credential Proxy, `:4005` Circuit Breakers, Memo Approval Gate + Matrix/`ntfy-sh` push flow.
+- [Daily Operating Playbook (Mermaid + SVG)](OPERATING_PLAYBOOK.md) — Operator runbook, `gate.nfp.nix`, `/steer`, Kill Switch, `search_library`/`deep_index_book`, and Clan cutover checklist.
+- [AGY ACP IDE Setup](agy-acp.md) — JetBrains & Zed `agy acp` setup.
 - [Agent Layer Hierarchy](agent-layers.md) — Structure of layers 70 through 79 (`70-jev` through `79-skills`).
 - [AI Stack Reference](ai-stack.md) — Local inference, neural voice (GLaDOS), vision, and routing.
 - [AI Agents Catalog](ai-agents.md) — Active agents, tool sets, and capabilities.

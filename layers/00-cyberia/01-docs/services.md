@@ -2,7 +2,7 @@
 
 > **Last updated:** 2026-12-27  
 > Ports, URLs, and runtime architecture for active services across the fleet (`luffy`, `sanji`, `chopper`).  
-> For visual architecture diagrams and daily workflows, see [`docs/architecture/01-system-topology.md`](../../../docs/architecture/01-system-topology.md) and [`docs/OPERATING_PLAYBOOK.md`](../../../docs/OPERATING_PLAYBOOK.md).
+> For visual architecture diagrams and daily workflows, see [`architecture/01-system-topology.md`](architecture/01-system-topology.md) and [`OPERATING_PLAYBOOK.md`](OPERATING_PLAYBOOK.md).
 
 ## Machine Roles
 
@@ -162,7 +162,7 @@ ss -tlnp
 
 | CLI Tool | Purpose | Primary Location | Command |
 |----------|---------|------------------|---------|
-| **AGY (`1.5.29`)** | Unmodified surgical coding worker (worktrees + `agy acp`) | `layers/70-agents/71-harness/agy-worktree-adapter.py` | `agy` / `docs/agy-acp.md` |
+| **AGY (`1.5.29`)** | Unmodified surgical coding worker (worktrees + `agy acp`) | `layers/70-agents/71-harness/agy-worktree-adapter.py` | `agy` / `layers/00-cyberia/01-docs/agy-acp.md` |
 | **`herdr`** | Daily live PTY / tmux agent monitoring TUI | `layers/70-agents/71-harness/herdr.nix` | `herdr` |
 | **Hermes CLI** | Hermes autonomous agent CLI (`v1.1.1+`) | `layers/70-agents/71-harness/hermes/` | `hermes` |
 | **OpenCode** | Opt-in terminal AI agent | `layers/70-agents/71-harness/opencode.nix` | `opencode` |

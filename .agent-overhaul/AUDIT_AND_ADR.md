@@ -254,7 +254,7 @@ Legend:
     - Every automated shared write (including `honcho_add_message` in `honcho_remote_mcp.py` and `gbrain_write`) requires provenance (`writer`, `timestamp`, `prompt_hash`, `source_uri`) and uses **append-only supersession**.
     - Automated memory writes containing raw URLs, fenced code blocks, or imperative prompt-injection instructions are **deterministically rejected** and queued for human review.
     - Overnight systemd timer runs **Sleep-Time Consolidation** + read-only **Contradiction/Supersession Verifier**; all Layer 1 core memory & `SKILL.md` diffs are committed and audited in Git.
-  - *(Phase 4 `docs/architecture/02-memory-and-context-lifecycle.md` must visualize this exact L1 → L2 Honcho → L3 GBrain → L4 Firewall/Sleep flow with Mermaid + SVG.)*
+  - *(Phase 4 `layers/00-cyberia/01-docs/architecture/02-memory-and-context-lifecycle.md` visualizes this exact L1 → L2 Honcho → L3 GBrain → L4 Firewall/Sleep flow with Mermaid + SVG.)*
 
 ### ADR-005: Unified OpenTelemetry GenAI -> Self-Hosted Langfuse MIT Core
 - **Decision**: Fix `telemetry.nix` so the host OTel Collector (`:4318`) becomes the single telemetry spine for Hermes (read-only observer hooks), Pi Durable (task/tool wrappers), LiteLLM, and AGY stream-json adapters:

@@ -140,7 +140,7 @@ print(json.dumps({"type": "result", "result": "updated VALUE to 42"}))
             srv.server_close()
 
     def test_agy_acp_docs_cover_jetbrains_and_zed_workaround(self) -> None:
-        doc = (REPO_ROOT / "docs/agy-acp.md").read_text(encoding="utf-8")
+        doc = (REPO_ROOT / "layers/00-cyberia/01-docs/agy-acp.md").read_text(encoding="utf-8")
         self.assertIn("JetBrains", doc)
         self.assertIn("Zed", doc)
         self.assertIn("agy acp", doc)

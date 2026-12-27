@@ -1,7 +1,7 @@
 # Agent Layers Architecture Map (`70-agents`)
 
 > **Last updated:** 2026-12-27  
-> For full visual architecture diagrams (Mermaid + SVGs), see [`docs/architecture/01-system-topology.md`](../../../docs/architecture/01-system-topology.md) and [`docs/architecture/02-memory-and-context-lifecycle.md`](../../../docs/architecture/02-memory-and-context-lifecycle.md).
+> For full visual architecture diagrams (Mermaid + SVGs), see [`architecture/01-system-topology.md`](architecture/01-system-topology.md) and [`architecture/02-memory-and-context-lifecycle.md`](architecture/02-memory-and-context-lifecycle.md).
 
 ## Overview
 

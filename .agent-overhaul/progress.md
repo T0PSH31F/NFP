@@ -124,3 +124,8 @@
   - `./layers/00-cyberia/06-scripts/check-ports-drift.sh` -> **`PASS`**.
   - `./.agent-overhaul/init.sh` -> **`Overhaul cold-start check complete.` (`verified: 19, pending: 0`)**.
 - **Final Gate:** **STOPPED FOR FINAL SIGN-OFF.** Both repositories are clean and committed. Live `clan machines update` awaits explicit operator confirmation.
+
+## 2026-12-27 — Post-Phase-5 Dendritic Hygiene: Relocated `docs/` -> `layers/00-cyberia/01-docs/` & Added Option A README Branding
+- Relocated all tracked Phase 2/4 docs (`architecture/`, `OPERATING_PLAYBOOK.md`, `agy-acp.md`) into `layers/00-cyberia/01-docs/` and restored `docs/*` in `.gitignore` (`git ls-files docs/` empty).
+- Staged & optimized all 6 NFP fleet branding images (< 2 MiB each, 4.5 MiB total; `luffy-mascot.gif` preserved verbatim) under canonical `layers/00-cyberia/02-assets/branding/` (matching `layers/NUMBERING.md`).
+- Updated `README.md` with Option A artwork layout (hero banner, 2-column `luffy`/`sanji` mascot table, collapsible Diable Jambe & hi-res Luffy gallery, Jolly Roger footer) and synced all references in `AGENTS.md`, `layers/NUMBERING.md`, `01-docs/`, `tests/overhaul/test_agy_worktree_adapter.py`, and `scripts/verify_docs_and_svgs.py`.
