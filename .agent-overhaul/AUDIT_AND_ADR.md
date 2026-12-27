@@ -298,10 +298,36 @@ Legend:
 
 ---
 
-## 6. Open Questions & Pre-Phase-1 Operator Decisions
+## 6. Approved Amendments (Locked 2026-12-27)
 
-1. **Repo 2 Path**: Confirm `/home/t0psh31f/Clan/agent-os-flake` (`../agent-os-flake`) as a brand-new clean Git repository (superseding `../Jarvis`), and confirm decoupling `inputs.jarvis` from `NFP/all-layers.nix` once Phase 3 replaces `jarvis-pwa` on `sanji`.
-2. **Dirty Working Tree on `main`**: There are currently 4 modified tracked files (`.agents/memory/user_profile.md`, `AGENTS.md`, `layers/00-cyberia/03-treasure/secrets/cloudflared.yaml`, `layers/20-services/21-networking/portal/index.html`) plus untracked `.syncthing.flake.lock.tmp`. Should I leave/stash those or commit them cleanly before cutting `feat/agentic-layer-overhaul`?
-3. **Plaintext Password Leak**: `layers/00-cyberia/01-docs/agent-onboarding.md` (lines 266, 356–357) contains plaintext LUKS and root passwords. Confirm I should scrub those immediately in Phase 1/4 (and note whether git history scrub/password rotation is needed if the repo is pushed remotely).
-4. **Voice Engine Scope**: Confirm retaining `Starvox-64` (`:8880`) + `starvox-response-channel` + `wyoming` (`:10300`) + `voxtype-onnx` as Hermes's decoupled AsyncVoice module (and confirm whether `f5tts_server.py` + 34 `.wav` files should be archived outside Git or kept as an optional unit).
-5. **Dual-Engine Destructive Removal Gate**: Confirm that legacy services (`ExtremeRouter`, `OmniRoute`, `brain-service`, `honcho`, `polyfloor`, `opencode`, `claude-code`, `codex`, `aider`, `crush`, `dsh`, `kiro`, `nod`, `herdr`, `paperclip`, `aionui`, `mission-control`, `executor`, `hermes-workspace`, `hermes-ratchet`) will only be removed/disabled **after** their replacements pass all automated + live smoke checks and you grant explicit destructive-removal sign-off.
+Phase 0 was **APPROVED** with the following 8 mandatory amendments binding across Phases 1–5:
+
+1. **Amendment 1 — Phase 1A Day-1 Security & Secret Lockdown (Execute FIRST):**
+   - Immediately close global firewall openings and bind internal services strictly to `tailscale0` or `127.0.0.1`: `honcho :8000`, `omniroute :20128`, `hermes-workspace :3000`, `ai-packages.nix :3004`, `lead-triage-webhook :20131` (add constant-time Bearer/HMAC auth), `ntfy-sh :8099` (disable anonymous `read-write`, restrict to `tailscale0` + loopback), and `jev-exporter :20132` (run as unprivileged systemd user, not `root`).
+   - Eliminate persistent decrypted `/var/lib/omniroute/.env` — load router/agent secrets exclusively from `sops-nix` tmpfs (`/run/secrets`).
+   - Tighten `25-data/postgresql-vectordb.nix` `pg_hba.conf` to remove unauthenticated loopback `trust` for `brain_db`, `polyfloor`, and `paperclip`.
+   - Operator action reminder tracked in `progress.md`: rotate previously scrubbed LUKS/root passwords from commit `5a23bf56` if history was ever pushed remotely.
+2. **Amendment 2 — Strict Host Role Split (`luffy` Control Plane vs. `sanji` Thin Leaf):**
+   - **`luffy` (`100.64.0.3`, 62 GiB RAM):** Sole host for PostgreSQL 16 + `pgvector` (`max_connections = 250`, `shared_buffers = 4GB`), Unified LiteLLM Gateway, Inline Circuit Breakers, Host Credential Injection Proxy, GBrain MIT MCP memory, Pi Durable 24/7 kernel, Unified Command Center (`:3102` + `gate.nfp.nix`), OTel Collector (`:4318`, internal metrics `:8889`), and Langfuse MIT Core (`:3005`).
+   - **`sanji` (`100.64.0.6`, 16 GiB RAM, 6 GB VRAM):** Disable PostgreSQL, disable `magnitude-inference :11436`, fix `74-ai-infra/ollama.nix` (`pkgs.ollama-cuda` + `nfp.services.ollama.host = "sanji"` on `tailscale0` for `luffy`'s LiteLLM), and run only local `agy` CLI/ACP, thin Hermes shell pointed at `luffy`, `voxtype-onnx` PTT + `starvox-response-channel.py`, and `nfp-todo` Rofi UI.
+3. **Amendment 3 — Pragmatic Sandbox Tiering:**
+   - In Repo 1 (`NFP`) Phase 1: Pair Host-Side Credential Injection Proxy (`__CRED_*__` placeholder swap only on allowlisted outbound HTTPS hosts, default-deny egress) with hardened **`bwrap` (Landlock/seccomp-ready, proxy-only networking) and hardened Podman** as the working default across `luffy` & `sanji`.
+   - Keep `microvm.nix` (Firecracker/Cloud Hypervisor sharing host `/nix/store` RO via `virtio-fs`) as an **opt-in `luffy`-only high-isolation profile** in `NFP` (and flagship `agent-os.sandboxes` module in Repo 2 `../agent-os-flake` with `bwrap` fallback).
+4. **Amendment 4 — Pure MIT LiteLLM OSS + Full 23-Key Rotation Parity:**
+   - Strictly **MIT LiteLLM OSS** (zero Enterprise SSO/RBAC/UI dependencies).
+   - Migrate all verified SOPS keys from `78-llm-routers/router-secrets.nix` (explicitly adding `openrouter_api_key_{2,3}` + `cohere_api_key{,_2}`, `qwencloud_api_key`, `xiaomi_mimo_api_key_{wright,jasmine}`, and `sanji` Ollama; noting `cerebras_api_key_ll` is absent from `external_services.yaml` so `cerebras_api_key` serves Cerebras cleanly) into LiteLLM `model_list` groups for **70/20/10 tiered routing** (`tier-fast`, `tier-ops`, `tier-frontier`) with multi-key rotation (`simple-shuffle`/`least-busy`), `cooldown_time`, provider-native prompt caching, and automatic fallback chains.
+   - Enforce all deterministic circuit breakers & fixed `damage_control.py` (`active_overrides` enforcement) in our own synchronous inline pre-call middleware outside both LLM and LiteLLM Enterprise.
+   - Keep `70-jev/jev-engine :20130` strictly as discriminative System-1 classifier; retire `nfp-jev-classifier :20127` OpenAI chat proxy and disable `headroom-proxy :8789` on `luffy`.
+5. **Amendment 5 — Declarative Nix Packaging for Pi Durable & `:8766` Decoupling:**
+   - Immediately rename `pi-durable-runner.service :8766` -> `agentaflow-books-mcp.service` (keeping `:8766` and FastMCP interface intact for `~/Projects/Autonomous_Income/Books`).
+   - In Phase 2, package `@earendil-works/pi-durable` (TS) as a pure Nix derivation (`buildNpmPackage` / locked lockfile) wrapping WS `hello -> snapshot -> deltas` + `requestId`, Hermes MCP work-envelope bridge, `ExecStartPre` SQLite backups, `replay: "safe"` registry, and Memo Approval Hook.
+6. **Amendment 6 — Zero-Loss Calibre Migration & Explicit Layer 2 Observation Masking:**
+   - Build and run `migrate_calibre_to_gbrain` migrating the 208+ Calibre book corpus from `brain-service :8010` into Layer 3 GBrain (MIT) on `luffy`'s Postgres 16 + `pgvector`; keep `brain-service :8010` active until **5 representative retrieval queries** pass verification on GBrain.
+   - Implement Layer 2 Observation Masking concretely for Pi Durable's pre-model context transform (masking tool outputs older than 8–12 turns, `exclude_tools`, `clear_at_least`, plus 200k/250k pre-rot background compaction over immutable SQLite `search_history`), and pair Hermes with `context-mode` MCP in Phase 2.
+   - Layer 4 Write-Admission Firewall with provenance `(writer, timestamp, prompt_hash, source_uri)`, append-only supersession, prompt-injection rejection (raw URLs, code blocks, imperative instructions), and overnight sleep-time consolidation + read-only contradiction verifier auditing `MEMORY.md` (<=2,200 chars), `USER.md` (<=1,375 chars), and `SKILL.md` diffs in Git.
+7. **Amendment 7 — Hermes Declarative/Mutable Split & Single `todo.md` Watcher:**
+   - In Phase 2, remove `hermes-migrate` override clash: `/etc/hermes/config.yaml` strictly declarative; mutable state (`state.db`, `MEMORY.md`, `USER.md`, Git-tracked `SKILL.md`) under `/persist/var/lib/hermes`.
+   - Retire `hermes-ratchet.service` and make Pi Durable the sole watcher/dispatcher for `~/Notes/EverOS/todo.md`.
+8. **Amendment 8 — Verified Langfuse MIT Core + Clean Repo 2 Option Namespace:**
+   - Relocate `73-memory/langfuse.nix` -> `26-monitoring/langfuse.nix`, enforce **Langfuse MIT Core only** (`LANGFUSE_EE_LICENSE_KEY` unset, zero `/ee` features), add `observability.profile = "full" | "lightweight"`, fix `26-monitoring/telemetry.nix` (real `otlphttp/langfuse` HTTP `Basic base64(pk:sk)` + PII/secret redaction, VictoriaMetrics `:8428`, Loki `:3100`; move OTel internal metrics `:8888` -> `:8889`), and rewrite `langfuse-exporter :9898` to query ClickHouse `:8124`.
+   - Keep Repo 2 (`../agent-os-flake`) `services.agent-os.*` option namespace clean and NFP-agnostic with default `observability.profile = "lightweight"`.
