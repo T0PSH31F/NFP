@@ -82,3 +82,29 @@
   - `./layers/00-cyberia/06-scripts/check-ports-drift.sh` → **PASS**
   - `./layers/00-cyberia/06-scripts/nfp-check.sh eval all` → **`Evaluation succeeded.` (`luffy` + `sanji`)**
 - **READY FOR PHASE 3** in a fresh session (Unified Command Center `:3102` + `gate.nfp.nix`).
+
+## 2026-12-27 — Phase 4 Complete (1B Eva Theme + 2B Urgent Push Alerts + Cohesive Visual Architecture & Stale Doc Purge) — STOPPED FOR REVIEW
+- **Zero Personal Asset Deletions Enforced:** Zero files deleted (`git diff --diff-filter=D` empty). All 57 PDFs under `layers/00-cyberia/01-docs/Clan-Docs/`, all personal scripts under `layers/00-cyberia/06-scripts/`, and all disabled-by-default Nix modules remain untouched on disk. Live `clan machines update` intentionally deferred until after Phase 5.
+- **1. Commit 1 (`3d980b9d`) — `feat(command-center): add Eva telemetry skin, urgent push alerts & verify WS auth`:**
+  - **Eva Tactical Telemetry Skin (`1B`):** Updated `layers/70-agents/77-dash-desk-ui/command_center_ui/{index.html,app.css,app.js}` with `data-theme="eva"` default (`#07080A` / `#0D1014`, `#FF9E1B` tactical amber, `#2EE59D` phosphor emerald, `#FF4D5E`/`#FF7A85` crimson alerts, chamfered corner brackets, `tabular-nums`, `prefers-reduced-motion`, clean light theme toggle preserved). All Eva foreground/background & badge pairs verified **>= 6.49:1 WCAG AA** (`6.92:1`–`18.51:1`).
+  - **Urgent Push Alert Dispatcher (`2B`):** Added deduplicated `UrgentAlertDispatcher` in `command_center.py` + `urgentAlertChannels` (`ntfy`, `matrix`, `telegram`) in `agent-oversight.nix`, firing strictly on `Needs Approval` and `Breaker Tripped` with direct `https://gate.nfp.nix` deep link (zero pings on `Active` / `Completed Digest`).
+  - **Auth & WS Path Verified:** `wss://gate.nfp.nix/ws` passes Authentik `forward_auth` cleanly for browser/PWA sessions while local/tailnet CLI & alert clients (`approval-ui.py`, `glados-alert.py`, `nfp-gate` CLI/MCP) hit `:3102` directly without Authentik HTML redirects.
+  - **Memory Store Ground Truth Audited:** Confirmed GBrain (`:8012`) runs SQLite WAL + FTS5 (`12.23 MiB` `calibre_catalog` + 200-book LRU `calibre_deep`), Honcho (`:8000`) runs Postgres 16 + loopback Redis `:6379` routed to `:4005/v1` on `tier-fast`, and PostgreSQL 16 (`luffy:5432`) backs Langfuse/Honcho/Authentik/homelab services.
+- **2. Commit 2 — Cohesive Visual Architecture Suite & Stale Documentation Cleanup:**
+  - Removed `docs/*` from `.gitignore` so `docs/` is version-controlled cleanly.
+  - Authored 4 visual architecture & operator docs embedding both maintainable Mermaid sources and rendered, XML-verified Eva SVGs under `docs/architecture/diagrams/`:
+    - `docs/architecture/01-system-topology.md` + `01-system-topology.svg` (`1280x760`, 127 elements)
+    - `docs/architecture/02-memory-and-context-lifecycle.md` + `02-memory-and-context-lifecycle.svg` (`1280x720`, 78 elements)
+    - `docs/architecture/03-governance-and-security-boundaries.md` + `03-governance-and-security-boundaries.svg` (`1280x740`, 67 elements)
+    - `docs/OPERATING_PLAYBOOK.md` + `04-daily-operator-workflow.svg` (`1280x420`, 51 elements), cross-linked with `docs/agy-acp.md`
+  - **Deduplicated `.agents/memory/playbook.md`:** Reduced from `805 lines` (`128,389 bytes`, `734` raw rows) to **`98 lines` (`8,414 bytes`, `27` unique aggregated rows — 93.4% reduction)** while preserving all core architectural laws, weakness categories, and summed incident counts.
+  - **Updated Stale Prose & Registries:** Refreshed `README.md`, `AGENTS.md`, `layers/NUMBERING.md`, `layers/00-cyberia/01-docs/{ports,services,agent-layers,observability-coverage-matrix}.md`, and `layers/70-agents/{73-memory,74-ai-infra,76-orchestrators,77-dash-desk-ui,78-llm-routers}/README.md` (zero retired `nami`/`z0r0` active rows, zero port conflicts, `docs/agy-acp.md` linked from `README.md` and `docs/OPERATING_PLAYBOOK.md`).
+  - Added `scripts/verify_docs_and_svgs.py` to enforce link integrity, SVG XML/dimension/Mermaid parity, secret hygiene, stale host/port checks, and personal-asset preservation.
+- **3. Phase 4 Verification Receipts:**
+  - `python3 scripts/verify_docs_and_svgs.py` -> **`ok: true` (`17` docs checked, `44` relative links verified, `4/4` SVGs verified with Mermaid parity, `57` Clan-Docs PDFs preserved, `0` errors)**
+  - `python3 -m unittest discover -s tests/overhaul -v` -> **`60 / 60 PASSED`** (`14.197s`)
+  - `./layers/00-cyberia/06-scripts/check-ports-drift.sh` -> **`PASS: ports.md and Nix module defaults are aligned.`**
+  - `./.agent-overhaul/init.sh` -> **`Overhaul cold-start check complete.` (`15 verified / 4 pending` after Phase 4 update)**
+  - `./layers/00-cyberia/06-scripts/nfp-check.sh eval all` (`luffy` + `sanji`) -> **`==> Evaluation succeeded.`**
+  - `git diff --diff-filter=D --name-only` -> **empty (0 files deleted)**
+- **Next Gate:** **STOPPED AT END OF PHASE 4.** Awaiting operator review and approval before Phase 5 (`../agent-os-flake` commercial extraction).

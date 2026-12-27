@@ -34,7 +34,6 @@ agent-progress.md
 archive/
 .omo/
 session-state.json
-docs/*
 .slim/deepwork/
 sqlite_mcp_server.db
 dsh-*/

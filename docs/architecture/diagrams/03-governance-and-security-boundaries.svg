@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 740" width="1280" height="740" role="img" aria-labelledby="t3 d3">
+  <title id="t3">NFP Governance and Security Trust Boundaries</title>
+  <desc id="d3">Brain vs hands trust boundaries, Host Credential Injection Proxy, bwrap and Podman plus opt-in MicroVM sandboxing, synchronous inline circuit breakers, and end-to-end Pi Durable Memo Approval Gate with urgent push ping sequence.</desc>
+  <defs>
+    <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#FF9E1B"/>
+    </marker>
+    <marker id="a3g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2EE59D"/>
+    </marker>
+    <marker id="a3r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#FF7A85"/>
+    </marker>
+    <style>
+      .bg { fill: #07080A; }
+      .zone { fill: #0D1014; stroke: #5E6B7D; stroke-width: 1.5; rx: 4; }
+      .zone-r { fill: #14090C; stroke: #FF4D5E; stroke-width: 1.6; rx: 4; }
+      .zone-g { fill: #081510; stroke: #2EE59D; stroke-width: 1.5; rx: 4; }
+      .box { fill: #131820; stroke: #5E6B7D; stroke-width: 1.2; rx: 3; }
+      .box-a { fill: #1B150A; stroke: #FF9E1B; stroke-width: 1.4; rx: 3; }
+      .box-r { fill: #2A0C10; stroke: #FF4D5E; stroke-width: 1.4; rx: 3; }
+      .box-g { fill: #08291C; stroke: #2EE59D; stroke-width: 1.4; rx: 3; }
+      .h1 { font: 700 20px ui-monospace, Menlo, Consolas, monospace; fill: #F4F6F9; }
+      .h2 { font: 700 13px ui-monospace, Menlo, Consolas, monospace; fill: #FFB347; }
+      .lbl { font: 700 13px system-ui, -apple-system, sans-serif; fill: #F4F6F9; }
+      .sub { font: 400 11px ui-monospace, Menlo, Consolas, monospace; fill: #A8B3C2; }
+      .ok { font: 700 11px ui-monospace, Menlo, Consolas, monospace; fill: #2EE59D; }
+      .warn { font: 700 11px ui-monospace, Menlo, Consolas, monospace; fill: #FF7A85; }
+      .w { fill: none; stroke: #FF9E1B; stroke-width: 1.8; marker-end: url(#a3); }
+      .wg { fill: none; stroke: #2EE59D; stroke-width: 1.8; marker-end: url(#a3g); }
+      .wr { fill: none; stroke: #FF7A85; stroke-width: 1.8; stroke-dasharray: 5 3; marker-end: url(#a3r); }
+    </style>
+  </defs>
+
+  <rect class="bg" width="1280" height="740"/>
+  <text x="28" y="38" class="h1">03 // GOVERNANCE, CIRCUIT BREAKERS &amp; SECURITY TRUST BOUNDARIES</text>
+  <text x="28" y="58" class="sub">Brain vs. Hands Separation | Zero Secrets Inside Sandboxes | Tailscale0 + Authentik SSO | First-Committed-Wins Memo Gates</text>
+
+  <!-- TOP HALF: BRAIN VS HANDS BOUNDARY -->
+  <rect class="zone-g" x="24" y="76" width="580" height="270"/>
+  <text x="40" y="98" class="h2">PRIVILEGED HOST CONTROL PLANE ("BRAIN" // sops-nix + clan.core.vars)</text>
+  <rect class="box-a" x="40" y="112" width="548" height="68"/>
+  <text x="54" y="132" class="lbl">Host-Side Credential Injection Proxy (:8115)</text>
+  <text x="54" y="150" class="sub">Swaps __CRED_*__ placeholders ONLY for allowlisted HTTPS destinations</text>
+  <text x="54" y="166" class="warn">Default-Deny Egress: HTTP 403 for all non-allowlisted hosts</text>
+
+  <rect class="box-r" x="40" y="192" width="548" height="74"/>
+  <text x="54" y="212" class="lbl">Synchronous Inline Circuit Breakers (:4005, Outside LLM Control)</text>
+  <text x="54" y="230" class="sub">3-retry semantic loop halt | $3/$15 caps | 2.5x warn / 5x halt velocity</text>
+  <text x="54" y="246" class="sub">POST /v1/global-pause | Per-session Read-Only Kill Switch | damage_control.py</text>
+
+  <rect class="box" x="40" y="276" width="548" height="54"/>
+  <text x="54" y="296" class="lbl">Ingress &amp; Firewall Hardening</text>
+  <text x="54" y="314" class="ok">tailscale0 + loopback only | Caddy Authentik forward_auth on gate.nfp.nix</text>
+
+  <!-- UNTRUSTED HANDS -->
+  <rect class="zone-r" x="636" y="76" width="620" height="270"/>
+  <text x="652" y="98" class="h2">UNTRUSTED EXECUTION SANDBOXES ("HANDS" // ZERO RAW HOST SECRETS)</text>
+  <rect class="box" x="652" y="112" width="588" height="72"/>
+  <text x="666" y="132" class="lbl">Default Sandbox Tier: Hardened bwrap + Rootless Podman (luffy &amp; sanji)</text>
+  <text x="666" y="150" class="sub">Receives __CRED_*__ placeholders ONLY; proxy-only networking; Landlock/seccomp</text>
+  <text x="666" y="166" class="sub">AGY worktree adapter strips *_API_KEY, *_TOKEN, *_SECRET, AWS_*, SOPS_*</text>
+
+  <rect class="box" x="652" y="196" width="588" height="64"/>
+  <text x="666" y="216" class="lbl">High-Isolation Opt-In Tier: microvm.nix (luffy / Repo 2 flagship)</text>
+  <text x="666" y="234" class="sub">Firecracker / Cloud Hypervisor | RO /nix/store via virtio-fs | ephemeral overlayfs</text>
+
+  <rect class="box-r" x="652" y="272" width="588" height="58"/>
+  <text x="666" y="292" class="lbl">Zero Self-Approval Guarantee</text>
+  <text x="666" y="310" class="warn">Agent POSTs to /api/memos/*/decide or /api/actions/*/complete -&gt; HTTP 403</text>
+
+  <path class="w" d="M 652 146 L 588 146"/>
+  <path class="wr" d="M 652 228 L 588 228"/>
+
+  <!-- BOTTOM HALF: MEMO APPROVAL GATE + URGENT PUSH SEQUENCE -->
+  <rect class="zone" x="24" y="368" width="1232" height="348"/>
+  <text x="40" y="390" class="h2">END-TO-END MEMO APPROVAL GATE &amp; URGENT PUSH PING SEQUENCE</text>
+
+  <!-- Sequence Columns -->
+  <rect class="box-g" x="48" y="408" width="200" height="40"/>
+  <text x="72" y="433" class="lbl">Pi Durable (:8089)</text>
+  <line x1="148" y1="448" x2="148" y2="696" stroke="#5E6B7D" stroke-dasharray="4 4"/>
+
+  <rect class="box-a" x="328" y="408" width="240" height="40"/>
+  <text x="348" y="433" class="lbl">Command Center (:3102)</text>
+  <line x1="448" y1="448" x2="448" y2="696" stroke="#5E6B7D" stroke-dasharray="4 4"/>
+
+  <rect class="box-r" x="656" y="408" width="236" height="40"/>
+  <text x="676" y="433" class="lbl">2B Urgent Dispatcher</text>
+  <line x1="774" y1="448" x2="774" y2="696" stroke="#5E6B7D" stroke-dasharray="4 4"/>
+
+  <rect class="box" x="984" y="408" width="248" height="40"/>
+  <text x="1008" y="433" class="lbl">Operator (gate.nfp.nix)</text>
+  <line x1="1108" y1="448" x2="1108" y2="696" stroke="#5E6B7D" stroke-dasharray="4 4"/>
+
+  <!-- Step 1 -->
+  <path class="w" d="M 148 478 L 446 478"/>
+  <text x="162" y="472" class="sub">1. beforeTool parks task on api.memo + WS delta</text>
+
+  <!-- Step 2 -->
+  <path class="wr" d="M 448 518 L 772 518"/>
+  <text x="462" y="512" class="sub">2. Needs Approval -&gt; dedup (300s TTL)</text>
+
+  <!-- Step 3 -->
+  <path class="wr" d="M 774 556 L 1106 556"/>
+  <text x="788" y="550" class="sub">3. Push ping (ntfy/Matrix/TG) + gate.nfp.nix link</text>
+
+  <!-- Step 4 -->
+  <path class="wg" d="M 1108 602 L 450 602"/>
+  <text x="530" y="596" class="ok">4. Authentik SSO + CSRF + requestId: Approve / Reject / Approve Read-Only</text>
+
+  <!-- Step 5 -->
+  <path class="wg" d="M 448 644 L 150 644"/>
+  <text x="162" y="638" class="ok">5. POST /v1/memos/:taskId/decide -&gt; harness.signal(ApprovalDecision)</text>
+
+  <!-- Step 6 -->
+  <rect class="box-g" x="52" y="660" width="320" height="32"/>
+  <text x="64" y="680" class="ok">6. Task resumes cleanly (or Read-Only armed)</text>
+</svg>

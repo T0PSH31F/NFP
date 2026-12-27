@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 420" width="1280" height="420" role="img" aria-labelledby="t4 d4">
+  <title id="t4">NFP Daily Operator Workflow</title>
+  <desc id="d4">End-to-end daily workflow from Hermes voice or chat intake to herdr live PTY watching, urgent push triage in gate.nfp.nix, mid-flight steer and Read-Only Kill Switch, weekly memory Git diff audit, and post-Phase-5 deployment.</desc>
+  <defs>
+    <marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#FF9E1B"/>
+    </marker>
+    <style>
+      .bg { fill: #07080A; }
+      .step { fill: #0D1014; stroke: #5E6B7D; stroke-width: 1.5; rx: 4; }
+      .step-a { fill: #1B150A; stroke: #FF9E1B; stroke-width: 1.6; rx: 4; }
+      .step-g { fill: #08291C; stroke: #2EE59D; stroke-width: 1.5; rx: 4; }
+      .step-r { fill: #2A0C10; stroke: #FF4D5E; stroke-width: 1.5; rx: 4; }
+      .h1 { font: 700 20px ui-monospace, Menlo, Consolas, monospace; fill: #F4F6F9; }
+      .num { font: 700 12px ui-monospace, Menlo, Consolas, monospace; fill: #FFB347; }
+      .lbl { font: 700 14px system-ui, -apple-system, sans-serif; fill: #F4F6F9; }
+      .sub { font: 400 11px ui-monospace, Menlo, Consolas, monospace; fill: #A8B3C2; }
+      .w { fill: none; stroke: #FF9E1B; stroke-width: 2; marker-end: url(#a4); }
+    </style>
+  </defs>
+
+  <rect class="bg" width="1280" height="420"/>
+  <text x="28" y="38" class="h1">04 // DAILY OPERATOR WORKFLOW &amp; INTERVENTION LOOP</text>
+  <text x="28" y="58" class="sub">Zero Alert Fatigue: Quiet Ambient Inbox + Urgent Push Pings Only + Live PTYs in herdr</text>
+
+  <!-- Row 1: Steps 1-3 -->
+  <rect class="step-g" x="28" y="84" width="376" height="126"/>
+  <text x="44" y="108" class="num">STEP 01 // INTAKE</text>
+  <text x="44" y="130" class="lbl">Dictate or Chat with Hermes</text>
+  <text x="44" y="152" class="sub">Right-Alt PTT (voxtype-onnx) or hermes CLI</text>
+  <text x="44" y="170" class="sub">Hermes spawns bounded research or delegates</text>
+  <text x="44" y="188" class="sub">durable jobs -&gt; Pi Durable (:8089)</text>
+
+  <rect class="step" x="452" y="84" width="376" height="126"/>
+  <text x="468" y="108" class="num">STEP 02 // LIVE PTY WATCHING</text>
+  <text x="468" y="130" class="lbl">Monitor Live Terminals in herdr</text>
+  <text x="468" y="152" class="sub">herdr workspace focus &lt;session&gt;</text>
+  <text x="468" y="170" class="sub">Watch Hermes, Pi Durable &amp; AGY worktrees</text>
+  <text x="468" y="188" class="sub">Routine completions stay quiet in Inbox</text>
+
+  <rect class="step-r" x="876" y="84" width="376" height="126"/>
+  <text x="892" y="108" class="num">STEP 03 // URGENT PING TRIAGE</text>
+  <text x="892" y="130" class="lbl">Needs Approval or Breaker Tripped</text>
+  <text x="892" y="152" class="sub">Mobile push (ntfy / Matrix / Telegram)</text>
+  <text x="892" y="170" class="sub">Open https://gate.nfp.nix (Eva UI)</text>
+  <text x="892" y="188" class="sub">Inspect diff -&gt; Approve / Reject / Read-Only</text>
+
+  <!-- Row 2: Steps 4-6 -->
+  <rect class="step-a" x="28" y="256" width="376" height="126"/>
+  <text x="44" y="280" class="num">STEP 04 // MID-FLIGHT CONTROL</text>
+  <text x="44" y="302" class="lbl">/steer, Kill Switch &amp; Global Pause</text>
+  <text x="44" y="324" class="sub">Non-blocking /steer -&gt; Pi Durable :8089</text>
+  <text x="44" y="342" class="sub">Arm Read-Only Kill Switch (no restart)</text>
+  <text x="44" y="360" class="sub">Global Pause / Resume on :4005 breakers</text>
+
+  <rect class="step" x="452" y="256" width="376" height="126"/>
+  <text x="468" y="280" class="num">STEP 05 // LIBRARY &amp; MEMORY AUDIT</text>
+  <text x="468" y="302" class="lbl">Calibre 2-Tier &amp; Weekly Git Diffs</text>
+  <text x="468" y="324" class="sub">search_library -&gt; deep_index_book(id)</text>
+  <text x="468" y="342" class="sub">Review MEMORY.md / USER.md / SKILL.md diffs</text>
+  <text x="468" y="360" class="sub">Approve/Reject L2 Honcho &amp; L4 GBrain queue</text>
+
+  <rect class="step-g" x="876" y="256" width="376" height="126"/>
+  <text x="892" y="280" class="num">STEP 06 // VERIFY &amp; FLEET DEPLOY</text>
+  <text x="892" y="302" class="lbl">Post-Phase-5 Clan Cutover</text>
+  <text x="892" y="324" class="sub">nfp-check.sh eval all + check-ports-drift</text>
+  <text x="892" y="342" class="sub">Backup ExtremeRouter SQLite + check logins</text>
+  <text x="892" y="360" class="sub">clan machines update luffy &amp;&amp; update sanji</text>
+
+  <!-- Wires -->
+  <path class="w" d="M 404 147 L 452 147"/>
+  <path class="w" d="M 828 147 L 876 147"/>
+  <path class="w" d="M 1064 210 L 1064 234 L 216 234 L 216 256"/>
+  <path class="w" d="M 404 319 L 452 319"/>
+  <path class="w" d="M 828 319 L 876 319"/>
+</svg>

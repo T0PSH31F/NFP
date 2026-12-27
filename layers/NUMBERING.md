@@ -16,7 +16,7 @@
 | **40–49** | `40-desktop` | Wayland compositors (Hyprland, Niri, Umbriel), DE frameworks, tools | `49` |
 | **50–59** | `50-cli-tui-programs` | Shells (zsh, nushell), editors, TUI tools, zellij, prompts | `60` |
 | **60–69** | `60-gui-programs` | Browsers, media players, GUI dev tools, communication | `69` |
-| **70–79** | `70-agents` | AI agents (Hermes, OpenCode), MCP servers, skills registry | `77` |
+| **70–79** | `70-agents` | 3-Agent execution layer (Hermes, Pi Durable, AGY), memory, MCP, Command Center, gateway | `80` |
 | **80–89** | `80-lib` | Shared Nix functions, helpers, overlays, custom derivations | `86` |
 | **90–99** | `90-profiles` | System profiles and machine tag assignments | `91` |
 
@@ -52,7 +52,7 @@
 - `23-media`: Jellyfin, Sonarr, Radarr, Audio
 - `24-communication`: Matrix, Signal, Element
 - `25-data`: PostgreSQL, Vector DBs (ChromaDB, LokB, Qdrant), Restic backups, Redis
-- `26-monitoring`: Prometheus, Grafana, dashboards
+- `26-monitoring`: VictoriaMetrics, Loki, Grafana, OTel Collector (`:4318`/`:8889`), Langfuse MIT Core (`:3005`), ClickHouse exporter (`:9898`), Homepage, `ntfy-sh` (`:8099`)
 - `27-automation`: n8n, Home Assistant, Crawl4AI
 - `28-clan-services`: Clan module wrappers
 - `29-ci`: Continuous integration runners
@@ -101,16 +101,16 @@
 - `68-communication`: Discord, Telegram, Vesktop
 
 ### 70-agents
-- `71-harness`: Agent runtime harnesses (OpenCode, Hermes-Agent, Supergraph)
-- `72-voice`: Agent voice, ASR, TTS, Wyoming
-- `73-memory`: PKB, corpus, knowledge graph, memory vault, EverOS, brain-service, context-forge, GNO
-- `74-ai-infra`: Local LLM backends (Ollama, llama-cpp, llama-swap, vllm, localai) & sandbox
-- `75-mcp`: Shared Model Context Protocol servers (MCP catalog, Headroom, Mistral MCP)
-- `76-orchestrators`: Agent coordination & workflows (AionUI, LangGraph, Mission-Control, OpenCompany, Paperclip, Polyfloor)
-- `77-dash-desk-ui`: Web frontends & desktop UIs (Ollama-UI, Open-WebUI, SillyTavern, Cherry-Studio)
-- `78-llm-routers`: API routing & gateways (ExtremeRouter, FreeLLMAPI, FreeLLMPool, Kong, LiteLLM, Manifest, OmniRoute)
-- `79-skills`: Agent skills, catalog, master switches, productivity stubs (ai-packages, ai-services, Aider, Fabric AI, Jan, LM Studio, llm-agents, todo-system)
-- `70-jev`: Jev System-1 decision engine, router hooks, daemon pipelines, and CLI/TUI suites
+- `70-jev`: Jev System-1 discriminative decision engine (`:20130`), email/filesystem triage daemons, and CLI/TUI suites
+- `71-harness`: Agent runtime harnesses (Hermes `v1.1.1+`, Pi Durable TS `:8089`, unmodified AGY `1.5.29` + worktree adapter, `herdr`, CodeGraph)
+- `72-voice`: Agent voice, Wyoming STT/TTS, `voxtype-onnx` PTT, decoupled Starvox-64 / AsyncVoice (`:8880`)
+- `73-memory`: Unified 4-Layer Memory Plane — GBrain MIT (`:8012`, SQLite WAL+FTS5 + 2-tier Calibre isolation), Honcho (`:8000` + Redis `:6379` on `tier-fast`), Layer 4 firewall & sleep consolidation (`brain-service :8010` disabled)
+- `74-ai-infra`: Local GPU inference (`ollama-cuda :11434` on `sanji`), Host Credential Injection Proxy (`:8115`), hardened `bwrap`/Podman & opt-in `microvm.nix` sandboxes
+- `75-mcp`: Shared Model Context Protocol servers (`mcptoon`, `gbrain-mcp`, `honcho_remote_mcp`, `pi-durable-mcp`, `nfp-todo`, `nfp-gate` -> `:3102`, `phone-mcp`, `starvox-64`, `vaultwarden`)
+- `76-orchestrators`: Legacy orchestrator modules kept disabled (`enable = false`, zero deletions; superseded by Pi Durable `:8089` + Unified Command Center `:3102`)
+- `77-dash-desk-ui`: Unified Command Center (`luffy:3102` / `gate.nfp.nix`, Eva telemetry UI + Authentik SSO + 2B urgent push alerts), `approval-ui.py` watcher (`nfp-gate :3103` and `jarvis-pwa :8096` disabled)
+- `78-llm-routers`: Pluggable gateway (`gateway.nix`), Inline Circuit Breakers (`:4005/v1` + fixed `damage_control.py`), hardened ExtremeRouter (`127.0.0.1:20128` on `luffy`), Pure MIT LiteLLM OSS (`:4000`, Repo 2)
+- `79-skills`: Declarative NFP domain skills, RTK/Ponytail/AntiSlop/ECC skills, `nix-skills`, `todo-system` (Rofi + `enableWebUi = false`)
 
 ### 80-lib
 - `81-helpers`: mkDendriticModule & functional lib

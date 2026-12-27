@@ -49,19 +49,28 @@ Configuration logic is strictly compartmentalized across 10 numbered layers. See
 
 ## 🤖 AI Swarm Control Plane & Agent Ecosystem
 
-NFP includes a production-grade multi-agent autonomous framework structured across tiers 70–79:
+NFP operates a strict **3-Agent Non-Overlapping Architecture** structured across tiers `70-agents` (with full visual diagrams in [docs/architecture/01-system-topology.md](docs/architecture/01-system-topology.md)):
 
-* **Voice-to-Voice AI & Dictation (`72-voice`)**:
-  - **Aperture Science Neural Voice:** Fully local GLaDOS vocal synthesis via Piper ONNX (`glados-speak`, `glados-tts-cli`) and `hermes-live-voice`.
-  - **Global Push-to-Talk Dictation (`voxtype-onnx`):** `Right Alt` push-to-talk running **NVIDIA Parakeet TDT 0.6B v3 (`int8`)** on CPU AVX2 via `onnxruntime` (with `small.en` CPU Whisper fallback) and `wtype` Wayland injection.
-  - **Voice Chamber Shortcuts:** `Super + V` (`glados-ptt`), `Super + Shift + V` (`glados-voice --tui`), and `Super + Shift + A -> V/D`.
-* **Agent Harnesses (`71-harness`)**: Hermes Agent Gateway (`:8085`), `pi-durable-daemon` (`:8089`), OpenCode, Antigravity IDE (`agy`), Claude Code, Codex, Kiro CLI, Herdr.
-* **LLM Routing & Token Guard (`78-llm-routers`, `70-jev`)**: `nfp-jev-classifier` (`:20127` System-1 pre-flight proxy), `ExtremeRouter` (`:20128` on `luffy`), `OmniRoute` (`:20129` on `luffy`).
-* **Autonomous Email Triage (`70-jev`)**: Himalaya IMAP daemon + Jev Engine (`:20130`) sorting messages into domain anchors with proactive GLaDOS vocal alerts.
-* **Memory & PKB (`73-memory`)**: `brain-service` (`:8010` on `luffy`, FastAPI + pgvector + MCP), `Honcho` (`luffy`), `GNO`, `Langfuse` (`:3005` on `luffy`).
-* **Inference Runtimes (`74-ai-infra`)**: Ollama (`:11434` CUDA on `sanji` RTX 1000 Ada and `luffy`), `llama.cpp`, `vLLM`.
-* **Orchestration & UIs (`76-orchestrators`, `77-dash-desk-ui`)**: Single-instance `Paperclip` (`:3101`), `AionUI` (`:3006`), `Mission Control` (`:3099`), and `Polyfloor` (`:7777`) on `luffy` with fleet client wiring; `Jarvis PWA` (`:8096`) on `sanji`.
-* **MCP Control Surface (`75-mcp`)**: `mcptoon` gateway unifying `mcp-nixos`, `nfp-todo`, `brain`, `nfp-dashboard`, `phone-mcp` (`chopper`), and `pi-a2a`.
+* **1. Conversational Front Door & Voice (`71-harness/hermes`, `72-voice`)**:
+  - **Hermes Agent `v1.1.1+` (`:8085`)**: Declarative `/etc/hermes/config.yaml` with bounded research subagents (`max_spawn_depth: 1`, `max_concurrent_children: 3`, `max_steps: 20`, `subagent_auto_approve: false`), official Layer 2 Honcho `MemoryProvider`, and decoupled **Starvox-64 / AsyncVoice (`:8880`)** + local GLaDOS Piper neural synthesis.
+  - **Global Push-to-Talk Dictation (`voxtype-onnx`)**: `Right Alt` push-to-talk running **NVIDIA Parakeet TDT 0.6B v3 (`int8`)** on CPU AVX2 + Wayland injection (`Super + V` for `glados-ptt`).
+* **2. 24/7 Durable Workflow Kernel (`71-harness/pi-durable-ts.nix`, `services/pi-durable/`)**:
+  - Pure Nix `@earendil-works/pi-durable@1.12.0` (MIT TS, `:8089`) with SQLite WAL + `ExecStartPre` backups, explicit `replay: "safe"` tool audit, Memo Approval Hook, live `/v1/steer` + `/v1/read-only`, and sole watcher of `~/Notes/EverOS/todo.md`.
+* **3. Surgical Coding Worker (`71-harness/antigravity.nix`, `agy_worktree_adapter.py`)**:
+  - Unmodified `agy` (`1.5.29`) strictly inside isolated git worktrees (`agy -p --sandbox --mode accept-edits --effort high --output-format stream-json`) with stripped host secrets + independent Evaluator verification gate, plus IDE `agy acp` support ([docs/agy-acp.md](docs/agy-acp.md)).
+* **Dual Oversight Surfaces (`herdr` + Unified Command Center `77-dash-desk-ui`)**:
+  - **`herdr`**: Primary daily live PTY/terminal multiplexer for active agent sessions.
+  - **Unified Command Center (`luffy:3102` / `https://gate.nfp.nix`)**: Consolidates `agent-oversight`, `nfp-gate`, and `approval-ui.py` into ONE lean Evangelion Tactical Telemetry (`data-theme="eva"`) control plane behind Tailscale + Authentik SSO, with `hello -> snapshot -> deltas` WebSocket, `requestId` idempotency, and urgent-only push alerts (`Needs Approval` / `Breaker Tripped` only). Redundant UIs (`nfp-gate :3103`, `hermes-dashboard :9119`, `jarvis-pwa :8096`, `nfp-todo-web :8765`) are cleanly disabled via `enable = false`.
+* **Pluggable LLM Gateway & Inline Circuit Breakers (`78-llm-routers`, `70-jev`)**:
+  - Synchronous inline `/v1` circuit-breaker middleware (`luffy:4005`, `tailscale0`: 3-retry loop halt, `$3/$15` caps, `2.5x/5x` velocity, Global Pause, fixed `damage_control.py`) fronting hardened `ExtremeRouter` (`127.0.0.1:20128` on `luffy`, with pure MIT `LiteLLM OSS :4000` preserved for Repo 2) and `sanji:11434` `pkgs.ollama-cuda`.
+  - `jev-engine` (`:20130`) handles discriminative System-1 email & filesystem triage (`nfp-jev-classifier :20127` chat proxy disabled).
+* **Unified 4-Layer Memory & Observability (`73-memory`, `26-monitoring`)**:
+  - **Layer 1**: Cache-frozen `MEMORY.md` (`<= 2,200` chars) + `USER.md` (`<= 1,375` chars).
+  - **Layer 2**: **Honcho (`:8000` + Redis `:6379`)** routed to `:4005/v1` on **`tier-fast`** + Pi Durable `$0` Observation Masking.
+  - **Layer 3**: **GBrain MIT (`:8012`, SQLite WAL + FTS5)** project vault strictly isolated from 2-tier Calibre (`calibre_catalog` metadata-only `12.23 MiB` via `search_library`, plus lazy `deep_index_book` into 200-book LRU `calibre_deep`).
+  - **Layer 4**: Write-Admission Firewall + overnight Sleep Consolidation (strictly skipping `calibre_*`).
+  - **Observability**: OTel Collector (`:4318`, metrics `:8889`) with PII redaction -> **Langfuse MIT Core (`:3005`, zero `/ee`)** + ClickHouse (`:8124`) + `langfuse-exporter` (`:9898`) -> VictoriaMetrics (`:8428`), Loki (`:3100`), Grafana (`:3008`).
+* **MCP Control Surface (`75-mcp`)**: `mcptoon` gateway unifying `mcp-nixos`, `nfp-todo`, `gbrain` (`gbrain_search`, `search_library`, `deep_index_book`), `honcho`, `pi-durable-mcp`, `nfp-gate` (`:3102`), `agentaflow-books-mcp` (`:8766`), `starvox-64`, `phone-mcp` (`chopper`), and `codegraph`.
 
 ---
 
@@ -96,18 +105,19 @@ clan machines update luffy
 
 ## 📚 Core System Documentation
 
-Detailed technical references are maintained under `layers/00-cyberia/01-docs/`:
+Visual architecture diagrams and operator guides live under `docs/`, with deep service references under `layers/00-cyberia/01-docs/`:
 
+* **[01-system-topology.md](docs/architecture/01-system-topology.md)** — Fleet topology, 3-agent split, dual `herdr` + Command Center oversight, gateway & OTel spine (Mermaid + SVG)
+* **[02-memory-and-context-lifecycle.md](docs/architecture/02-memory-and-context-lifecycle.md)** — 4-Layer Memory Plane, Honcho `tier-fast`, GBrain + 2-tier Calibre isolation (Mermaid + SVG)
+* **[03-governance-and-security-boundaries.md](docs/architecture/03-governance-and-security-boundaries.md)** — Brain vs. hands isolation, `:8115` Credential Proxy, `:4005` Circuit Breakers & Memo Approval Gate (Mermaid + SVG)
+* **[OPERATING_PLAYBOOK.md](docs/OPERATING_PLAYBOOK.md)** — Daily operator workflows, `herdr`, `gate.nfp.nix`, `search_library`/`deep_index_book`, and Clan cutover checklist (Mermaid + SVG)
+* **[agy-acp.md](docs/agy-acp.md)** — Unmodified `agy acp` setup for JetBrains & Zed (including `AGY_ENABLE_SHARED_SERVER=1` workaround)
 * **[INDEX.md](layers/00-cyberia/01-docs/INDEX.md)** — Documentation index & Tailnet topology map
 * **[agent-onboarding.md](layers/00-cyberia/01-docs/agent-onboarding.md)** — Architectural blueprint & system boot sequence
-* **[agent-layers.md](layers/00-cyberia/01-docs/agent-layers.md)** — 70-agents tier request flows, host mapping, and port table
-* **[tag-matrix.md](layers/00-cyberia/01-docs/tag-matrix.md)** — Machine × Tag profile matrix and rationale
-* **[harness.md](layers/00-cyberia/01-docs/harness.md)** — Harness specification & session verification workflow
-* **[ai-stack.md](layers/00-cyberia/01-docs/ai-stack.md)** — Complete AI infrastructure & MCP server map
+* **[agent-layers.md](layers/00-cyberia/01-docs/agent-layers.md)** — 70-agents tier request flows, host mapping, and active port table
 * **[ports.md](layers/00-cyberia/01-docs/ports.md)** — Fleet port allocation registry
 * **[services.md](layers/00-cyberia/01-docs/services.md)** — Active service URLs & endpoints
-* **[deployment.md](layers/00-cyberia/01-docs/deployment.md)** — Deployment commands & CI/CD workflows
-* **[herdr-fleet.md](layers/00-cyberia/01-docs/herdr-fleet.md)** — Multi-node persistent agent workspaces (`sanji`, `luffy`, `chopper`)
+* **[observability-coverage-matrix.md](layers/00-cyberia/01-docs/observability-coverage-matrix.md)** — Fleet OTel, Langfuse MIT, VictoriaMetrics, Loki & Grafana coverage
 * **[NUMBERING.md](layers/NUMBERING.md)** — Canonical layer numbering standard & CI governance
 
 ---

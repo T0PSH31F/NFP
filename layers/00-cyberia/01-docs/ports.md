@@ -1,6 +1,6 @@
 # Port Allocation Registry
 
-> **Last updated:** 2026-12-18  
+> **Last updated:** 2026-12-27  
 > **Purpose:** Canonical reference for all network port allocations across the active fleet (`luffy`, `sanji`) to prevent conflicts.  
 > **NOTE:** This port allocation registry MUST be regenerated/updated whenever service port assignments or module defaults change. Validate with `layers/00-cyberia/06-scripts/check-ports-drift.sh`.
 
@@ -27,26 +27,27 @@
 | **1055** | Tailscale Sidecar SOCKS5| luffy  | `layers/20-services/21-networking/tailscale-sidecar.nix` | Isolated SOCKS5 proxy listener (`127.0.0.1:1055`) |
 | **1056** | Tailscale Sidecar HTTP  | luffy  | `layers/20-services/21-networking/tailscale-sidecar.nix` | Isolated HTTP proxy listener (`127.0.0.1:1056`) |
 | **1080** | sing-box SOCKS5        | luffy  | `machines/luffy/default.nix`                       | Authenticated loopback SOCKS5 for `socks-tunnel` (`127.0.0.1:1080`) |
-| **3000** | Hermes Workspace       | Both   | `layers/70-agents/71-harness/hermes/workspace.nix` | Hermes Agent Web GUI            |
+| **3000** | Hermes Workspace (disabled) | Both   | `layers/70-agents/71-harness/hermes/workspace.nix` | Disabled (`enable = false`); superseded by Unified Command Center `:3102` |
 | **3002** | AdGuard Web            | luffy  | `layers/20-services/21-networking/adguard.nix`    | AdGuard Admin Dashboard         |
 | **3005** | Langfuse MIT Core      | luffy  | `layers/20-services/26-monitoring/langfuse.nix`   | LLM Observability & OTel Traces (MIT Core, ClickHouse + Valkey + MinIO on `/storage`) |
-| **3006** | AionUI                 | luffy  | `layers/70-agents/76-orchestrators/aionui.nix`    | AI Cowork Web Interface (clients on `sanji`) |
-| **3007** | Homepage Dashboard     | luffy  | `layers/20-services/26-monitoring/homepage-dashboard.nix` | Unified Fleet Command Center |
+| **3006** | AionUI (disabled)      | luffy  | `layers/70-agents/76-orchestrators/aionui.nix`    | Disabled (`enable = false`); kept on disk |
+| **3007** | Homepage Dashboard     | luffy  | `layers/20-services/26-monitoring/homepage-dashboard.nix` | Homelab Service Portal |
 | **3008** | Grafana                | luffy  | `layers/20-services/26-monitoring/monitoring.nix` | System Observability Dashboard  |
 | **3011** | DSH Web UI             | Both   | `layers/70-agents/71-harness/dsh.nix`             | DSH web service (moved from :3007) |
 | **3012** | Karakeep               | luffy  | `layers/20-services/24-communication/karakeep.nix`| Bookmark manager (moved from :3007) |
 | **3050** | Headplane              | luffy  | `machines/luffy/default.nix`                       | Headscale Web UI                |
-| **3099** | Mission Control        | luffy  | `layers/70-agents/76-orchestrators/mission-control.nix` | Fleet Agent Control Dashboard (clients on `sanji`) |
+| **3099** | Mission Control (disabled) | luffy  | `layers/70-agents/76-orchestrators/mission-control.nix` | Disabled (`enable = false`); kept on disk |
 | **3100** | Loki                   | luffy  | `layers/20-services/26-monitoring/monitoring.nix` | Log Aggregation Backend         |
-| **3101** | Paperclip              | luffy  | `layers/70-agents/76-orchestrators/paperclip.nix` | Multi-agent Task Queue Engine (clients on `sanji`) |
-| **3102** | Unified Command Center | luffy  | `layers/70-agents/77-dash-desk-ui/agent-oversight.nix` | Consolidated Inbox, Memos, `/steer`, Kill Switch, Spend & Memory (`gate.nfp.nix` behind Authentik) |
+| **3101** | Paperclip (disabled)   | luffy  | `layers/70-agents/76-orchestrators/paperclip.nix` | Disabled (`enable = false`); kept on disk |
+| **3102** | Unified Command Center | luffy  | `layers/70-agents/77-dash-desk-ui/agent-oversight.nix` | Consolidated Inbox, Memos, `/steer`, Kill Switch, Spend, Memory & Urgent Push (`gate.nfp.nix` behind Authentik) |
 | **3103** | NFP Gate (disabled)    | luffy  | `layers/70-agents/77-dash-desk-ui/nfp-gate.nix` | Disabled (`enable = false`); consolidated into Unified Command Center `:3102` (CLI/MCP compat preserved) |
-| **3456** | GNO                    | luffy  | `layers/70-agents/73-memory/gno.nix`              | Knowledge Graph & Hybrid Search |
+| **3456** | GNO (disabled)         | luffy  | `layers/70-agents/73-memory/gno.nix`              | Disabled (`enable = false`); kept on disk |
 | **3457** | YourSpotify Client     | luffy  | `layers/20-services/24-communication/your-spotify.nix` | Spotify Listening Analytics UI  |
 | **3458** | YourSpotify API        | luffy  | `layers/20-services/24-communication/your-spotify.nix` | Spotify Listening Analytics API (moved from :3456) |
-| **4000** | LiteLLM Gateway        | luffy  | `layers/70-agents/78-llm-routers/litellm.nix`     | Pure MIT LiteLLM OSS Unified 70/20/10 LLM Gateway |
-| **4005** | Agent Guardrails       | luffy  | `layers/70-agents/78-llm-routers/guardrails.nix`  | Deterministic Inline Runtime Circuit Breakers & Damage Control Guard |
+| **4000** | LiteLLM Gateway (opt-in) | luffy  | `layers/70-agents/78-llm-routers/litellm.nix`     | Pure MIT LiteLLM OSS Gateway (`gateway.backend = "litellm"`; preserved for Repo 2) |
+| **4005** | Agent Guardrails       | luffy  | `layers/70-agents/78-llm-routers/guardrails.nix`  | Deterministic Inline Runtime Circuit Breakers (`$3/$15`, `2.5x/5x`, 3-retry, `/v1/global-pause`) |
 | **4310** | Nod (n8n Labs)         | luffy  | `layers/70-agents/71-harness/nod.nix`              | Personal AI Agent Server & Sandbox UI |
+| **4318** | OTel Collector (HTTP)  | Both   | `layers/20-services/26-monitoring/telemetry.nix`  | OTLP HTTP receiver -> Langfuse (`:3005`), VictoriaMetrics (`:8428`), Loki (`:3100`) |
 | **5000** | Harmonia Nix Cache     | luffy  | `layers/20-services/28-clan-services/`             | Binary Cache Server             |
 | **5050** | Kavita                 | luffy  | `layers/20-services/26-monitoring/`                | E-book & Digital Library        |
 | **5432** | PostgreSQL             | Both   | `layers/20-services/25-data/postgresql-vectordb.nix` | Relational & pgvector Database |
@@ -54,25 +55,26 @@
 | **5680** | OpenCompany UI         | luffy  | `layers/70-agents/76-orchestrators/opencompany.nix`| AI Org Web Interface            |
 | **5681** | OpenCompany Backend    | luffy  | `layers/70-agents/76-orchestrators/opencompany.nix`| AI Org Python Server            |
 | **6080** | Camofox VNC            | Both   | `layers/20-services/24-communication/camofox-browser.nix` | Anti-bot Browser VNC Viewport |
+| **6379** | Redis (Honcho)         | luffy  | `layers/70-agents/73-memory/honcho.nix`            | Loopback Redis cache for Honcho (`127.0.0.1:6379`) |
 | **6380** | Nextcloud              | luffy  | `layers/20-services/25-data/nextcloud.nix`         | Cloud File Synchronization      |
 | **6381** | Redis (Authentik)      | luffy  | `layers/20-services/21-networking/authentik.nix`   | Dedicated Redis session store   |
 | **6767** | Bazarr                 | luffy  | `layers/20-services/23-media/media-stack.nix`     | Subtitle Manager                |
 | **6800** | Aria2                  | luffy  | `layers/20-services/23-media/download-clients.nix`| Download Daemon RPC             |
 | **7119** | CalibreWeb             | luffy  | `layers/20-services/23-media/calibre-web.nix`     | E-book Web Reader               |
 | **7120** | Jellystat              | luffy  | `layers/20-services/23-media/jellystat.nix`       | Jellyfin Analytics & Stats      |
-| **7777** | Polyfloor API          | luffy  | `layers/70-agents/76-orchestrators/polyfloor.nix` | Polyfloor FastAPI (Tailnet-only `luffy.nfp.nix:7777`) |
+| **7777** | Polyfloor API (disabled) | luffy  | `layers/70-agents/76-orchestrators/polyfloor.nix` | Disabled (`enable = false`); kept on disk |
 | **7878** | Radarr                 | luffy  | `layers/20-services/23-media/media-stack.nix`     | Movie Management                |
-| **8000** | Honcho                 | luffy  | `layers/70-agents/73-memory/honcho.nix`           | Longitudinal User/Session Memory|
+| **8000** | Honcho                 | luffy  | `layers/70-agents/73-memory/honcho.nix`           | Layer 2 Dialectic Memory on `tier-fast` (`127.0.0.1` + `tailscale0`, Redis `:6379`) |
 | **8008** | Matrix Synapse         | luffy  | `machines/luffy/default.nix`                       | Matrix Federation & Homeserver  |
-| **8010** | Brain Service          | luffy  | `layers/70-agents/73-memory/brain-service.nix`    | Personal Knowledge Base RAG API (staged until GBrain cutover) |
-| **8012** | GBrain Memory (MIT)    | luffy  | `layers/70-agents/73-memory/gbrain.nix`           | Unified 4-Layer Memory Plane & Write-Admission Firewall |
+| **8010** | Brain Service (disabled) | luffy  | `layers/70-agents/73-memory/brain-service.nix`    | Disabled (`enable = false`); kept on disk for `ingest_calibre_ai.py` |
+| **8012** | GBrain Memory (MIT)    | luffy  | `layers/70-agents/73-memory/gbrain.nix`           | Layer 3 SQLite WAL + FTS5 Memory Plane + 2-tier Calibre isolation (`calibre_catalog` + 200-book LRU `calibre_deep`) |
 | **8080** | Signal CLI             | Both   | `layers/20-services/24-communication/`             | Signal Messenger REST Daemon    |
 | **8081** | SABnzbd                | luffy  | `layers/20-services/23-media/usenet.nix`           | Usenet download client          |
 | **8082** | Homepage Dashboard (alt)| luffy | `layers/20-services/26-monitoring/`                | Internal Dashboard Port         |
 | **8084** | Paperless-ngx          | luffy  | `machines/luffy/default.nix`                       | Document Archival System        |
 | **8085** | Hermes Agent Gateway   | Both   | `layers/70-agents/71-harness/hermes/hermes.nix`   | Hermes Agent MCP Control Gateway|
 | **8086** | Headscale              | luffy  | `layers/20-services/21-networking/headscale.nix`  | Tailscale Control Plane         |
-| **8089** | Pi Durable Daemon      | Both   | `layers/70-agents/71-harness/pi-coding-agent.nix` | 24/7 Durable Pi Coding Agent    |
+| **8089** | Pi Durable Daemon      | Both   | `layers/70-agents/71-harness/pi-durable-ts.nix`   | `@earendil-works/pi-durable@1.12.0` TS workflows, Memos & sole `todo.md` watcher |
 | **8095** | qBittorrent WebUI      | luffy  | `layers/20-services/23-media/download-clients.nix`| Torrent Client Web Interface    |
 | **8096** | Jellyfin               | luffy  | `media-stack.nix` (`luffy`) / `jarvis-pwa` disabled (`sanji`)| Jellyfin (`luffy`); `jarvis-pwa` disabled on `sanji` (`enable = false`) |
 | **8098** | RomM                   | luffy  | `layers/20-services/23-media/romm.nix`             | ROM Manager & Web Emulator      |
@@ -113,11 +115,12 @@
 | **10200**| Wyoming Piper          | Both   | `layers/70-agents/72-voice/wyoming.nix`           | Wyoming TTS Endpoint            |
 | **10300**| Wyoming Whisper        | Both   | `layers/70-agents/72-voice/wyoming.nix`           | Wyoming STT Endpoint            |
 | **10400**| Wyoming OpenWakeWord   | Both   | `layers/70-agents/72-voice/wyoming.nix`           | Wyoming Wake Word Endpoint      |
-| **11434**| Ollama                 | Both   | `layers/70-agents/74-ai-infra/ollama.nix`         | Local LLM Inference Engine      |
+| **11434**| Ollama (CUDA)          | sanji  | `layers/70-agents/74-ai-infra/ollama.nix`         | Local CUDA LLM Inference (`pkgs.ollama-cuda`, `nfp.services.ollama.host = "sanji"`) |
 | **13378**| Audiobookshelf         | luffy  | `layers/20-services/23-media/nixarr.nix`          | Audiobooks & Podcasts Server    |
-| **20127**| Jev Router Pre-Flight  | Both   | `layers/70-agents/78-llm-routers/jev.nix`         | System-1 pre-flight proxy → `luffy:20128` |
-| **20128**| ExtremeRouter          | luffy  | `layers/70-agents/78-llm-routers/extreme-router.nix` | Primary LLM router — 154+ providers, compression + OTel |
-| **20129**| OmniRoute              | luffy  | `layers/70-agents/78-llm-routers/omniroute.nix`   | Fallback LLM router & quota engine |
+| **19999**| Netdata                | Both   | `layers/20-services/26-monitoring/`               | Real-time 1s Host Telemetry (replaces purged Glances) |
+| **20127**| Jev Router Pre-Flight (disabled) | Both | `layers/70-agents/78-llm-routers/jev.nix` | Disabled (`enable = false`); superseded by `:4005` -> `:20128` |
+| **20128**| ExtremeRouter          | luffy  | `layers/70-agents/78-llm-routers/extreme-router.nix` | Primary LLM router (`127.0.0.1` + `tailscale0` only, OTel -> `:4318`) |
+| **20129**| OmniRoute (disabled)   | luffy  | `layers/70-agents/78-llm-routers/omniroute.nix`   | Disabled (`enable = false`); kept on disk |
 | **20130**| Jev Engine             | Both   | `layers/70-agents/70-jev/jev-engine.nix`          | Jev System-1 decision & email triage daemon |
 | **20131**| Lead Triage Webhook    | luffy  | `layers/20-services/22-ai/lead-triage-webhook.nix`| Inbound lead qualification webhook |
 | **20132**| Jev Metrics Exporter   | luffy  | `layers/20-services/26-monitoring/jev-exporter.nix`| Jev System-1 Prometheus exporter |
@@ -133,7 +136,6 @@
 | **32784**| MaxKB                  | luffy  | `layers/20-services/26-monitoring/`                | Knowledge Base AI System        |
 | **32790**| SimStudio              | luffy  | `machines/luffy/containers.nix`                    | Multi-agent Workflow Sandbox    |
 | **51820**| WireGuard VPN          | Both   | `clan.nix`                                         | Encrypted Mesh VPN Port         |
-| **61208**| Glances Web Stats      | Both   | `layers/20-services/26-monitoring/`                | Glances Web Performance Monitor |
 
 ---
 

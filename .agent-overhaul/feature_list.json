@@ -213,7 +213,7 @@
         "Root README.md, AGENTS.md, layers/NUMBERING.md, and layers/00-cyberia/01-docs/{ports,services}.md updated with zero broken links"
       ],
       "verification_command": "python3 scripts/verify_docs_and_svgs.py && ./layers/00-cyberia/06-scripts/check-ports-drift.sh",
-      "status": "pending"
+      "status": "verified"
     },
     {
       "id": "p5-repo2-scaffold-and-license-compliance",

@@ -22,9 +22,10 @@ Never mark work complete without recorded evidence. Never expand scope mid-sessi
 
 ## 1. Documentation — Read, Refer, Update
 
-The `layers/00-cyberia/01-docs/` directory is the canonical knowledge base.
-- **Key Docs**: `AGENT_ONBOARDING.md` (system overview & boot flow), `harness.md` (harness spec & workflow), `ports.md` (port allocation registry), `services.md` (service ports & URLs), `deployment.md` (deployment commands).
-- **Rules**: Read before changing; update when modifying features/services; check `.agents/rules/` for triggered rules (`clan-architecture.md`, `mcp-nixos-bible.md`, `nix-build-safety.md`, `organization.md`, `recovery.md`).
+Visual architecture diagrams & operator guides live under `docs/`; canonical port/service references live under `layers/00-cyberia/01-docs/`.
+- **Visual Architecture & Playbook**: `docs/architecture/01-system-topology.md`, `docs/architecture/02-memory-and-context-lifecycle.md`, `docs/architecture/03-governance-and-security-boundaries.md`, `docs/OPERATING_PLAYBOOK.md`, `docs/agy-acp.md`.
+- **Key Reference Docs**: `layers/00-cyberia/01-docs/agent-onboarding.md`, `harness.md`, `ports.md`, `services.md`, `agent-layers.md`, `observability-coverage-matrix.md`, `deployment.md`.
+- **Rules**: Read before changing; update when modifying features/services; check `.agents/rules/` for triggered rules (`clan-architecture.md`, `mcp-nixos-bible.md`, `nix-build-safety.md`, `nix-resource-safety.md`, `organization.md`, `recovery.md`).
 
 ---
 
@@ -69,9 +70,12 @@ clan machines update luffy     # update homelab server & AI control plane
 
 ## 6. AI Infrastructure Overview
 
-- **70-agents Subsystem**: Structured across `71-harness` (agents/IDEs), `72-voice` (speech engines), `73-memory` (RAG/PKB), `74-ai-infra` (inference), `75-mcp` (tool catalog), `76-orchestrators` (swarms), `77-dash-desk-ui` (chat UIs), `78-llm-routers` (gateways), `79-skills` (packages/skills).
-- **OpenCode**: `layers/70-agents/71-harness/opencode.nix` (skills: `./opencode/skills`, agents: `./opencode/agents`).
-- **Hermes-Agent**: `layers/70-agents/71-harness/hermes/hermes.nix` (gateway `:8085`, browser `:9377`, dashboard `:9119`).
+- **Strict 3-Agent Architecture (`70-agents`)**:
+  - **Hermes Agent `v1.1.1+`**: `layers/70-agents/71-harness/hermes/hermes.nix` (gateway `:8085`, browser `:9377`, decoupled Starvox-64 `:8880`; redundant `dashboard.nix :9119` disabled).
+  - **Pi Durable TS Kernel**: `layers/70-agents/71-harness/pi-durable-ts.nix` + `services/pi-durable/` (`@earendil-works/pi-durable@1.12.0`, `:8089`, SQLite WAL, Memo Approval Gates, sole `todo.md` watcher).
+  - **Unmodified AGY (`1.5.29`)**: `layers/70-agents/71-harness/antigravity.nix` + `agy_worktree_adapter.py` (isolated git worktrees + Evaluator gate + IDE `agy acp`; see `docs/agy-acp.md`).
+- **Dual Oversight**: `herdr` (daily live PTY/terminal watcher) + **Unified Command Center** (`luffy:3102` / `https://gate.nfp.nix`, Eva telemetry UI behind Tailscale/Authentik + urgent-only push alerts).
+- **Pluggable Gateway & Inline Circuit Breakers**: `luffy:4005/v1` (`guardrails.nix`) -> hardened `ExtremeRouter` (`127.0.0.1:20128`, with pure MIT `LiteLLM OSS :4000` preserved for Repo 2).
 
 ---
 
@@ -90,14 +94,16 @@ clan machines update luffy     # update homelab server & AI control plane
     /run/current-system/sw/bin/starvox-64 speak "<concise 1-2 sentence update in GLaDOS voice>" >/dev/null 2>&1 &
     ```
 - **How Agents Communicate (A2A & Shared Blackboard)**:
-  1. **Hermes <-> Pi 24/7 Durable A2A Bridge (`hermes-a2a` / `pi-durable-daemon :8089`)**:
-     - Hermes (`:8085` gateway / `:8880` voice) acts as the 24/7 front door and delegates coding, shell, and file-modification work to the durable Pi daemon (`127.0.0.1:8089`) via the `pi_worker_delegate` MCP tool (`layers/70-agents/75-mcp/pi-a2a-mcp.py`).
-     - Pi preserves durable session context in `/persist/var/lib/pi-agent/sessions` across delegations and reboots.
+  1. **Hermes <-> Pi Durable 24/7 Bridge (`pi-durable-ts :8089`)**:
+     - Hermes (`:8085` gateway / `:8880` Starvox-64 voice) acts as the conversational front door and delegates durable multi-step work to the pure Nix `@earendil-works/pi-durable` TS kernel (`127.0.0.1:8089`) via `pi-durable-mcp.py` (`pi_submit_work_order` / `pi_worker_delegate`).
+     - Pi Durable preserves crash-safe SQLite WAL state in `/persist/var/lib/pi-durable` across restarts and Memo approval pauses.
   2. **Shared Multi-Agent Todo Blackboard (`nfp-todo` MCP + `~/Notes/EverOS/todo.md`)**:
      - All agents share a single canonical Markdown file (`~/Notes/EverOS/todo.md`, symlinked to `~/Notes/todo.md`) with `fcntl.flock` locking and section-scoped write guards (`## Erik`, `## Hermes`, `## Pi`, `## OpenCode`, `## Claude`, `## Antigravity`, `## Ideas`).
-     - Agents read the full board via `todo_list`, update only their own fenced section via `todo_add` / `todo_complete`, and claim tasks tagged `@<agent>` from `## Erik` via `todo_claim`. Antigravity (`agy`) is the canonical pair programmer and IDE harness.
-  3. **Shared Semantic Memory (`Brain :8010` & `Honcho :8000`)**:
-     - Long-term architectural facts, docs, and PKB RAG are served by `brain-service` (`http://127.0.0.1:8010`). Session/user modeling and conversational memory are served by `honcho-api` (`http://127.0.0.1:8000`). *(Legacy `OpenViking :20120` and `ContextForge :8094` are retired.)*
+     - Pi Durable (`:8089`) is the sole `todo.md` background watcher (`hermes-ratchet` disabled); the Unified Command Center (`:3102`) renders the live Kanban view (`nfp-todo-web :8765` disabled).
+  3. **Unified 4-Layer Memory (`Honcho :8000` on `tier-fast` & `GBrain MIT :8012`)**:
+     - Layer 1: Cache-frozen `MEMORY.md` (`<= 2,200` chars) & `USER.md` (`<= 1,375` chars).
+     - Layer 2: **Honcho (`luffy:8000` + Redis `127.0.0.1:6379`)** routed via `:4005/v1` on `tier-fast` for dialectic user modeling + Pi Durable `$0` Observation Masking.
+     - Layer 3: **GBrain MIT (`luffy:8012`, SQLite WAL + FTS5)** for project/world RAG (`gbrain_search` excludes `calibre_*`), plus 2-tier Calibre isolation (`search_library` over `calibre_catalog` metadata-only, lazy `deep_index_book` into 200-book LRU `calibre_deep`). *(Legacy `brain-service :8010` disabled pending incremental Calibre sync; `OpenViking` and `ContextForge` retired.)*
 
 <!-- RTK_TOKEN_SAVER_START -->
 # RTK Token Saver Rule (agents)

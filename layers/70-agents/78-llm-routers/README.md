@@ -1,24 +1,16 @@
-# Tier 78 — LLM Routers (`78-llm-routers`)
+# Tier 78 — Pluggable LLM Gateway & Inline Circuit Breakers (`78-llm-routers`)
 
 ## Tier Purpose
 
-The `78-llm-routers` tier is responsible for unified API gateways, LLM load balancers, rate limiters, fallback proxies, and multi-provider request routers. It contains ExtremeRouter, OmniRoute, and Jev Tier Router (Kong, FreeLLMAPI, FreeLLMPool, and Manifest are decommissioned). Low-level inference engines (74-ai-infra), agent harnesses (71-harness), and memory DBs (73-memory) do NOT belong here.
+The `78-llm-routers` tier provides a single backend-agnostic OpenAI `/v1` entry point (`luffy:4005`, `tailscale0` + loopback) enforcing synchronous deterministic circuit breakers outside LLM control before forwarding to the configured gateway backend (`extremerouter` in NFP; pure MIT `litellm` preserved for Repo 2).
 
 ## Module Registry
 
-| Module | Description | Option Path | Default Port(s) | Service Type | Enabling Tag(s) |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| `extreme-router.nix` | ExtremeRouter OCI container proxy — primary LLM router with 536+ models, 7 native combos, RTK/Headroom/Caveman token optimization, & `/v1/*` endpoints. | `layers.layer-78.llm-routers.extreme-router` | 20128 | Always-on OCI container service (on `luffy`) | `ai-router`, `ai-agent`, `workstation` |
-| `omniroute.nix` | OmniRoute Next.js OCI container LLM routing & fallback gateway (`Failover` + `auto/*` combos). | `services.ai-services.omniroute` | 20129 | Always-on OCI container service (on `luffy`) | `ai-router`, `homelab` |
-| `jev-router-plugin.nix` | Jev Tier Router — decision-only streaming pre-flight proxy forwarding to ExtremeRouter. | `layers.layer-78.llm-routers.jev-router-plugin` | 20127 | Always-on systemd service | `ai-router`, `ai-agent`, `homelab` |
-
-> [!NOTE]
-> **Dual Router Architecture**: ExtremeRouter (`:20128`) and OmniRoute (`:20129`) both run on `luffy` (tailnet + local), while `nfp-jev-classifier` runs locally on `127.0.0.1:20127`. Harnesses connect directly to `ExtremeRouter` (`luffy.nfp.nix:20128/v1`), `OmniRoute` (`luffy.nfp.nix:20129/v1`), or local `Jev` (`127.0.0.1:20127/v1`).
-
-## Tier Relationships
-
-- **Sits In Front Of**: Backends in `74-ai-infra` (Ollama `:11434`, llama.cpp `:8080`, vLLM `:8000`) and external cloud APIs (OpenAI, Anthropic, Gemini, OpenRouter).
-- **Sits Behind**: Client harnesses in `71-harness` (OpenCode, Hermes, Pi, Codex, Claude Code, Antigravity), orchestrators in `76-orchestrators` (Polyfloor, Paperclip, AionUI), and desktop UIs in `77-dash-desk-ui`.
-
-> [!NOTE]
-> **Polyfloor model discovery**: Polyfloor (`76-orchestrators/polyfloor.nix`) points `services.polyfloor.routerEndpoint` directly at `ExtremeRouter` (`http://127.0.0.1:20128/v1` / `http://luffy.nfp.nix:20128/v1`) and enumerates models via `GET {base}/models`.
+| Module | Description | Option Path | Default Port(s) | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `guardrails.nix` + `guardrails.py` + `damage_control.py` | Synchronous Inline Circuit Breakers (`/v1/*` proxy: 3-retry semantic loop halt, `$3/$15` caps, `2.5x/5x` velocity, Global Pause, per-session Read-Only Kill Switch, fixed Memo-backed `damage_control.py`, OTel GenAI spans) | `layers.layer-78.llm-routers.guardrails` | `4005` | **Active (`luffy`)** |
+| `gateway.nix` + `endpoints.nix` | Pluggable backend toggle (`extremerouter` \| `litellm` \| `direct`) and canonical `endpoints.llmGateway` resolver | `layers.layer-78.llm-routers.gateway` | `4005` | **Active (`luffy`, `sanji`)** |
+| `extreme-router.nix` + `extreme-router-api-sync.py` | Hardened ExtremeRouter bound strictly to `127.0.0.1:20128` (`ExecStartPre` SQLite backups, declarative API sync, 70/20/10 `tier-fast`/`tier-ops`/`tier-frontier` + `sanji:11434` Ollama CUDA, OTel `:4318` Basic auth, prompt injectors disabled) | `layers.layer-78.llm-routers.extreme-router` | `20128` | **Active (`luffy`)** |
+| `litellm.nix` | Pure MIT LiteLLM OSS gateway backed by host Postgres (preserved buildable & evaluated for Repo 2 `../agent-os-flake`) | `layers.layer-78.llm-routers.litellm` | `4000` | Preserved (`enable = false` on NFP) |
+| `router-secrets.nix` | SOPS-encrypted provider API keys (tmpfs `/run/secrets` only) | `layers.layer-78.llm-routers.router-secrets` | None | **Active (`luffy`)** |
+| `omniroute.nix`, `jev.nix` | Legacy duplicate router & `:20127` chat proxy (kept on disk, zero deletions) | `services.ai-services.omniroute`, `layers.layer-78.llm-routers.jev` | `20128`, `20127` | Disabled (`enable = false`) |

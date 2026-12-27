@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-labelledby="t2 d2">
+  <title id="t2">NFP 4-Layer Memory and Context Lifecycle</title>
+  <desc id="d2">Dataflow across Layer 1 cache-frozen prefix, Layer 2 Honcho on tier-fast plus Observation Masking, Layer 3 GBrain SQLite WAL/FTS5 isolated from 2-tier Calibre catalog and 200-book LRU deep index, and Layer 4 Write-Admission Firewall plus Sleep Consolidation.</desc>
+  <defs>
+    <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#FF9E1B"/>
+    </marker>
+    <marker id="a2g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2EE59D"/>
+    </marker>
+    <marker id="a2r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#FF7A85"/>
+    </marker>
+    <style>
+      .bg { fill: #07080A; }
+      .layer { fill: #0D1014; stroke: #5E6B7D; stroke-width: 1.4; rx: 4; }
+      .box { fill: #131820; stroke: #5E6B7D; stroke-width: 1.2; rx: 3; }
+      .box-a { fill: #1B150A; stroke: #FF9E1B; stroke-width: 1.4; rx: 3; }
+      .box-g { fill: #08291C; stroke: #2EE59D; stroke-width: 1.4; rx: 3; }
+      .box-r { fill: #2A0C10; stroke: #FF4D5E; stroke-width: 1.4; rx: 3; }
+      .h1 { font: 700 20px ui-monospace, Menlo, Consolas, monospace; fill: #F4F6F9; }
+      .h2 { font: 700 13px ui-monospace, Menlo, Consolas, monospace; fill: #FFB347; }
+      .lbl { font: 700 13px system-ui, -apple-system, sans-serif; fill: #F4F6F9; }
+      .sub { font: 400 11px ui-monospace, Menlo, Consolas, monospace; fill: #A8B3C2; }
+      .ok { font: 700 11px ui-monospace, Menlo, Consolas, monospace; fill: #2EE59D; }
+      .warn { font: 700 11px ui-monospace, Menlo, Consolas, monospace; fill: #FF7A85; }
+      .w { fill: none; stroke: #FF9E1B; stroke-width: 1.8; marker-end: url(#a2); }
+      .wg { fill: none; stroke: #2EE59D; stroke-width: 1.8; marker-end: url(#a2g); }
+      .wr { fill: none; stroke: #FF7A85; stroke-width: 1.8; stroke-dasharray: 5 3; marker-end: url(#a2r); }
+    </style>
+  </defs>
+
+  <rect class="bg" width="1280" height="720"/>
+  <text x="28" y="38" class="h1">02 // UNIFIED 4-LAYER MEMORY &amp; CONTEXT LIFECYCLE (GROUND TRUTH)</text>
+  <text x="28" y="58" class="sub">Zero Role Overlap: L1 Frozen Prefix -&gt; L2 Honcho (tier-fast) + Masking -&gt; L3 GBrain + 2-Tier Calibre -&gt; L4 Firewall + Sleep</text>
+
+  <!-- LAYER 1 -->
+  <rect class="layer" x="24" y="76" width="1232" height="112"/>
+  <text x="40" y="98" class="h2">LAYER 1 // CACHE-FROZEN CORE PREFIX (LOADED ONCE AT SESSION START)</text>
+  <rect class="box-a" x="40" y="110" width="380" height="64"/>
+  <text x="54" y="130" class="lbl">MEMORY.md (&lt;= 2,200 chars)</text>
+  <text x="54" y="148" class="sub">Git-audited ~/Notes/EverOS/MEMORY.md</text>
+  <text x="54" y="164" class="ok">SHA-256 frozen prefix -&gt; 50-90% prompt cache hit</text>
+
+  <rect class="box-a" x="444" y="110" width="360" height="64"/>
+  <text x="458" y="130" class="lbl">USER.md (&lt;= 1,375 chars)</text>
+  <text x="458" y="148" class="sub">Total prefix strictly &lt; 1,500 tokens</text>
+  <text x="458" y="164" class="ok">Prompt injectors disabled at :4005/v1</text>
+
+  <rect class="box" x="828" y="110" width="412" height="64"/>
+  <text x="842" y="130" class="lbl">SKILL.md Procedural Loop (Hermes + AGY)</text>
+  <text x="842" y="148" class="sub">Git-tracked diffs reviewed in Command Center View 5</text>
+  <text x="842" y="164" class="sub">Zero mid-session prefix mutation</text>
+
+  <!-- LAYER 2 -->
+  <rect class="layer" x="24" y="206" width="1232" height="142"/>
+  <text x="40" y="228" class="h2">LAYER 2 // DIALECTIC USER MODELING (HONCHO) + IN-SESSION CONTEXT HYGIENE</text>
+  <rect class="box-g" x="40" y="242" width="580" height="92"/>
+  <text x="54" y="262" class="lbl">Honcho Dialectic Engine (luffy:8000 + Redis 127.0.0.1:6379)</text>
+  <text x="54" y="280" class="sub">Postgres 16 honcho DB + deriver/dialectic/summary -&gt; :4005/v1 (tier-fast)</text>
+  <text x="54" y="296" class="sub">Hermes official MemoryProvider + scoped honcho_remote_mcp.py for Pi/AGY</text>
+  <text x="54" y="312" class="ok">Bound to loopback/tailscale0 only | Traces -&gt; OTel :4318 -&gt; Langfuse :3005</text>
+
+  <rect class="box" x="644" y="242" width="596" height="92"/>
+  <text x="658" y="262" class="lbl">Pi Durable Context Hygiene (Tier 1 $0 Masking + Tier 2 Compaction)</text>
+  <text x="658" y="280" class="sub">Tier 1 ($0): Mask tool outputs older than 10 turns (clearAtLeastChars=1200)</text>
+  <text x="658" y="296" class="sub">excludeTools: [todo_list, list_tasks, gbrain_search]</text>
+  <text x="658" y="312" class="ok">Tier 2 (70-80% window): Pre-rot compaction over immutable SQLite search_history</text>
+
+  <!-- LAYER 3 -->
+  <rect class="layer" x="24" y="366" width="1232" height="170"/>
+  <text x="40" y="388" class="h2">LAYER 3 // GBRAIN MIT (:8012, SQLite WAL + FTS5) &amp; 2-TIER CALIBRE ISOLATION (OPTION A)</text>
+  <rect class="box-g" x="40" y="402" width="380" height="118"/>
+  <text x="54" y="422" class="lbl">Default Project &amp; World Vault</text>
+  <text x="54" y="440" class="sub">Scopes: shared + private:&lt;agent_id&gt;</text>
+  <text x="54" y="456" class="sub">MCP: gbrain_search / search_memory</text>
+  <text x="54" y="472" class="sub">Engine: SQLite WAL + FTS5 BM25</text>
+  <text x="54" y="492" class="ok">STRICTLY EXCLUDES calibre_catalog &amp; calibre_deep</text>
+
+  <rect class="box-a" x="444" y="402" width="388" height="118"/>
+  <text x="458" y="422" class="lbl">Tier 1 Library: calibre_catalog (Metadata Only)</text>
+  <text x="458" y="440" class="sub">9,489 books | avg 232.2 chars | 12.23 MiB SQLite</text>
+  <text x="458" y="456" class="sub">0 B Postgres HNSW bloat | zero full-text dumps</text>
+  <text x="458" y="472" class="sub">MCP: search_library (POST /v1/library/search)</text>
+  <text x="458" y="492" class="ok">Delta sync: metadata_hash diff only</text>
+
+  <rect class="box" x="856" y="402" width="384" height="118"/>
+  <text x="870" y="422" class="lbl">Tier 2 Library: calibre_deep (On-Demand LRU)</text>
+  <text x="870" y="440" class="sub">MCP: deep_index_book(book_id) -&gt; single book</text>
+  <text x="870" y="456" class="sub">POST /v1/library/deep-index (max 40 chunks)</text>
+  <text x="870" y="472" class="sub">Strict LRU Cap: 200 books (calibre_deep_lru)</text>
+  <text x="870" y="492" class="warn">Oldest book evicted automatically on cap + 1</text>
+
+  <!-- LAYER 4 -->
+  <rect class="layer" x="24" y="554" width="1232" height="142"/>
+  <text x="40" y="576" class="h2">LAYER 4 // WRITE-ADMISSION FIREWALL &amp; OVERNIGHT SLEEP-TIME CONSOLIDATION</text>
+  <rect class="box-r" x="40" y="590" width="580" height="90"/>
+  <text x="54" y="610" class="lbl">Write-Admission Firewall (Honcho + GBrain Shared Writes)</text>
+  <text x="54" y="628" class="sub">Requires provenance (writer, timestamp, prompt_hash, source_uri)</text>
+  <text x="54" y="644" class="sub">Deterministically blocks raw URLs, fenced code blocks, injection imperatives</text>
+  <text x="54" y="662" class="warn">Blocked writes stage to Command Center View 5 for human Approve/Reject</text>
+
+  <rect class="box-g" x="644" y="590" width="596" height="90"/>
+  <text x="658" y="610" class="lbl">Overnight Sleep Consolidation (03:30) + Contradiction Verifier (04:00)</text>
+  <text x="658" y="628" class="sub">Consolidates shared project facts -&gt; Git-committed MEMORY.md diff</text>
+  <text x="658" y="644" class="sub">Computes supersession_ratio anomaly (&gt; 0.35 triggers audit alert)</text>
+  <text x="658" y="662" class="ok">STRICTLY SKIPS calibre_catalog &amp; calibre_deep (zero token waste)</text>
+
+  <!-- Connecting arrows -->
+  <path class="wg" d="M 230 174 L 230 242"/>
+  <path class="wg" d="M 940 174 L 940 242"/>
+  <path class="w" d="M 330 334 L 330 402"/>
+  <path class="w" d="M 832 460 L 856 460"/>
+  <path class="wr" d="M 330 520 L 330 590"/>
+  <path class="wg" d="M 942 590 L 942 554 L 210 554 L 210 520"/>
+</svg>

@@ -1,0 +1,175 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 760" width="1280" height="760" role="img" aria-labelledby="t1 d1">
+  <title id="t1">NFP Phase 4 System Topology</title>
+  <desc id="d1">Fleet split across luffy control plane, sanji thin leaf, and chopper mobile node, showing the 3-agent architecture, herdr plus Unified Command Center oversight, pluggable LLM gateway, and OTel to Langfuse MIT observability.</desc>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#FF9E1B"/>
+    </marker>
+    <marker id="arr-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2EE59D"/>
+    </marker>
+    <marker id="arr-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#FF7A85"/>
+    </marker>
+    <style>
+      .bg { fill: #07080A; }
+      .zone { fill: #0D1014; stroke: #5E6B7D; stroke-width: 1.5; rx: 4; }
+      .zone-hi { fill: #0D1014; stroke: #FF9E1B; stroke-width: 1.8; rx: 4; }
+      .box { fill: #131820; stroke: #5E6B7D; stroke-width: 1.2; rx: 3; }
+      .box-a { fill: #1B150A; stroke: #FF9E1B; stroke-width: 1.4; rx: 3; }
+      .box-g { fill: #08291C; stroke: #2EE59D; stroke-width: 1.4; rx: 3; }
+      .box-r { fill: #2A0C10; stroke: #FF4D5E; stroke-width: 1.4; rx: 3; }
+      .h1 { font: 700 20px ui-monospace, Menlo, Consolas, monospace; fill: #F4F6F9; }
+      .h2 { font: 700 13px ui-monospace, Menlo, Consolas, monospace; fill: #FFB347; letter-spacing: 0.05em; }
+      .lbl { font: 700 13px system-ui, -apple-system, sans-serif; fill: #F4F6F9; }
+      .sub { font: 400 11px ui-monospace, Menlo, Consolas, monospace; fill: #A8B3C2; }
+      .tag { font: 700 11px ui-monospace, Menlo, Consolas, monospace; fill: #2EE59D; }
+      .tag-r { font: 700 11px ui-monospace, Menlo, Consolas, monospace; fill: #FF7A85; }
+      .wire { fill: none; stroke: #FF9E1B; stroke-width: 1.8; marker-end: url(#arr); }
+      .wire-g { fill: none; stroke: #2EE59D; stroke-width: 1.6; marker-end: url(#arr-g); }
+      .wire-r { fill: none; stroke: #FF7A85; stroke-width: 1.6; stroke-dasharray: 5 3; marker-end: url(#arr-r); }
+    </style>
+  </defs>
+
+  <rect class="bg" width="1280" height="760"/>
+  <text x="28" y="38" class="h1">01 // NFP FLEET SYSTEM TOPOLOGY (TAILSCALE HEADSCALE MESH: *.nfp.nix)</text>
+  <text x="28" y="58" class="sub">Strict 3-Agent Non-Overlap | Dual Oversight (herdr PTY + gate.nfp.nix Eva UI) | Inline Circuit Breakers (:4005)</text>
+
+  <!-- CHOPPER MOBILE NODE -->
+  <rect class="zone" x="24" y="78" width="290" height="175"/>
+  <text x="38" y="100" class="h2">CHOPPER (100.64.0.2)</text>
+  <text x="38" y="116" class="sub">Pixel 10 Pro XL Mobile Node</text>
+  <rect class="box" x="38" y="130" width="262" height="50"/>
+  <text x="48" y="150" class="lbl">PWA &amp; Urgent Push Receiver</text>
+  <text x="48" y="168" class="sub">https://gate.nfp.nix (Authentik SSO)</text>
+  <rect class="box" x="38" y="190" width="262" height="48"/>
+  <text x="48" y="210" class="lbl">Termux / Shizuku Bridge</text>
+  <text x="48" y="228" class="sub">phone-mcp (Tailscale0 only)</text>
+
+  <!-- SANJI WORKSTATION -->
+  <rect class="zone" x="24" y="274" width="290" height="462"/>
+  <text x="38" y="296" class="h2">SANJI (100.64.0.6 // 16 GiB RAM)</text>
+  <text x="38" y="312" class="sub">Thin Workstation Leaf + RTX 1000 Ada</text>
+  <rect class="box-g" x="38" y="328" width="262" height="62"/>
+  <text x="48" y="348" class="lbl">herdr Live PTY Watcher</text>
+  <text x="48" y="366" class="sub">Daily terminal multiplexing</text>
+  <text x="48" y="380" class="tag">Zero port conflicts with :3102</text>
+
+  <rect class="box" x="38" y="402" width="262" height="64"/>
+  <text x="48" y="422" class="lbl">Hermes Shell + Voice Input</text>
+  <text x="48" y="440" class="sub">voxtype-onnx PTT + Starvox popup</text>
+  <text x="48" y="454" class="sub">approval-ui.py -> luffy:3102 SSE</text>
+
+  <rect class="box" x="38" y="478" width="262" height="64"/>
+  <text x="48" y="498" class="lbl">Unmodified AGY (1.5.29)</text>
+  <text x="48" y="516" class="sub">agy acp (IDE/Zed) + agy-worktree</text>
+  <text x="48" y="530" class="sub">bwrap/Podman + Cred Proxy :8115</text>
+
+  <rect class="box-a" x="38" y="554" width="262" height="62"/>
+  <text x="48" y="574" class="lbl">Ollama CUDA (:11434)</text>
+  <text x="48" y="592" class="sub">pkgs.ollama-cuda (RTX 1000 Ada)</text>
+  <text x="48" y="606" class="sub">Upstream local leg for luffy gateway</text>
+
+  <rect class="box" x="38" y="628" width="262" height="92"/>
+  <text x="48" y="648" class="lbl">Local Utilities &amp; Retired UIs</text>
+  <text x="48" y="666" class="sub">jev-engine :20130 | email-triage 5m</text>
+  <text x="48" y="682" class="sub">Rofi nfp-todo (Super+.) | no Postgres</text>
+  <text x="48" y="700" class="tag-r">Disabled: jarvis-pwa, hermes-dash, todo-web</text>
+
+  <!-- LUFFY CONTROL PLANE -->
+  <rect class="zone-hi" x="344" y="78" width="912" height="658"/>
+  <text x="360" y="100" class="h2">LUFFY (100.64.0.3 // 62 GiB RAM // X299 CONTROL PLANE)</text>
+  <text x="360" y="116" class="sub">Sole Host for Unified Command Center, Pi Durable, Gateway Breakers, 4-Layer Memory, Postgres 16, and Langfuse MIT</text>
+
+  <!-- Row 1: Oversight & Ingress -->
+  <rect class="box-a" x="360" y="130" width="430" height="110"/>
+  <text x="374" y="150" class="lbl">Unified Command Center (:3102 / https://gate.nfp.nix)</text>
+  <text x="374" y="168" class="sub">Eva Telemetry UI (data-theme="eva") + Authentik forward_auth</text>
+  <text x="374" y="184" class="sub">WS hello -&gt; snapshot -&gt; deltas + SQLite WAL requestId idempotency</text>
+  <text x="374" y="200" class="sub">5 Views: Inbox | Memos/KYC | Steer+KillSwitch | Spend | Memory</text>
+  <text x="374" y="216" class="tag">nfp-gate CLI/MCP compat preserved | herdr companion links</text>
+
+  <rect class="box-r" x="814" y="130" width="424" height="110"/>
+  <text x="828" y="150" class="lbl">2B Urgent-Only Push Alert Dispatcher</text>
+  <text x="828" y="168" class="sub">Triggers STRICTLY on: Needs Approval | Breaker Tripped</text>
+  <text x="828" y="184" class="sub">Channels: ntfy-sh :8099 | Matrix :8008 | Hermes Telegram</text>
+  <text x="828" y="200" class="sub">Deduplicated (300s TTL) + direct https://gate.nfp.nix deep link</text>
+  <text x="828" y="216" class="tag-r">Zero push spam on routine Active or Completed Digest</text>
+
+  <!-- Row 2: 3-Agent Execution Plane -->
+  <rect class="box-g" x="360" y="264" width="276" height="122"/>
+  <text x="374" y="284" class="lbl">1. Hermes Agent v1.1.1+ (:8085)</text>
+  <text x="374" y="302" class="sub">Sole Conversational Front Door</text>
+  <text x="374" y="318" class="sub">Declarative /etc/hermes/config.yaml</text>
+  <text x="374" y="334" class="sub">max_spawn_depth:1 | children:3 | cap:20</text>
+  <text x="374" y="350" class="sub">Decoupled Starvox-64 Voice (:8880)</text>
+  <text x="374" y="366" class="tag">Official Honcho MemoryProvider</text>
+
+  <rect class="box-g" x="654" y="264" width="302" height="122"/>
+  <text x="668" y="284" class="lbl">2. Pi Durable TS Kernel (:8089)</text>
+  <text x="668" y="302" class="sub">@earendil-works/pi-durable@1.12.0 (MIT)</text>
+  <text x="668" y="318" class="sub">SQLite WAL + ExecStartPre .backup</text>
+  <text x="668" y="334" class="sub">replay:safe audit + Memo Approval Hook</text>
+  <text x="668" y="350" class="sub">/v1/steer + /v1/read-only (live toggle)</text>
+  <text x="668" y="366" class="tag">Sole ~/Notes/EverOS/todo.md watcher</text>
+
+  <rect class="box-g" x="974" y="264" width="264" height="122"/>
+  <text x="988" y="284" class="lbl">3. AGY Worktree Worker</text>
+  <text x="988" y="302" class="sub">Unmodified agy 1.5.29 (--sandbox)</text>
+  <text x="988" y="318" class="sub">Isolated git worktree per coding task</text>
+  <text x="988" y="334" class="sub">Stripped host secrets + Cred Proxy :8115</text>
+  <text x="988" y="350" class="sub">Independent Evaluator test gate</text>
+  <text x="988" y="366" class="tag">stream-json -&gt; OTel + :3102 deltas</text>
+
+  <!-- Row 3: Pluggable Gateway & Inline Circuit Breakers -->
+  <rect class="box-r" x="360" y="410" width="430" height="118"/>
+  <text x="374" y="430" class="lbl">Inline Circuit Breakers &amp; /v1 Middleware (:4005)</text>
+  <text x="374" y="448" class="sub">3-retry semantic loop halt | $3 routine / $15 deep caps</text>
+  <text x="374" y="464" class="sub">2.5x warn / 5x halt daily velocity | POST /v1/global-pause</text>
+  <text x="374" y="480" class="sub">Per-session Read-Only Kill Switch + fixed damage_control.py</text>
+  <text x="374" y="496" class="sub">Bound to 100.64.0.3:4005 (tailscale0) + 127.0.0.1:4005</text>
+  <text x="374" y="512" class="tag-r">Disables prompt injectors to keep L1 cache prefixes identical</text>
+
+  <rect class="box-a" x="814" y="410" width="424" height="118"/>
+  <text x="828" y="430" class="lbl">Pluggable Gateway Backend (gateway.backend)</text>
+  <text x="828" y="448" class="sub">NFP Active: ExtremeRouter (127.0.0.1:20128 loopback)</text>
+  <text x="828" y="464" class="sub">  tier-fast (~70%) | tier-ops (~20%) | tier-frontier (~10%)</text>
+  <text x="828" y="480" class="sub">  All verified SOPS keys + sanji:11434 Ollama CUDA leg</text>
+  <text x="828" y="496" class="sub">Repo 2 Preserved: Pure MIT LiteLLM OSS (:4000, Postgres)</text>
+  <text x="828" y="512" class="tag">Zero live SQLite mutation scripts | ExecStartPre backups</text>
+
+  <!-- Row 4: 4-Layer Memory & Observability -->
+  <rect class="box" x="360" y="552" width="430" height="166"/>
+  <text x="374" y="572" class="lbl">Unified 4-Layer Memory Plane</text>
+  <text x="374" y="590" class="sub">L1: MEMORY.md (&lt;=2200c) + USER.md (&lt;=1375c) cache-frozen</text>
+  <text x="374" y="608" class="sub">L2: Honcho (:8000) + Redis (:6379) on tier-fast via :4005/v1</text>
+  <text x="374" y="624" class="sub">    + Pi Durable Observation Masking ($0) + SQLite history</text>
+  <text x="374" y="642" class="sub">L3: GBrain MIT (:8012, SQLite WAL + FTS5) project vault</text>
+  <text x="374" y="658" class="sub">    Isolated 2-Tier Calibre: calibre_catalog (9,489 / 12.23 MiB)</text>
+  <text x="374" y="674" class="sub">    + lazy deep_index_book -&gt; calibre_deep (200-book LRU)</text>
+  <text x="374" y="692" class="tag">L4: Write-Admission Firewall + Sleep Consolidation (skips calibre_*)</text>
+
+  <rect class="box" x="814" y="552" width="424" height="166"/>
+  <text x="828" y="572" class="lbl">Observability &amp; Storage Spine</text>
+  <text x="828" y="590" class="sub">OTel Collector (:4318 OTLP HTTP, metrics :8889)</text>
+  <text x="828" y="608" class="sub">  PII/secret redaction + HTTP Basic auth to Langfuse</text>
+  <text x="828" y="626" class="sub">Langfuse MIT Core (:3005, zero /ee) + ClickHouse (:8124)</text>
+  <text x="828" y="644" class="sub">langfuse-exporter (:9898) -&gt; VictoriaMetrics (:8428)</text>
+  <text x="828" y="662" class="sub">Loki (:3100) + Grafana (:3008) + Alloy shipper</text>
+  <text x="828" y="680" class="sub">PostgreSQL 16 (:5432, max_conn=250, 4GB shared_buffers)</text>
+  <text x="828" y="698" class="tag">observability.profile = full | lightweight</text>
+
+  <!-- Wires -->
+  <path class="wire" d="M 300 155 L 360 155"/>
+  <path class="wire-r" d="M 814 170 L 790 170"/>
+  <path class="wire-r" d="M 1026 130 L 1026 68 L 168 68 L 168 130"/>
+  <path class="wire" d="M 300 434 L 360 325"/>
+  <path class="wire-g" d="M 636 325 L 654 325"/>
+  <path class="wire-g" d="M 956 325 L 974 325"/>
+  <path class="wire" d="M 695 264 L 695 240"/>
+  <path class="wire" d="M 550 386 L 550 410"/>
+  <path class="wire" d="M 790 468 L 814 468"/>
+  <path class="wire" d="M 300 585 L 330 585 L 330 538 L 1026 538 L 1026 528"/>
+  <path class="wire-g" d="M 575 552 L 575 528"/>
+  <path class="wire-g" d="M 1026 528 L 1026 552"/>
+</svg>
