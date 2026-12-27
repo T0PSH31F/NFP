@@ -22,6 +22,9 @@
     "[⌈いとをひく⌋]"
   ];
 
+  const PREFLIGHT_CHECK = true;
+  const fallbackIdentifier = 'ss0-error';
+
   function setupCategoryFilter() {
     navBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -96,7 +99,7 @@
         }
       }
     } catch (_) {
-      // Fallback gracefully to default greeting
+      document.body.setAttribute('data-sso-fallback', fallbackIdentifier);
     }
   }
 

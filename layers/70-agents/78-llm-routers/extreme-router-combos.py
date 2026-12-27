@@ -164,6 +164,23 @@ FLEET_COMBOS = {
             "ttftTimeoutMs": 60000,
         },
     },
+    "fleet-local-uncensored": {
+        "context_length": 32768,
+        "models": [
+            MAGNITUDE_SANJI_LFM25_8B,
+            "llamacpp/huihui_ai/qwen2.5-abliterate:7b",
+            "llamacpp/huihui_ai/qwen3.5-abliterated:4b",
+            "llamacpp/mannix/llama3.1-8b-abliterated:latest",
+            MAGNITUDE_SANJI_QWEN35_2B,
+        ],
+        "strategyConfig": {
+            "fallbackStrategy": "fallback",
+            "workerCount": 1,
+            "enableTelemetry": True,
+            "maxRetries": 1,
+            "ttftTimeoutMs": 45000,
+        },
+    },
 }
 
 # Legacy combos converged with NanoGPT subscription + live free-tier model IDs
@@ -274,6 +291,21 @@ def ensure_api_key(con: sqlite3.Connection, key_file: str, machine_id_file: str,
     return 1
 
 
+def _is_stale_lock(data: dict, now_dt: datetime.datetime, max_age_s: int = 3600) -> bool:
+    if data.get("errorCode") not in (400, 429):
+        return False
+    raw = data.get("lastErrorAt")
+    if not raw or not isinstance(raw, str):
+        return False
+    try:
+        ts = datetime.datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    if ts.tzinfo is None:
+        ts = ts.replace(tzinfo=datetime.timezone.utc)
+    return (now_dt - ts).total_seconds() >= max_age_s
+
+
 def ensure_nodes_and_connections(
     con: sqlite3.Connection,
     env: dict,
@@ -341,18 +373,25 @@ def ensure_nodes_and_connections(
     existing_conns = con.execute("SELECT id, provider, name, data FROM providerConnections").fetchall()
     # Sync providerSpecificData.baseUrl on existing connections for custom nodes (e.g. NanoGPT subscription URL)
     url_by_node_id = {node_ids[p]: u for _, p, u in node_specs if p in node_ids}
+    now_dt = datetime.datetime.now(datetime.timezone.utc)
     for cid, cprov, cname, cdata in existing_conns:
         expected_url = url_by_node_id.get(cprov)
         if not expected_url:
             continue
         d = json.loads(cdata or "{}")
+        dirty = False
         psd = d.setdefault("providerSpecificData", {})
         if psd.get("baseUrl") != expected_url:
             psd["baseUrl"] = expected_url
-            if d.get("testStatus") == "unavailable":
-                d["testStatus"] = "active"
-                d.pop("backoffLevel", None)
-                d.pop("errorCode", None)
+            dirty = True
+        if d.get("testStatus") == "unavailable" and (dirty or _is_stale_lock(d, now_dt)):
+            d["testStatus"] = "active"
+            d.pop("backoffLevel", None)
+            d.pop("errorCode", None)
+            for k in [k for k in d if k.startswith("modelLock_")]:
+                d.pop(k, None)
+            dirty = True
+        if dirty:
             if not dry_run:
                 con.execute(
                     "UPDATE providerConnections SET data = ?, isActive = 1, updatedAt = ? WHERE id = ?",

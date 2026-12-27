@@ -34,3 +34,8 @@
   - `nix build` `services/pi-durable/default.nix` -> `/nix/store/2ygn4rh9br5n9gyg5zk1day4b3cmwr6r-nfp-pi-durable-2.0.0`
   - `./layers/00-cyberia/06-scripts/nfp-check.sh eval all` -> **`Evaluation succeeded.` (both `luffy` and `sanji`)**
 - **Next Gate:** **STOPPED at Destructive-Removal Gate** (`p2-legacy-harness-router-cleanup`). Zero legacy files deleted pending explicit operator sign-off.
+
+## 2026-12-27 — Phase 1C Remaining Changes Committed (Zero Deletions Policy Active)
+- Committed remaining pre-existing Phase 1C/working-tree updates (`extreme-router-combos.py`, `fleet-eval-optimizer.py`, `AGENTS.md`, `.agents/memory/user_profile.md`, `portal/{app.js,index.html}`, SOPS-encrypted `cloudflared.yaml` — verified zero plaintext secrets).
+- **(a) Gateway Network Boundary:** Inline circuit-breaker middleware (`:4005`) is exposed strictly on `tailscale0` (`100.64.0.3:4005`) so `sanji` reaches the middleware, while ExtremeRouter (`:20128`) stays bound strictly to loopback (`127.0.0.1:20128`).
+- **(b) AGY Worktree Secret Isolation:** `agy_worktree_adapter.py` excludes proxy overrides and raw host secrets from the isolated git-worktree subprocess environment.

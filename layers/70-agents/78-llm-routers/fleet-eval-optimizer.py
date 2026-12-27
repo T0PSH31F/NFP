@@ -200,8 +200,8 @@ def probe_model(base_url: str, api_key: str, model: str, timeout: int = 15, tool
     payload = {
         "model": model,
         "messages": [
-            {"role": "system", "content": [{"type": "text", "text": "Call check_tailscale_peer immediately." if tool_mode else "Reply with OK."}]},
-            {"role": "user", "content": [{"type": "text", "text": "Check luffy on port 20128." if tool_mode else "Reply with only: OK"}]},
+            {"role": "system", "content": "Call check_tailscale_peer immediately." if tool_mode else "Reply with OK."},
+            {"role": "user", "content": "Check luffy on port 20128." if tool_mode else "Reply with only: OK"},
         ],
         "temperature": 0.0,
         "max_tokens": 256,
