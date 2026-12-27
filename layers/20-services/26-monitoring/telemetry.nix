@@ -189,7 +189,14 @@ in
         service = {
           telemetry.metrics = {
             level = "basic";
-            address = "127.0.0.1:${toString cfg.metricsPort}";
+            readers = [
+              {
+                pull.exporter.prometheus = {
+                  host = "127.0.0.1";
+                  port = cfg.metricsPort;
+                };
+              }
+            ];
           };
           pipelines =
             if cfg.role == "agent" then
