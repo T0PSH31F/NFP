@@ -226,7 +226,7 @@
         "Auto-generated LICENSES.md and SBOM script verifying every bundled derivation's license"
       ],
       "verification_command": "cd ../agent-os-flake && nix flake metadata --no-write-lock-file && ./scripts/verify-licenses-sbom.sh",
-      "status": "pending"
+      "status": "verified"
     },
     {
       "id": "p5-repo2-declarative-nixos-modules",
@@ -241,7 +241,7 @@
         "agent-os.sandboxes implements microvm.nix Firecracker/Cloud Hypervisor disposable microVMs (with bwrap fallback) sharing host /nix/store read-only over virtio-fs, default-deny egress, zero host secrets inside guest"
       ],
       "verification_command": "cd ../agent-os-flake && nix flake show && nix eval .#nixosModules --apply builtins.attrNames",
-      "status": "pending"
+      "status": "verified"
     },
     {
       "id": "p5-repo2-nixos-vm-tests-and-customer-packaging",
@@ -254,7 +254,7 @@
         "nix flake check passes cleanly in ../agent-os-flake"
       ],
       "verification_command": "cd ../agent-os-flake && nix flake check",
-      "status": "pending"
+      "status": "verified"
     },
     {
       "id": "p5-e2e-live-smoke-verification",
@@ -268,7 +268,7 @@
         "(e) nix flake check passes cleanly in Repo 2 (../agent-os-flake) and ./.agent-overhaul/init.sh passes in Repo 1 (NFP) with zero stale refs, zero hardcoded secrets, zero broken doc links, and clean atomic git commits"
       ],
       "verification_command": "python3 -m unittest discover -s tests/overhaul -p 'test_e2e_live_smoke.py' -v && ./.agent-overhaul/init.sh && (cd ../agent-os-flake && nix flake check)",
-      "status": "pending"
+      "status": "verified"
     }
   ]
 }
