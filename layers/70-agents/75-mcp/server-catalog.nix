@@ -50,6 +50,12 @@ let
         description = "Endpoint URL for HTTP/SSE/OpenAPI/GraphQL transport.";
       };
 
+      headers = mkOption {
+        type = types.attrsOf types.str;
+        default = { };
+        description = "Optional HTTP headers for Streamable HTTP/SSE MCP endpoints (supports runtime env expansion).";
+      };
+
       args = mkOption {
         type = types.listOf types.str;
         default = [ ];
@@ -395,6 +401,20 @@ in
           maxResultBytes = 1048576;
           cacheTtlSeconds = 0;
           description = "Beeper Desktop universal chat MCP tool suite (WhatsApp, Signal, Telegram, Discord, Google Messages, Voice, LinkedIn)";
+        };
+        artex = {
+          enable = true;
+          transport = "streamable-http";
+          url = "http://${config.layers.meta.fleetAddresses.luffy or "100.64.0.3"}:${toString (config.layers.layer-20.services.config.artex.port or 8790)}/mcp";
+          headers = {
+            Authorization = "Bearer \${ARTEX_MCP_TOKEN}";
+          };
+          domain = "security";
+          risk = "write";
+          approval = "always";
+          maxResultBytes = 1048576;
+          cacheTtlSeconds = 0;
+          description = "BaaRai/ARTEX (>=v0.7.2) native Streamable HTTP MCP for top-level Hermes pentest piloting only (excluded from child subagent allowlists)";
         };
         nfp-dashboard = {
           enable = true;

@@ -12,7 +12,8 @@
 with lib;
 let
   cfg = config.layers.layer-20.services.config.artex;
-  extremeRouterPort = config.layers.layer-78.llm-routers.extreme-router.port or 20128;
+  guardrailsPort = config.layers.layer-78.llm-routers.guardrails.port or 4005;
+  luffyTailnetIp = config.layers.meta.fleetAddresses.luffy or "100.64.0.3";
 in
 {
   options.layers.layer-20.services.config.artex = {
@@ -33,7 +34,7 @@ in
     image = mkOption {
       type = types.str;
       default = "ghcr.io/baarai/artex:0.7.2";
-      description = "ARTEX container image tag";
+      description = "ARTEX container image tag (pinned >= v0.7.1 for GHSA-9fqx-7xv3-gj58 & CVE-2026-151916 fixes)";
     };
 
     dataDir = mkOption {
@@ -44,8 +45,8 @@ in
 
     llmBaseUrl = mkOption {
       type = types.str;
-      default = "http://host.containers.internal:${toString extremeRouterPort}/v1";
-      description = "OpenAI-compatible LLM base URL (defaults to ExtremeRouter)";
+      default = "http://host.containers.internal:${toString guardrailsPort}/v1";
+      description = "OpenAI-compatible LLM base URL routed through inline circuit breakers (:4005/v1)";
     };
 
     llmModel = mkOption {
@@ -77,8 +78,9 @@ in
         category = "luffy";
         order = 62;
         title = "ARTEX";
-        subtitle = "Autonomous Pentest & Findings";
+        subtitle = "Autonomous Pentest, Findings & MCP (v0.7.2)";
         icon = "shield";
+        dashboardUrl = "https://artex.${config.layers.meta.tailnetDomain or "nfp.nix"}";
         metric = {
           mode = "health-only";
         };
@@ -189,6 +191,7 @@ in
       ];
       ports = [
         "127.0.0.1:${toString cfg.port}:8787"
+        "${luffyTailnetIp}:${toString cfg.port}:8787"
         "127.0.0.1:${toString cfg.proxyPort}:8788"
       ];
       volumes = [
@@ -209,17 +212,20 @@ in
         ARTEX_LLM_PROVIDER = "openai";
         ARTEX_LLM_BASE_URL = cfg.llmBaseUrl;
         ARTEX_LLM_MODEL = cfg.llmModel;
-        ARTEX_LLM_PRIVATE_ENDPOINTS = "host.containers.internal:${toString extremeRouterPort},127.0.0.1:${toString extremeRouterPort}";
+        ARTEX_LLM_PRIVATE_ENDPOINTS = "host.containers.internal:${toString guardrailsPort},127.0.0.1:${toString guardrailsPort}";
         ARTEX_SANDBOX = "off";
         NO_PROXY = "127.0.0.1,localhost,host.containers.internal";
       };
     };
 
+    # Tailscale-only panel/MCP access (:8790 -> container :8787); recording proxy (:8791 -> :8788) remains strictly 127.0.0.1
+    networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ cfg.port ];
+
     systemd.services.podman-artex = {
       after = [
         "postgresql.service"
         "artex-env-init.service"
-        "podman-extreme-router.service"
+        "agent-guardrails.service"
       ];
       requires = [ "artex-env-init.service" ];
     };

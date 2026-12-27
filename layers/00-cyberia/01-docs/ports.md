@@ -95,9 +95,9 @@
 | **8686** | Lidarr                 | luffy  | `layers/20-services/23-media/media-stack.nix`     | Music Collection Manager        |
 | **8765** | NFP Todo Web (disabled)| Both   | `layers/40-desktop/48-rofi/todo-system.nix`       | Disabled by default (`enableWebUi = false`); superseded by Unified Command Center `:3102` Kanban |
 | **8766** | AgentaFlow Books MCP   | luffy  | `layers/20-services/27-automation/agentaflow-gateway.nix` | Autonomous Books Factory FastMCP Server (`agentaflow-books-mcp.service`) |
-| **8787** | Readarr                | luffy  | `layers/20-services/23-media/media-stack.nix`     | Book Collection Manager         |
-| **8790** | ARTEX WebUI            | luffy  | `layers/20-services/27-automation/artex.nix`      | Autonomous Pentest Panel (`artex.nfp.nix`) |
-| **8791** | ARTEX Recording Proxy  | luffy  | `layers/20-services/27-automation/artex.nix`      | Traffic Capture MITM Proxy (loopback) |
+| **8787** | Readarr                | luffy  | `layers/20-services/23-media/media-stack.nix`     | Book Collection Manager (ARTEX container `:8787` remapped to `:8790` to avoid collision) |
+| **8790** | ARTEX WebUI & `/mcp`   | luffy  | `layers/20-services/27-automation/artex.nix`      | Autonomous Pentest Panel (`artex.nfp.nix`, container `:8787`, `tailscale0`/`127.0.0.1`, LLM -> `:4005/v1`) |
+| **8791** | ARTEX Recording Proxy  | luffy  | `layers/20-services/27-automation/artex.nix`      | Traffic Capture MITM Proxy (container `:8788`, strictly `127.0.0.1`) |
 | **8880** | Hermes Live Voice      | Both   | `layers/70-agents/71-harness/hermes/hermes-live-voice.nix` | Real-time Voice Gateway |
 | **8888** | SearXNG                | luffy  | `layers/20-services/27-automation/`               | Meta Search Engine              |
 | **8889** | OTel Collector Metrics | Both   | `layers/20-services/26-monitoring/telemetry.nix`  | Internal Prometheus metrics (moved off `:8888` to avoid SearXNG collision) |

@@ -49,6 +49,31 @@ in
   };
 
   config = mkIf cfg.enable {
+    nfp.services.hermes-live-voice = mkIf (config.networking.hostName == "luffy") {
+      enable = true;
+      host = "luffy";
+      bind = "127.0.0.1";
+      inherit (cfg) port;
+      tailnetName = "starvox";
+      tls = "headscale";
+      healthcheck = {
+        enable = true;
+        path = "/health";
+        expectedStatus = [ 200 ];
+      };
+      homepage = {
+        enable = true;
+        category = "luffy";
+        order = 4;
+        title = "Starvox-64 Voice Gateway";
+        subtitle = "Decoupled AsyncVoice · Whisper STT & GLaDOS TTS";
+        icon = "hermes";
+        metric = {
+          mode = "health-only";
+        };
+      };
+    };
+
     # Ensure user units survive logout on 24/7 hosts
     users.users.t0psh31f.linger = mkDefault true;
     users.users.hermes.linger = mkDefault true;

@@ -87,6 +87,31 @@ with lib;
       cfg = config.services.honcho;
     in
     mkIf cfg.enable {
+      nfp.services.honcho = {
+        enable = true;
+        host = "luffy";
+        bind = "127.0.0.1";
+        inherit (cfg) port;
+        tailnetName = "honcho";
+        tls = "headscale";
+        homepage = {
+          enable = true;
+          category = "luffy";
+          order = 33;
+          title = "Honcho Memory (L2)";
+          subtitle = "Dialectic User Modeling on tier-fast";
+          icon = "database";
+          metric = {
+            mode = "health-only";
+          };
+        };
+        healthcheck = {
+          enable = true;
+          path = "/v1/health";
+          expectedStatus = 200;
+        };
+      };
+
       # PostgreSQL with pgvector
       services.postgresql = {
         enable = true;

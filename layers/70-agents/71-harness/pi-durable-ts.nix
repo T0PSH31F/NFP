@@ -105,6 +105,31 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    nfp.services.pi-durable = lib.mkIf (config.networking.hostName == "luffy") {
+      enable = true;
+      host = "luffy";
+      bind = "127.0.0.1";
+      inherit (cfg) port;
+      tailnetName = "pi";
+      tls = "headscale";
+      healthcheck = {
+        enable = true;
+        path = "/healthz";
+        expectedStatus = [ 200 ];
+      };
+      homepage = {
+        enable = true;
+        category = "luffy";
+        order = 2;
+        title = "Pi Durable Kernel";
+        subtitle = "24/7 TS Durable Workflows, Memos & todo.md Watcher";
+        icon = "robot";
+        metric = {
+          mode = "health-only";
+        };
+      };
+    };
+
     systemd.tmpfiles.rules = [
       "d ${cfg.dataDir} 0750 ${primaryUser} users -"
       "d ${cfg.dataDir}/backups 0750 ${primaryUser} users -"

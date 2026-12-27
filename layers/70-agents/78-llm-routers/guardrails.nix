@@ -69,6 +69,31 @@ in
 
     environment.systemPackages = [ guardrailsBin ];
 
+    nfp.services.agent-guardrails = lib.mkIf (config.networking.hostName == "luffy") {
+      enable = true;
+      host = "luffy";
+      bind = "127.0.0.1";
+      inherit (cfg) port;
+      tailnetName = "guardrails";
+      tls = "headscale";
+      homepage = {
+        enable = true;
+        category = "luffy";
+        order = 3;
+        title = "Inline Circuit Breakers";
+        subtitle = ":4005 Spend Caps, Loop & Velocity Guard";
+        icon = "shield";
+        metric = {
+          mode = "health-only";
+        };
+      };
+      healthcheck = {
+        enable = true;
+        path = "/health";
+        expectedStatus = 200;
+      };
+    };
+
     systemd.tmpfiles.rules = [
       "d ${cfg.dataDir} 0750 agent-guardrails agent-guardrails -"
     ];

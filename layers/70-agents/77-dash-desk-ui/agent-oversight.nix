@@ -158,10 +158,11 @@ in
         homepage = {
           enable = true;
           category = "luffy";
-          order = 18;
-          title = "Unified Command Center";
-          subtitle = "Inbox, Memos, Steer, Spend & Memory";
-          icon = "grafana";
+          order = 1;
+          title = "Unified Command Center (EVA)";
+          subtitle = "EVA Telemetry · Inbox, Memos, /steer, Spend & Memory";
+          icon = "terminal";
+          dashboardUrl = "https://gate.${tailnetDomain}";
           metric = {
             mode = "health-only";
           };

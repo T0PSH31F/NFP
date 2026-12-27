@@ -192,6 +192,12 @@
           "http://127.0.0.1:${toString (config.layers.layer-71.harness.pi-durable-ts.port or 8089)}"
         else
           "http://${config.layers.meta.fleetAddresses.luffy or "luffy.nfp.nix"}:8089";
+      artexPort = config.layers.layer-20.services.config.artex.port or 8790;
+      artexMcpUrl =
+        if config.layers.layer-20.services.config.artex.enable or false then
+          "http://127.0.0.1:${toString artexPort}/mcp"
+        else
+          "http://${config.layers.meta.fleetAddresses.luffy or "100.64.0.3"}:${toString artexPort}/mcp";
       localGatewayKeyPlaceholder = config.sops.placeholder.extremerouter_api_key;
       localGatewayKeyEnv = "EXTREMEROUTER_API_KEY";
 
@@ -261,7 +267,7 @@
         };
 
       nfp.services.hermes = {
-        enable = config.layers.layer-76.hermes.enable;
+        enable = config.layers.layer-76.hermes-dashboard.enable;
         host = config.networking.hostName;
         bind = "127.0.0.1";
         port = 9119;
@@ -422,6 +428,8 @@
         ];
         serviceConfig = {
           UMask = lib.mkForce "0002";
+          # Optional ARTEX MCP bearer token env file (leading '-' avoids activation failure before token is seeded)
+          EnvironmentFile = lib.mkAfter [ "-/run/secrets/artex-mcp-env" ];
           # Fix #16: Suppress hermes journal spam — agent emits frequent SSE/health
           # pings that can flood journald with 100+ lines/sec under active sessions.
           LogRateLimitBurst = 200;
@@ -462,6 +470,7 @@
         "L+ /persist/var/lib/hermes/.hermes/skills/harness-session-protocol - hermes hermes - ${../../79-skills/harness-session-protocol}"
         "L+ /persist/var/lib/hermes/.hermes/skills/nfp-module-authoring - hermes hermes - ${../../79-skills/nfp-module-authoring}"
         "L+ /persist/var/lib/hermes/.hermes/skills/persistence-audit - hermes hermes - ${../../79-skills/persistence-audit}"
+        "L+ /persist/var/lib/hermes/.hermes/skills/artex-pilot - hermes hermes - ${../../79-skills/artex-pilot}"
         # Harness HERMES.md workspace pointer file
         "L+ /persist/var/lib/hermes/.hermes/HERMES.md - hermes hermes - ${pkgs.writeText "HERMES.md" ''
           # NFP Repo Instructions for Hermes
@@ -837,6 +846,11 @@
                               - hermes
                             env:
                               NFP_AGENT_ID: hermes
+                          # Top-level Hermes ARTEX native Streamable HTTP MCP (NEVER granted to child subagents)
+                          artex:
+                            url: "${artexMcpUrl}"
+                            headers:
+                              Authorization: "Bearer ''${ARTEX_MCP_TOKEN}"
                           ${
                             if
                               (config.layers.layer-75.mcp.enable or false) && (config.layers.layer-75.mcp.mcptoon.enable or false)
