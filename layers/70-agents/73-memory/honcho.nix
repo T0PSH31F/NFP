@@ -177,8 +177,5 @@ with lib;
               cfg.dataDir
             ];
           };
-
-      # Open firewall port
-      networking.firewall.allowedTCPPorts = [ cfg.port ];
     };
 }

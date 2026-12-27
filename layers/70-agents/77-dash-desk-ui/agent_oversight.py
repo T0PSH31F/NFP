@@ -79,7 +79,7 @@ WATCHED_UNITS = [
     ("hermes-dashboard.service", "Hermes Dashboard (:9119)", "ui", "Hermes", "observe"),
     ("hermes-live-gateway.service", "Hermes Live Voice (:8880)", "voice", "Hermes", "approve_gate"),
     ("pi-durable-daemon.service", "Pi Durable Worker (:8089)", "worker", "Hermes", "act_within_limits"),
-    ("pi-durable-runner.service", "Pi Books FastMCP (:8766)", "books", "Pi", "act_within_limits"),
+    ("agentaflow-books-mcp.service", "AgentaFlow Books FastMCP (:8766)", "books", "Pi", "act_within_limits"),
     ("nfp-jev-classifier.service", "Jev Classifier (:20127)", "guardrail", "System", "autonomous_audit"),
     ("jev-engine.service", "Jev System-1 Engine (:20130)", "guardrail", "System", "autonomous_audit"),
     ("paperclip.service", "Paperclip Orchestrator (:3101)", "orchestrator", "Erik", "approve_gate"),

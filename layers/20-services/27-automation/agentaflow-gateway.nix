@@ -1,7 +1,6 @@
 {
   config,
   lib,
-  pkgs,
   ...
 }:
 let
@@ -111,8 +110,9 @@ in
       };
     };
 
-    systemd.services.pi-durable-runner = {
-      description = "AgentaFlow Pi Durable Orchestrator FastMCP Runner";
+    # Amendment 5: decoupled from Pi Durable naming while keeping :8766 FastMCP intact
+    systemd.services.agentaflow-books-mcp = {
+      description = "AgentaFlow Books Factory FastMCP Server (:8766)";
       after = [ "network-online.target" ];
       wants = [ "network-online.target" ];
       wantedBy = [ "multi-user.target" ];

@@ -23,8 +23,8 @@
 
     host = lib.mkOption {
       type = lib.types.str;
-      default = "0.0.0.0";
-      description = "Bind address (0.0.0.0 for LAN access).";
+      default = "127.0.0.1";
+      description = "Bind address (loopback by default; never expose unauthenticated on WAN/LAN).";
     };
   };
 
@@ -67,6 +67,7 @@
         };
       };
 
-      networking.firewall.allowedTCPPorts = [ cfg.port ];
+      # Phase 1A Security Lockdown: Tailnet-only firewall (bound to 127.0.0.1 by default)
+      networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ cfg.port ];
     };
 }

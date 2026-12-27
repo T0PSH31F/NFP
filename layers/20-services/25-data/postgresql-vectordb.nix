@@ -33,27 +33,20 @@ in
 
       settings = {
         shared_preload_libraries = [ "vector" ];
-        max_connections = 100;
-        shared_buffers = "256MB";
+        max_connections = lib.mkDefault 250;
+        shared_buffers = lib.mkDefault "4GB";
       };
 
       authentication = pkgs.lib.mkOverride 10 ''
         # TYPE  DATABASE        USER            ADDRESS                 METHOD
-        # local unix-socket connections (postgres OS user only)
+        # local unix-socket connections (peer auth only)
         local   all             all                                     peer
         # scram-sha-256 for langfuse on its dedicated Podman subnet
         host    langfuse        langfuse        10.90.0.0/24            scram-sha-256
-        # trusted loopback TCP connections for local host-bound agent databases
-        host    paperclip       all             127.0.0.1/32            trust
-        host    paperclip       all             ::1/128                 trust
-        host    polyfloor       all             127.0.0.1/32            trust
-        host    polyfloor       all             ::1/128                 trust
-        host    brain_db        brain_user      127.0.0.1/32            trust
-        host    brain_db        brain_user      ::1/128                 trust
         # honcho-api container reaches host Postgres via the Podman bridge gateway with password auth
         host    honcho          honcho          10.88.0.0/16            scram-sha-256
         host    honcho          honcho          10.89.0.0/16            scram-sha-256
-        # scram-sha-256 for loopback and Podman bridge TCP connections (services using a password)
+        # Phase 1A Security Lockdown: scram-sha-256 required for ALL loopback & bridge TCP (zero unauth trust)
         host    all             all             127.0.0.1/32            scram-sha-256
         host    all             all             ::1/128                 scram-sha-256
         host    all             all             10.88.0.0/14            scram-sha-256

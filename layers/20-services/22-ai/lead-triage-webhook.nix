@@ -25,8 +25,8 @@ in
 
     host = lib.mkOption {
       type = lib.types.str;
-      default = "0.0.0.0";
-      description = "Host IP address to bind to";
+      default = "127.0.0.1";
+      description = "Host IP address to bind to (loopback by default; proxy via Tailscale/Caddy)";
     };
 
     jevUrl = lib.mkOption {
@@ -56,11 +56,23 @@ in
     openFirewall = lib.mkOption {
       type = lib.types.bool;
       default = true;
-      description = "Open port in firewall";
+      description = "Open port strictly on tailscale0 interface (never global firewall)";
     };
   };
 
   config = lib.mkIf cfg.enable {
+    clan.core.vars.generators.lead-triage-webhook = {
+      files."auth-token" = {
+        secret = true;
+        owner = "lead-triage";
+        group = "lead-triage";
+        mode = "0400";
+      };
+      script = ''
+        ${pkgs.openssl}/bin/openssl rand -hex 32 | tr -d '\n' > "$out/auth-token"
+      '';
+    };
+
     users.users.lead-triage = {
       isSystemUser = true;
       group = "lead-triage";
@@ -87,6 +99,8 @@ in
         CALCOM_URL = cfg.calcomUrl;
         NTFY_URL = cfg.ntfyUrl;
         LEAD_STORAGE_DIR = toString cfg.dataDir;
+        LEAD_WEBHOOK_TOKEN_FILE =
+          config.clan.core.vars.generators.lead-triage-webhook.files."auth-token".path;
       };
 
       serviceConfig = {
@@ -103,7 +117,7 @@ in
       };
     };
 
-    networking.firewall.allowedTCPPorts = lib.mkIf cfg.openFirewall [ cfg.port ];
+    networking.firewall.interfaces.tailscale0.allowedTCPPorts = lib.mkIf cfg.openFirewall [ cfg.port ];
 
     environment.persistence."/persist" =
       lib.mkIf (config.layers.layer-10.system.config.impermanence.enable or false)

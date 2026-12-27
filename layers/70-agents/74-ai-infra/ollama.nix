@@ -56,7 +56,7 @@ with lib;
       {
         nfp.services.ollama = {
           inherit (cfg) enable;
-          host = "nami";
+          host = "sanji";
           port = 11434;
           homepage = {
             enable = false; # Backend API — accessed through Open WebUI or oterm
@@ -72,7 +72,15 @@ with lib;
         services.ollama = {
           enable = true;
           inherit (cfg) host;
-          package = pkgs.ollama-vulkan;
+          package =
+            if cfg.acceleration == "cuda" then
+              pkgs.ollama-cuda
+            else if cfg.acceleration == "rocm" then
+              pkgs.ollama-rocm
+            else if cfg.acceleration == false then
+              pkgs.ollama-cpu
+            else
+              pkgs.ollama-vulkan;
           loadModels = cfg.models;
           environmentVariables = {
             OLLAMA_CONTEXT_LENGTH = "8192";

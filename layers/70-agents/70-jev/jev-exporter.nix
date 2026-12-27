@@ -25,8 +25,8 @@ in
 
     host = lib.mkOption {
       type = lib.types.str;
-      default = "0.0.0.0";
-      description = "Host address to bind the metrics server to";
+      default = "127.0.0.1";
+      description = "Host address to bind the metrics server to (loopback by default)";
     };
 
     jevUrl = lib.mkOption {
@@ -62,13 +62,15 @@ in
         ExecStart = "${pkgs.python3}/bin/python3 ${./jev-exporter.py}";
         Restart = "on-failure";
         RestartSec = 5;
-        DynamicUser = false;
-        User = "root";
+        DynamicUser = true;
         NoNewPrivileges = true;
         PrivateTmp = true;
+        ProtectSystem = "strict";
+        ProtectHome = true;
+        ReadOnlyPaths = [ "-/var/lib/jev-engine" ];
       };
     };
 
-    networking.firewall.allowedTCPPorts = lib.mkIf cfg.openFirewall [ cfg.port ];
+    networking.firewall.interfaces.tailscale0.allowedTCPPorts = lib.mkIf cfg.openFirewall [ cfg.port ];
   };
 }

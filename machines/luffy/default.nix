@@ -131,11 +131,12 @@ in
   layers.layer-20.services.config.artex.enable = true;
   layers.layer-20.services.auth.authentik.enable = true;
   layers.layer-76.hermes-live-voice.enable = true;
+  # Amendment 4: disable broken nfp-jev-classifier (:20127) OpenAI chat proxy; keep 70-jev/jev-engine (:20130)
   layers.layer-78.llm-routers.jev = {
-    enable = true;
+    enable = false;
     port = 20127;
     host = "127.0.0.1";
-    upstreamRouterUrl = "http://luffy.nfp.nix:20128";
+    upstreamRouterUrl = "http://luffy.nfp.nix:4000";
   };
   layers.layer-20.services.config.nixarr-stack = {
     enable = true;
@@ -288,7 +289,8 @@ in
     };
   };
 
-  layers.layer-75.mcp.headroom.enable = true;
+  # Amendment 4: disable standalone headroom-proxy (:8789) to eliminate double compression
+  layers.layer-75.mcp.headroom.enable = false;
   layers.layer-77.agent-oversight.enable = true;
   layers.layer-77.nfp-gate.enable = true;
 
@@ -499,7 +501,7 @@ in
     # Moved from Nami
     n8n-server = {
       enable = true;
-      webhookUrl = "https://n8n.nfp.nix";
+      webhookUrl = "https://n8n.lovelain.duckdns.org";
     };
     agentaflow-gateway.enable = true;
     mautrix-bridges = {
@@ -558,6 +560,12 @@ in
               remote_ip 100.64.0.0/10 127.0.0.0/8 ::1
             }
             handle @collie { reverse_proxy 127.0.0.1:8788 }
+
+            @n8n {
+              host n8n.lovelain.duckdns.org
+              remote_ip 100.64.0.0/10 192.168.0.0/16 127.0.0.0/8 ::1
+            }
+            handle @n8n { reverse_proxy 127.0.0.1:5678 }
           '';
         };
         "headscale.lovelain.lol" = {

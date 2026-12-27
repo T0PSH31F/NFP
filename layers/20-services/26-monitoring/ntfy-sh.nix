@@ -62,6 +62,19 @@ in
       };
     };
 
+    # Phase 1A Security Lockdown: generate publisher token via clan.core.vars
+    clan.core.vars.generators.ntfy-sh = {
+      files."publisher-token" = {
+        secret = true;
+        owner = "root";
+        group = "root";
+        mode = "0400";
+      };
+      script = ''
+        printf 'tk_%s' "$(${pkgs.openssl}/bin/openssl rand -hex 24)" > "$out/publisher-token"
+      '';
+    };
+
     # ntfy systemd service
     systemd.services.ntfy-sh = {
       description = "ntfy.sh push notification service";
@@ -71,11 +84,12 @@ in
       serviceConfig = {
         ExecStart = "${pkgs.ntfy-sh}/bin/ntfy serve --config ${pkgs.writeText "ntfy.yml" ''
           base-url: ${cfg.baseUrl}
-          listen-http: ":${toString cfg.port}"
+          listen-http: "127.0.0.1:${toString cfg.port}"
           cache-file: "${cfg.dataDir}/cache.db"
           cache-duration: "24h"
           auth-file: "${cfg.dataDir}/user.db"
-          auth-default-access: "read-write"
+          auth-default-access: "deny-all"
+          enable-login: true
           behind-proxy: true
         ''}";
         Restart = "always";
@@ -86,10 +100,10 @@ in
 
     # Data directory
     systemd.tmpfiles.rules = [
-      "d ${cfg.dataDir} 0755 root root -"
+      "d ${cfg.dataDir} 0750 root root -"
     ];
 
-    # Open firewall port
-    networking.firewall.allowedTCPPorts = [ cfg.port ];
+    # Phase 1A Security Lockdown: Tailnet-only firewall (bound to 127.0.0.1, proxied via Caddy)
+    networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ cfg.port ];
   };
 }

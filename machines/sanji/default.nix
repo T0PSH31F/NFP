@@ -1,5 +1,4 @@
 {
-  config,
   lib,
   ...
 }:
@@ -124,6 +123,8 @@
     };
 
     ai-services = {
+      # Amendment 2: PostgreSQL lives strictly on control-plane luffy (never 16 GiB leaf sanji)
+      postgresql.enable = lib.mkForce false;
       ollama = {
         enable = true;
         host = "0.0.0.0";
@@ -178,24 +179,25 @@
   layers.layer-76.hermes-dashboard.enable = true;
   layers.layer-76.hermes-live-voice.enable = true;
 
+  # Amendment 4: retire broken nfp-jev-classifier (:20127) OpenAI chat proxy; keep jev-engine (:20130)
   layers.layer-78.llm-routers.jev = {
-    enable = true;
+    enable = false;
     port = 20127;
     host = "127.0.0.1";
-    upstreamRouterUrl = "http://luffy.nfp.nix:20128";
+    upstreamRouterUrl = "http://luffy.nfp.nix:4000";
     ollamaUrl = "http://127.0.0.1:11434";
     ollamaModel = "qwen3.5:9b";
   };
 
-  # Local OmniRoute failover peer on sanji:20128 (Priority 1 -> luffy ExtremeRouter; Priority 2 -> direct keys + local Ollama CUDA)
+  # Local OmniRoute failover peer hardened (no global firewall, no disk .env)
   services.ai-services.omniroute = {
-    enable = true;
+    enable = false; # Amendment 2/4: sanji is a thin leaf using luffy LiteLLM (:4000) + local Ollama CUDA (:11434)
     port = 20128;
-    environmentFile = config.sops.templates."omniroute-env".path;
+    environmentFile = null;
   };
 
-  # Magnitude local inference engine on :11436 (0.3.47 headless cli-only + icn-base, /inference/v1)
-  services.magnitude-inference.enable = true;
+  # Amendment 2: disable magnitude-inference (:11436) to protect sanji's 6 GB RTX 1000 Ada VRAM for Ollama CUDA
+  services.magnitude-inference.enable = lib.mkForce false;
 
   layers.layer-20.services.config.netdata.enable = lib.mkForce false;
   layers.layer-76.orchestrators = {

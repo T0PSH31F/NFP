@@ -32,7 +32,7 @@
         "pi-durable-runner.service :8766 renamed to agentaflow-books-mcp.service preserving :8766 FastMCP interface"
       ],
       "verification_command": "python3 -m unittest discover -s tests/overhaul -p 'test_phase1a_security.py' -v && ./layers/00-cyberia/06-scripts/nfp-check.sh static",
-      "status": "pending"
+      "status": "verified"
     },
     {
       "id": "p1-litellm-gateway-routing",

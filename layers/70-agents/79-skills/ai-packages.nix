@@ -97,8 +97,6 @@ in
                 ];
               };
             };
-
-        networking.firewall.allowedTCPPorts = [ 3004 ];
       })
       {
         services.hyprwhspr-rs.enable = mkDefault true;

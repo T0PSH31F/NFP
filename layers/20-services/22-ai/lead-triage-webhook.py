@@ -5,6 +5,8 @@ Receives lead forms / CRM webhooks, evaluates via Jev System-1 decision scoring,
 and triggers high-velocity alerts, cal.com links, and CRM staging.
 """
 
+import hashlib
+import hmac
 import json
 import os
 import sys
@@ -14,13 +16,47 @@ import urllib.request
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from socketserver import ThreadingMixIn
 
-HOST = os.environ.get("LEAD_WEBHOOK_HOST", "0.0.0.0")
+HOST = os.environ.get("LEAD_WEBHOOK_HOST", "127.0.0.1")
 PORT = int(os.environ.get("LEAD_WEBHOOK_PORT", "20131"))
 JEV_URL = os.environ.get("JEV_ENGINE_URL", "http://127.0.0.1:20130")
 NTFY_URL = os.environ.get("NTFY_URL", "http://127.0.0.1:8099/ops-leads")
 CALCOM_URL = os.environ.get("CALCOM_URL", "https://cal.com/topsh31f/discovery")
 MATRIX_ROOM = os.environ.get("MATRIX_ROOM", "#ops-leads")
 STORAGE_DIR = os.environ.get("LEAD_STORAGE_DIR", "/var/lib/lead-triage")
+TOKEN_FILE = os.environ.get("LEAD_WEBHOOK_TOKEN_FILE", "")
+
+
+def load_webhook_token() -> str:
+    env_tok = os.environ.get("LEAD_WEBHOOK_TOKEN", "").strip()
+    if env_tok:
+        return env_tok
+    if TOKEN_FILE and os.path.isfile(TOKEN_FILE):
+        try:
+            with open(TOKEN_FILE, "r", encoding="utf-8") as fh:
+                return fh.read().strip()
+        except OSError:
+            return ""
+    return ""
+
+
+def verify_webhook_auth(headers, raw_body: bytes, expected_token: str) -> bool:
+    """Verify constant-time Bearer token OR HMAC-SHA256 X-Webhook-Signature."""
+    if not expected_token:
+        return False
+    auth_hdr = (headers.get("Authorization") or "").strip()
+    if auth_hdr.startswith("Bearer "):
+        candidate = auth_hdr[len("Bearer "):].strip()
+        if hmac.compare_digest(candidate, expected_token):
+            return True
+    sig_hdr = (headers.get("X-Webhook-Signature") or "").strip()
+    if sig_hdr.startswith("sha256="):
+        provided_hex = sig_hdr[len("sha256="):].strip()
+        expected_hex = hmac.new(
+            expected_token.encode("utf-8"), raw_body, hashlib.sha256
+        ).hexdigest()
+        if hmac.compare_digest(provided_hex, expected_hex):
+            return True
+    return False
 
 LEAD_SCORING_QUESTIONS = [
     {
@@ -285,6 +321,10 @@ class WebhookHandler(BaseHTTPRequestHandler):
         if self.path in ("/webhook", "/api/v1/lead", "/lead"):
             content_len = int(self.headers.get("Content-Length", 0))
             raw = self.rfile.read(content_len)
+            expected_token = load_webhook_token()
+            if not verify_webhook_auth(self.headers, raw, expected_token):
+                self.send_json(401, {"error": "Unauthorized: valid Bearer token or HMAC-SHA256 signature required"})
+                return
             try:
                 payload = json.loads(raw.decode("utf-8")) if raw else {}
             except Exception as e:

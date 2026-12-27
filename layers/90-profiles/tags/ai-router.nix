@@ -9,12 +9,14 @@
   config = lib.mkIf (lib.elem "ai-router" config.machine.tags) {
     services.ai-services = {
       omniroute.enable = lib.mkDefault false;
-      postgresql.enable = lib.mkDefault true;
+      # Amendment 2: PostgreSQL lives strictly on control-plane luffy (pkb-node), never leaf hosts
+      postgresql.enable = lib.mkDefault false;
     };
 
     layers.layer-78.llm-routers = {
-      extreme-router.enable = lib.mkDefault true;
-      jev.enable = lib.mkDefault true;
+      extreme-router.enable = lib.mkDefault false;
+      # Amendment 4: retire broken nfp-jev-classifier (:20127) OpenAI chat proxy
+      jev.enable = lib.mkDefault false;
     };
   };
 }

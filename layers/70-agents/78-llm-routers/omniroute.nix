@@ -46,9 +46,11 @@ with lib;
             image: ghcr.io/diegosouzapw/omniroute:latest
             user: "1000:1000"
             ports:
-              - "${toString cfg.port}:20128"
-            env_file:
-              - .env
+              - "127.0.0.1:${toString cfg.port}:20128"
+            ${lib.optionalString (cfg.environmentFile != null) ''
+              env_file:
+                - "${toString cfg.environmentFile}"
+            ''}
             environment:
               - NODE_ENV=production
               - PORT=20128
@@ -88,31 +90,27 @@ with lib;
         set -e
         DATA_DIR="${cfg.dataDir}"
         COMPOSE_FILE="$DATA_DIR/docker-compose.yml"
-        ENV_FILE="$DATA_DIR/.env"
+        RUNTIME_ENV_FILE="${if cfg.environmentFile != null then toString cfg.environmentFile else ""}"
 
         mkdir -p "$DATA_DIR"
         chmod 750 "$DATA_DIR"
         chown -R 1000:1000 "$DATA_DIR" 2>/dev/null || true
         cp -f ${composeTemplate} "$COMPOSE_FILE"
         chmod 644 "$COMPOSE_FILE"
-        touch "$ENV_FILE"
-        ${lib.optionalString (cfg.environmentFile != null) ''
-          if [ -f "${toString cfg.environmentFile}" ]; then
-            cat "${toString cfg.environmentFile}" > "$ENV_FILE"
-          fi
-        ''}
-        chmod 600 "$ENV_FILE"
-        # The container runs as 1000:1000 and reads /app/data/.env at runtime.
-        # The chown -R above runs BEFORE this file is rewritten as root, so it
-        # must be re-owned here or the app dies on boot with EACCES.
-        chown 1000:1000 "$ENV_FILE" 2>/dev/null || true
+        # Phase 1A Security Lockdown: never persist decrypted SOPS secrets on disk.
+        rm -f "$DATA_DIR/.env"
+
+        ENV_ARGS=()
+        if [ -n "$RUNTIME_ENV_FILE" ] && [ -f "$RUNTIME_ENV_FILE" ]; then
+          ENV_ARGS+=(--env-file "$RUNTIME_ENV_FILE")
+        fi
 
         case "''${1:-up}" in
           up)
             cd "$DATA_DIR"
             ${pkgs.podman}/bin/podman network exists omniroute_default || ${pkgs.podman}/bin/podman network create omniroute_default
-            ${pkgs.podman-compose}/bin/podman-compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" down --remove-orphans >/dev/null 2>&1 || true
-            ${pkgs.podman-compose}/bin/podman-compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" up -d --remove-orphans --force-recreate 2>&1
+            ${pkgs.podman-compose}/bin/podman-compose -f "$COMPOSE_FILE" "''${ENV_ARGS[@]}" down --remove-orphans >/dev/null 2>&1 || true
+            ${pkgs.podman-compose}/bin/podman-compose -f "$COMPOSE_FILE" "''${ENV_ARGS[@]}" up -d --remove-orphans --force-recreate 2>&1
             ;;
           down)
             cd "$DATA_DIR"
@@ -157,8 +155,10 @@ with lib;
         exec ${pkgs.python3}/bin/python3 ${./omniroute-provision.py} \
           --base "http://127.0.0.1:${toString cfg.port}" \
           --admin-password-file "${config.sops.secrets.omniroute_admin_password.path}" \
-          --env-file "${cfg.dataDir}/.env" \
-          --luffy-url "http://100.64.0.3:20128/v1" \
+          ${
+            lib.optionalString (cfg.environmentFile != null) "--env-file \"${toString cfg.environmentFile}\""
+          } \
+          --luffy-url "http://${config.layers.meta.fleetAddresses.luffy or "luffy.nfp.nix"}:20128/v1" \
           --host-name "${config.networking.hostName}" \
           ${lib.optionalString (localOllamaUrl != "") "--local-ollama-url \"${localOllamaUrl}\""} \
           ${lib.optionalString (localMagnitudeUrl != "") "--local-magnitude-url \"${localMagnitudeUrl}\""}
@@ -190,7 +190,8 @@ with lib;
         };
       }
       (mkIf cfg.enable {
-        networking.firewall.allowedTCPPorts = [ cfg.port ];
+        # Phase 1A Security Lockdown: Tailnet-only firewall (never global WAN/LAN)
+        networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ cfg.port ];
 
         # Dashboard/admin password (SOPS key: omniroute_api_key). Consumed only
         # by the provisioning script, never placed in the environment.
