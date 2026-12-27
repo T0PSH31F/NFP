@@ -516,12 +516,19 @@ in
           transport = "stdio";
           command = "${pkgs.python3}/bin/python3";
           args = [ "${../73-memory/honcho_remote_mcp.py}" ];
+          env = {
+            HONCHO_URL =
+              if (config.services.honcho.enable or false) then
+                "http://127.0.0.1:${toString (config.services.honcho.port or 8000)}"
+              else
+                "http://${config.layers.meta.fleetAddresses.luffy or "luffy.nfp.nix"}:8000";
+          };
           domain = "memory";
           risk = "write";
           approval = "never";
           maxResultBytes = 524288;
           cacheTtlSeconds = 0;
-          description = "Honcho longitudinal user/session memory API (luffy.nfp.nix:8000)";
+          description = "Honcho Layer 2 dialectic user/session memory API (loopback/tailscale0 :8000, Layer 4 firewall guarded)";
         };
         skill-author = {
           enable = true;

@@ -98,8 +98,9 @@ in
               };
             };
       })
+      # hyprwhspr-rs disabled to avoid conflict with voxtype-onnx (72-voice/hyprwhspr.nix)
       {
-        services.hyprwhspr-rs.enable = mkDefault true;
+        services.hyprwhspr-rs.enable = mkDefault false;
       }
     ];
 }

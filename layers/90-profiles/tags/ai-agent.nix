@@ -42,7 +42,7 @@
       layer-75.mcp = {
         enable = lib.mkDefault true;
         lxconnect.enable = lib.mkDefault true;
-        jev.enable = lib.mkDefault true;
+        jev.enable = lib.mkDefault false; # :20127 chat proxy disabled (zero deletion); 70-jev/jev-engine :20130 stays active
         # Standalone headroom-proxy (:8789) is retired to avoid double compression;
         # ExtremeRouter (:20128) owns HTTP compression and server-catalog.nix provides `headroom mcp serve`.
         headroom.enable = lib.mkDefault false;
@@ -55,12 +55,12 @@
             builtins.elem "desktop" config.machine.tags || (config.layers.layer-60.gui.enable or false)
           );
         };
-        hermes-workspace.enable = lib.mkDefault true;
+        hermes-workspace.enable = lib.mkDefault false;
         hermes-dashboard.enable = lib.mkDefault true;
         hermes-live-voice.enable = lib.mkDefault true;
         open-skills.enable = lib.mkDefault true;
         orchestrators = {
-          executor.enable = lib.mkDefault true;
+          executor.enable = lib.mkDefault false;
           mission-control = {
             enable = lib.mkDefault false;
             client.enable = lib.mkDefault false;
@@ -70,10 +70,10 @@
             client.enable = lib.mkDefault false;
           };
           paperclip = {
-            enable = lib.mkDefault (config.networking.hostName == "luffy");
-            client.enable = lib.mkDefault true;
+            enable = lib.mkDefault false;
+            client.enable = lib.mkDefault false;
           };
-          polyfloor.enable = lib.mkDefault true;
+          polyfloor.enable = lib.mkDefault false;
           # Phase 2: Pi Durable TS (:8089) is sole todo.md watcher; hermes-ratchet disabled
           hermes-ratchet.enable = lib.mkDefault false;
         };

@@ -441,8 +441,9 @@ in
   # 03 - SERVICE SPECIFICS & OVERRIDES (Layer 20)
   # ============================================================================
   services = {
+    # Kept on disk (holds ingest_calibre_ai.py) until incremental Calibre-to-GBrain sync timer lands
     ai-services.brain-service = {
-      enable = true;
+      enable = false;
       host = "0.0.0.0";
       ollamaUrl = "http://sanji.nfp.nix:11434";
       llmProvider = "ollama";
@@ -450,7 +451,18 @@ in
       embedModel = "nomic-embed-text";
       booksDir = "/Vegapunk_Records/CalibreLibrary";
     };
-    honcho.databaseUrlFile = config.sops.templates."honcho-database-url".path;
+    # Primary Layer 2 dialectic memory (loopback + tailscale0 only; LLM leg -> :4005/v1)
+    honcho = {
+      enable = true;
+      bindHosts = [
+        "127.0.0.1"
+        config.layers.meta.fleetAddresses.luffy
+      ];
+      databaseUrlFile = config.sops.templates."honcho-database-url".path;
+      llmApiKeyFile = config.sops.templates."honcho-llm-env".path;
+      llmBaseUrl = "http://host.containers.internal:4005/v1";
+      llmModel = "tier-fast";
+    };
     searxng.enable = true;
     calibre-web-app = {
       enable = true;
@@ -740,6 +752,10 @@ in
         DB__CONNECTION_URI=postgresql+psycopg://honcho:${
           config.sops.placeholder."postgres-password"
         }@host.containers.internal:5432/honcho
+      '';
+      "honcho-llm-env".content = ''
+        OPENAI_API_KEY=${config.sops.placeholder.extremerouter_api_key}
+        OPENAI_BASE_URL=http://host.containers.internal:4005/v1
       '';
       "duckdns-env".content = ''
         DUCKDNS_TOKEN=${config.sops.placeholder."duckdns-token"}

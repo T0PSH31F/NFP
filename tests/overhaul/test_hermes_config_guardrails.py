@@ -34,9 +34,12 @@ class TestHermesConfigGuardrails(unittest.TestCase):
         self.assertIn("OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318", nix)
         self.assertIn("gbrain-mcp.py", nix)
         self.assertIn("pi-durable-mcp.py", nix)
+        self.assertIn("honcho_remote_mcp.py", nix)
+        self.assertIn("provider: honcho", nix)
+        self.assertIn("world_vault: gbrain", nix)
+        self.assertIn("disabled_skills:", nix)
         self.assertNotIn("pi-a2a-mcp.py", nix)
         self.assertNotIn("brain_remote_mcp.py", nix)
-        self.assertNotIn("honcho_remote_mcp.py", nix)
 
         # Required Hermes v1.1.1+ guardrails
         for required in (

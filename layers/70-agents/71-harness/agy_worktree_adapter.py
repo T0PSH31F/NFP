@@ -35,8 +35,23 @@ from typing import Any, Callable, Dict, List, Optional, Sequence
 OTEL_DEFAULT = os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT", "http://127.0.0.1:4318").rstrip("/")
 COMMAND_CENTER_DEFAULT = os.environ.get("COMMAND_CENTER_URL", "http://127.0.0.1:3102").rstrip("/")
 
-# Forbidden env vars we never inject into unmodified agy (no OAuth/model proxying)
-_STRIP_PROXY_KEYS = ("OPENAI_BASE_URL", "ANTHROPIC_BASE_URL", "AGY_OAUTH_OVERRIDE")
+# Forbidden env vars we never inject into unmodified agy (no OAuth/model proxying or raw host secrets)
+_STRIP_PROXY_KEYS = ("OPENAI_BASE_URL", "ANTHROPIC_BASE_URL", "AGY_OAUTH_OVERRIDE", "DATABASE_URL")
+_STRIP_SECRET_SUFFIXES = ("_API_KEY", "_TOKEN", "_SECRET", "_PASSWORD", "_PRIVATE_KEY")
+_STRIP_SECRET_PREFIXES = ("AWS_", "AZURE_", "GCP_", "SOPS_")
+
+
+def build_worktree_env(base_env: Optional[Dict[str, str]] = None) -> Dict[str, str]:
+    src = os.environ if base_env is None else base_env
+    clean: Dict[str, str] = {}
+    for k, v in src.items():
+        if k in _STRIP_PROXY_KEYS:
+            continue
+        ku = k.upper()
+        if ku.endswith(_STRIP_SECRET_SUFFIXES) or ku.startswith(_STRIP_SECRET_PREFIXES):
+            continue
+        clean[k] = v
+    return clean
 
 
 def _safe_branch_slug(task_id: str) -> str:
@@ -278,8 +293,8 @@ def run_agy_in_worktree(
     wt_path, branch = create_isolated_worktree(repo, task_id, worktrees_root=worktrees_root)
     cmd = build_agy_command(spec, agy_bin=agy_bin, effort=effort, mode=mode)
 
-    # Preserve clean environment: strip LLM proxy overrides so agy remains unmodified & unproxied
-    env = {k: v for k, v in os.environ.items() if k not in _STRIP_PROXY_KEYS}
+    # Preserve clean environment: strip LLM proxy overrides & raw host secrets
+    env = build_worktree_env()
 
     _emit_otel_span(
         otel_endpoint,

@@ -164,15 +164,17 @@
     {
       "id": "p2-legacy-harness-router-cleanup",
       "phase": 2,
-      "title": "Phase 2 Destructive Removal Gate: Retire Overlapping Harnesses, Routers, Orchestrators & Stubs",
+      "title": "Phase 2 Non-Destructive Conflict Isolation: Keep herdr + Honcho (L2), Disable Competing Daemons Only (Zero Deletions)",
       "acceptance_criteria": [
-        "Operator grants explicit destructive-removal sign-off after Phase 1 & 2 replacements pass live smoke verification",
-        "Remove/retire overlapping coding harnesses (opencode, claude-code, codex, aider, crush, dsh, kilocode, kiro, gitlab-duo, nod, herdr, llm-agents-catalog sprawl, ai-packages bloat)",
-        "Remove/retire overlapping orchestrators & stubs (executor :8105, polyfloor :7777, paperclip, aionui, mission-control, hermes-ratchet, hermes-workspace :3000, hermes-evaluator, oncall_agent stub, news_curator, ui_replicator, desktop-customization)",
-        "Remove/retire superseded routers & memory stores (ExtremeRouter, OmniRoute, headroom-proxy :8789, mistral-mcp, brain-service, honcho, gno) after verified data migration"
+        "Zero files deleted across 71-harness, 72-voice, 73-memory, 74-ai-infra, 75-mcp, 79-skills, 06-scripts, and 01-docs/Clan-Docs",
+        "herdr.nix kept enabled as primary live-terminal agent monitoring surface (zero port/service collisions)",
+        "Honcho kept enabled on luffy as primary Layer 2 dialectic memory (bound strictly to 127.0.0.1 + tailscale0, honcho-redis 127.0.0.1:6379, LLM leg wired to http://host.containers.internal:4005/v1 tier-fast, Layer 4 Write-Admission Firewall in honcho_remote_mcp.py)",
+        "Competing background daemons disabled via enable=false only (hermes-ratchet, legacy pi-durable-daemon, omniroute, jev :20127 chat proxy, headroom :8789, executor, polyfloor, paperclip, aionui, mission-control, magnitude on sanji, gno, hermes-workspace, voice.nix, brain-service kept on disk for ingest_calibre_ai.py)",
+        "ai-packages.nix removes hyprwhspr-rs conflict; jev_classifier.py adds missing import subprocess; desktop-customization & ui_replicator excluded from Hermes auto-injected prompt via disabled_skills",
+        "All 45 overhaul tests, check-ports-drift.sh, and nfp-check.sh eval all (luffy + sanji) pass"
       ],
-      "verification_command": "./layers/00-cyberia/06-scripts/nfp-check.sh static && ./layers/00-cyberia/06-scripts/nfp-check.sh eval && ./layers/00-cyberia/06-scripts/check-ports-drift.sh",
-      "status": "pending"
+      "verification_command": "python3 -m unittest discover -s tests/overhaul -v && ./layers/00-cyberia/06-scripts/check-ports-drift.sh && ./layers/00-cyberia/06-scripts/nfp-check.sh eval all",
+      "status": "verified"
     },
     {
       "id": "p3-unified-command-center-backend",

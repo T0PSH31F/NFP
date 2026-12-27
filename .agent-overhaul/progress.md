@@ -39,3 +39,20 @@
 - Committed remaining pre-existing Phase 1C/working-tree updates (`extreme-router-combos.py`, `fleet-eval-optimizer.py`, `AGENTS.md`, `.agents/memory/user_profile.md`, `portal/{app.js,index.html}`, SOPS-encrypted `cloudflared.yaml` — verified zero plaintext secrets).
 - **(a) Gateway Network Boundary:** Inline circuit-breaker middleware (`:4005`) is exposed strictly on `tailscale0` (`100.64.0.3:4005`) so `sanji` reaches the middleware, while ExtremeRouter (`:20128`) stays bound strictly to loopback (`127.0.0.1:20128`).
 - **(b) AGY Worktree Secret Isolation:** `agy_worktree_adapter.py` excludes proxy overrides and raw host secrets from the isolated git-worktree subprocess environment.
+
+## 2026-12-27 — Phase 2 Gate Update Complete: Zero Deletions, `herdr` Preserved, Honcho (Layer 2) Optimized
+- **Zero Deletions Enforced:** Every file in `71-harness/`, `72-voice/`, `73-memory/`, `74-ai-infra/`, `75-mcp/`, `79-skills/`, `06-scripts/`, and `01-docs/Clan-Docs/` preserved on disk.
+- **`herdr` Preserved First-Class:** `herdr.nix` remains enabled (`luffy` + desktop hosts) with zero port/service collisions; documented in `AUDIT_AND_ADR.md` as primary live-terminal agent watcher (Command Center `:3102` owns async Memo approvals, governance, `/steer`, and memory diffs).
+- **Honcho Optimized as Primary Layer 2 Memory (`luffy:8000`):**
+  - Bound `honcho-api` strictly to `["127.0.0.1", config.layers.meta.fleetAddresses.luffy]` (zero `0.0.0.0`); `honcho-redis` stays `127.0.0.1:6379`.
+  - Wired `OPENAI_BASE_URL` + deriver/dialectic/summary overrides to `http://host.containers.internal:4005/v1` (`tier-fast`) via sops template `honcho-llm-env` (plus optional `authTokenFile` and `OTEL_EXPORTER_OTLP_ENDPOINT=http://host.containers.internal:4318`).
+  - Added Layer 4 Write-Admission Firewall (`check_write_firewall`) + optional Bearer header to `honcho_remote_mcp.py`.
+  - Configured Hermes official `MemoryProvider` slot (`memory.provider: honcho`, `memory.world_vault: gbrain`, `memory.write_approval: true`) alongside `honcho` + `gbrain` MCPs; excluded `desktop-customization` & `ui_replicator` via `disabled_skills`.
+  - Updated `AUDIT_AND_ADR.md` ADR-004 to **L1 Frozen Prefix → L2 Honcho Dialectic User Model → L3 GBrain World/Book Vault (9,489 Calibre books) → L4 Firewall + Sleep Consolidation**.
+- **Conflict-Only Isolation (`enable = false`):** Disabled `hermes-workspace`, `executor`, `polyfloor` (incl. `sanji`), `paperclip` (server+client), `jev` `:20127` chat proxy (`70-jev/jev-engine :20130` stays active; added missing `import subprocess` in `jev_classifier.py`), `brain-service` (kept on disk for `ingest_calibre_ai.py`), and `services.hyprwhspr-rs` in `ai-packages.nix` (resolving `voxtype-onnx` clash). Verified `hermes-ratchet`, legacy `pi-durable-daemon`, `omniroute`, `headroom :8789`, `aionui`, `mission-control`, `magnitude` (`sanji`), `gno`, and `voice.nix` remain disabled with zero live SQLite mutation timers.
+- **AGY Worktree Env Hardening:** `agy_worktree_adapter.py` now strips proxy overrides AND raw host secrets (`_API_KEY`, `_TOKEN`, `_SECRET`, `_PASSWORD`, `_PRIVATE_KEY`, `AWS_*`, `AZURE_*`, `GCP_*`, `SOPS_*`, `DATABASE_URL`).
+- **Verification Receipts:**
+  - `python3 -m unittest discover -s tests/overhaul -v` → **45/45 pass** (3.082s)
+  - `./layers/00-cyberia/06-scripts/check-ports-drift.sh` → **PASS**
+  - `./layers/00-cyberia/06-scripts/nfp-check.sh eval all` → **`Evaluation succeeded.` (`luffy` + `sanji`)**
+- **READY FOR PHASE 3** in a fresh session (Unified Command Center `:3102` + `gate.nfp.nix`).

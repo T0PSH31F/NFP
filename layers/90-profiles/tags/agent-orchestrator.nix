@@ -12,9 +12,9 @@
       layer-76 = {
         # Hermes server daemon
         hermes.enable = lib.mkDefault true;
-        # Agent control-plane services
+        # Agent control-plane services (competing daemons disabled, zero deletions)
         orchestrators = {
-          executor.enable = lib.mkDefault true;
+          executor.enable = lib.mkDefault false;
           mission-control = {
             enable = lib.mkDefault false;
             client.enable = lib.mkDefault false;
@@ -24,10 +24,10 @@
             client.enable = lib.mkDefault false;
           };
           paperclip = {
-            enable = lib.mkDefault (config.networking.hostName == "luffy");
-            client.enable = lib.mkDefault true;
+            enable = lib.mkDefault false;
+            client.enable = lib.mkDefault false;
           };
-          polyfloor.enable = lib.mkDefault true;
+          polyfloor.enable = lib.mkDefault false;
           # Phase 2: Pi Durable TS (:8089) is sole todo.md watcher; hermes-ratchet disabled
           hermes-ratchet.enable = lib.mkDefault false;
         };

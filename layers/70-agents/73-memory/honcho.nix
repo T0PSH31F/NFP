@@ -21,6 +21,24 @@ with lib;
       description = "Port for Honcho API server";
     };
 
+    bindHosts = mkOption {
+      type = types.listOf types.str;
+      default = [ "127.0.0.1" ];
+      description = "Explicit bind addresses for Honcho API (loopback and/or tailscale0 IP; never 0.0.0.0).";
+    };
+
+    authTokenFile = mkOption {
+      type = types.nullOr types.path;
+      default = null;
+      description = "Optional sops-nix env file containing AUTH_USE_AUTH=true and auth token/secret for Honcho API.";
+    };
+
+    llmApiKeyFile = mkOption {
+      type = types.nullOr types.path;
+      default = null;
+      description = "Optional sops-nix env file containing OPENAI_API_KEY for Honcho's :4005/v1 LLM calls.";
+    };
+
     dataDir = mkOption {
       type = types.str;
       default = "/var/lib/honcho";
@@ -47,14 +65,14 @@ with lib;
 
     llmModel = mkOption {
       type = types.str;
-      default = "gpt-5.4-mini";
-      description = "LLM model for memory extraction";
+      default = "tier-fast";
+      description = "LLM model/tier for background dialectic memory extraction (routed via :4005/v1).";
     };
 
     llmBaseUrl = mkOption {
       type = types.str;
-      default = "";
-      description = "Custom LLM base URL (for OpenRouter, local models, etc.)";
+      default = "http://host.containers.internal:4005/v1";
+      description = "Inline circuit-breaker gateway /v1 endpoint so Honcho respects breakers & Langfuse traces.";
     };
 
     enableDeriver = mkOption {
@@ -90,12 +108,14 @@ with lib;
       virtualisation.oci-containers.containers = {
         honcho-api = {
           image = "ghcr.io/plastic-labs/honcho@sha256:950a1695fd3b855900283c66f425f3a599ae4809b01e0c671a7d43e3d4e0d8b0"; # nicepkg/honcho on ghcr no longer exists (403)
-          ports = [ "0.0.0.0:${toString cfg.port}:8000" ];
+          # Strictly loopback/tailscale0 — NEVER 0.0.0.0
+          ports = map (h: "${h}:${toString cfg.port}:8000") cfg.bindHosts;
           environment = {
             CACHE__ENABLED = "true";
             CACHE__URL = "redis://host.containers.internal:6379/0";
-            AUTH_USE_AUTH = "false";
+            AUTH_USE_AUTH = if cfg.authTokenFile != null then "true" else "false";
             METRICS_ENABLED = "true";
+            OTEL_EXPORTER_OTLP_ENDPOINT = "http://host.containers.internal:4318";
           }
           // optionalAttrs (cfg.databaseUrlFile == null) {
             DATABASE_URL = cfg.databaseUrl;
@@ -104,15 +124,19 @@ with lib;
                 cfg.databaseUrl;
           }
           // optionalAttrs (cfg.llmBaseUrl != "") {
+            OPENAI_BASE_URL = cfg.llmBaseUrl;
             DERIVER_MODEL_CONFIG__OVERRIDES__BASE_URL = cfg.llmBaseUrl;
+            DERIVER_MODEL_CONFIG__OVERRIDES__MODEL = cfg.llmModel;
             DIALECTIC_MODEL_CONFIG__OVERRIDES__BASE_URL = cfg.llmBaseUrl;
+            DIALECTIC_MODEL_CONFIG__OVERRIDES__MODEL = cfg.llmModel;
             SUMMARY_MODEL_CONFIG__OVERRIDES__BASE_URL = cfg.llmBaseUrl;
+            SUMMARY_MODEL_CONFIG__OVERRIDES__MODEL = cfg.llmModel;
           };
-          # When databaseUrlFile is set, inject DATABASE_URL at runtime via
-          # podman --env-file (sops template renders KEY=value content).
-          extraOptions = mkIf (cfg.databaseUrlFile != null) [
-            "--env-file=${cfg.databaseUrlFile}"
-          ];
+          # Inject DATABASE_URL / LLM API key / Auth secrets at runtime via podman --env-file (never plaintext)
+          extraOptions =
+            optional (cfg.databaseUrlFile != null) "--env-file=${cfg.databaseUrlFile}"
+            ++ optional (cfg.llmApiKeyFile != null) "--env-file=${cfg.llmApiKeyFile}"
+            ++ optional (cfg.authTokenFile != null) "--env-file=${cfg.authTokenFile}";
           volumes = [
             "${cfg.dataDir}:/app/data"
           ];
@@ -130,6 +154,7 @@ with lib;
           environment = {
             CACHE__ENABLED = "true";
             CACHE__URL = "redis://host.containers.internal:6379/0";
+            OTEL_EXPORTER_OTLP_ENDPOINT = "http://host.containers.internal:4318";
           }
           // optionalAttrs (cfg.databaseUrlFile == null) {
             DATABASE_URL = cfg.databaseUrl;
@@ -138,11 +163,13 @@ with lib;
                 cfg.databaseUrl;
           }
           // optionalAttrs (cfg.llmBaseUrl != "") {
+            OPENAI_BASE_URL = cfg.llmBaseUrl;
             DERIVER_MODEL_CONFIG__OVERRIDES__BASE_URL = cfg.llmBaseUrl;
+            DERIVER_MODEL_CONFIG__OVERRIDES__MODEL = cfg.llmModel;
           };
-          extraOptions = mkIf (cfg.databaseUrlFile != null) [
-            "--env-file=${cfg.databaseUrlFile}"
-          ];
+          extraOptions =
+            optional (cfg.databaseUrlFile != null) "--env-file=${cfg.databaseUrlFile}"
+            ++ optional (cfg.llmApiKeyFile != null) "--env-file=${cfg.llmApiKeyFile}";
           volumes = [
             "${cfg.dataDir}:/app/data"
           ];

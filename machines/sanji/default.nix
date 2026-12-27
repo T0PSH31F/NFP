@@ -156,7 +156,7 @@
       port = 3005;
     };
 
-    polyfloor.enable = true;
+    polyfloor.enable = false; # Disabled (zero deletion): Pi Durable TS replaces overlapping orchestrator
     wyoming-services.enable = false; # Centralized on luffy (always-on 62 GiB RAM)
 
     # NFP owns nfp-jev-classifier (:20127), pi-durable-daemon (:8089), nfp-todo-web (:8765), and email-triage-daemon (:20130);

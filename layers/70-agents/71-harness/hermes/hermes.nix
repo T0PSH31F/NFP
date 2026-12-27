@@ -182,6 +182,11 @@
           "http://127.0.0.1:${toString (config.layers.layer-73.memory.gbrain.port or 8012)}"
         else
           "http://${config.layers.meta.fleetAddresses.luffy or "luffy.nfp.nix"}:8012";
+      honchoUrl =
+        if config.services.honcho.enable or false then
+          "http://127.0.0.1:${toString (config.services.honcho.port or 8000)}"
+        else
+          "http://${config.layers.meta.fleetAddresses.luffy or "luffy.nfp.nix"}:8000";
       piDurableUrl =
         if config.layers.layer-71.harness.pi-durable-ts.enable or false then
           "http://127.0.0.1:${toString (config.layers.layer-71.harness.pi-durable-ts.port or 8089)}"
@@ -587,10 +592,17 @@
                             - codegraph
                             - mcp-searxng
 
+                        # L1 Frozen Prefix -> L2 Honcho (official MemoryProvider) -> L3 GBrain -> L4 Firewall
                         memory:
-                          backend: gbrain
+                          provider: honcho
+                          world_vault: gbrain
                           write_approval: true
                           state_dir: /persist/var/lib/hermes/.hermes/memories
+
+                        # Keep legacy/non-declarative skills on disk, excluded from auto-injected prompt
+                        disabled_skills:
+                          - desktop-customization
+                          - ui_replicator
 
                         observability:
                           otel_enabled: true
@@ -804,6 +816,12 @@
                             env:
                               GBRAIN_URL: "${gbrainUrl}"
                               GBRAIN_AGENT_ID: hermes
+                          honcho:
+                            command: ${pkgs.python3}/bin/python3
+                            args:
+                              - ${../../73-memory/honcho_remote_mcp.py}
+                            env:
+                              HONCHO_URL: "${honchoUrl}"
                           pi-durable:
                             command: ${pkgs.python3}/bin/python3
                             args:
