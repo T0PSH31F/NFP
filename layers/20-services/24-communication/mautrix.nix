@@ -145,6 +145,32 @@ with lib;
     };
 
     # ============================================================================
+    # SECRETS (SOPS-NIX)
+    # ============================================================================
+
+    sops = mkIf config.services.mautrix-bridges.telegram.enable {
+      secrets = {
+        telegram_api_id = {
+          sopsFile = ../../00-cyberia/03-treasure/secrets/external_services.yaml;
+          mode = "0400";
+        };
+        telegram_api_hash = {
+          sopsFile = ../../00-cyberia/03-treasure/secrets/external_services.yaml;
+          mode = "0400";
+        };
+      };
+      templates."mautrix-telegram.env" = {
+        owner = "root";
+        group = "root";
+        mode = "0400";
+        content = ''
+          MAUTRIX_TELEGRAM_TELEGRAM_API_ID=json::${config.sops.placeholder.telegram_api_id}
+          MAUTRIX_TELEGRAM_TELEGRAM_API_HASH=${config.sops.placeholder.telegram_api_hash}
+        '';
+      };
+    };
+
+    # ============================================================================
     # NATIVE NIXOS SERVICES
     # ============================================================================
 
@@ -153,6 +179,7 @@ with lib;
       mautrix-telegram = mkIf config.services.mautrix-bridges.telegram.enable {
         enable = true;
         serviceDependencies = [ "postgresql.service" ];
+        environmentFile = config.sops.templates."mautrix-telegram.env".path;
         settings = {
           homeserver = {
             address = config.services.mautrix-bridges.homeserverUrl;
@@ -163,11 +190,12 @@ with lib;
             port = config.services.mautrix-bridges.telegram.port;
             database = "postgresql:///mautrix-telegram?host=/run/postgresql";
           };
-          telegram = {
-            api_id = 31390088;
-            api_hash = "c84e2a4b7418a4c28739477465759eae";
-          };
           bridge = {
+            encryption = {
+              allow = true;
+              default = true;
+              require = false;
+            };
             permissions = {
               "*" = "relay";
               ${config.services.mautrix-bridges.homeserverDomain} = "user";
@@ -193,6 +221,11 @@ with lib;
           database = {
             type = "postgres";
             uri = "postgresql:///mautrix-whatsapp?host=/run/postgresql";
+          };
+          encryption = {
+            allow = true;
+            default = true;
+            require = false;
           };
           bridge = {
             permissions = {
@@ -221,6 +254,11 @@ with lib;
             type = "postgres";
             uri = "postgresql:///mautrix-signal?host=/run/postgresql";
           };
+          encryption = {
+            allow = true;
+            default = true;
+            require = false;
+          };
           bridge = {
             permissions = {
               "*" = "relay";
@@ -248,6 +286,11 @@ with lib;
             };
           };
           bridge = {
+            encryption = {
+              allow = true;
+              default = true;
+              require = false;
+            };
             permissions = {
               "*" = "relay";
               ${config.services.mautrix-bridges.homeserverDomain} = "user";
@@ -282,6 +325,11 @@ with lib;
           type = "postgres";
           uri = "postgresql:///mautrix-instagram?host=/run/postgresql";
         };
+        encryption = {
+          allow = true;
+          default = true;
+          require = false;
+        };
         bridge = {
           permissions = {
             "*" = "relay";
@@ -315,6 +363,11 @@ with lib;
         database = {
           type = "postgres";
           uri = "postgresql:///mautrix-facebook?host=/run/postgresql";
+        };
+        encryption = {
+          allow = true;
+          default = true;
+          require = false;
         };
         bridge = {
           permissions = {

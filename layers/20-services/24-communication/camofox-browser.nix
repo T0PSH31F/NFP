@@ -112,6 +112,8 @@ in
         "d ${cfg.dataDir}/traces 0755 camofox camofox -"
         "L+ /usr/share/novnc - - - - ${pkgs.novnc}/share/webapps/novnc"
         "L+ /usr/bin/awk - - - - ${pkgs.gawk}/bin/awk"
+        "f /var/log/novnc.log 0644 camofox camofox -"
+        "f /var/log/x11vnc.log 0644 camofox camofox -"
       ];
 
       services = {
@@ -241,12 +243,11 @@ in
             };
           };
 
-        # VNC bridge: disabled — x11vnc can't attach to Xvfb's MIT-SHM segments
-        # (camofox user lacks shared memory access). noVNC websockify runs on :6080
-        # via the built-in vnc-watcher, but x11vnc never starts. Visual login can
-        # be done via SSH X forwarding or by running x11vnc manually as root:
-        #   sudo x11vnc -display :99 -forever -shared -nopw -rfbport 5900
-        # then open http://localhost:6080/vnc.html
+        # VNC bridge: handled by jo-camofox-browser's built-in vnc-watcher.sh
+        # (noVNC :6080 -> x11vnc :5900), using writable /var/log/{novnc,x11vnc}.log
+        # tmpfiles created above. Keep this unit a no-op so it does not duplicate it.
+        # If Xvfb MIT-SHM still blocks attach, run manually:
+        #   sudo x11vnc -display :99 -noshm -forever -shared -nopw -rfbport 5900
         camofox-vnc = {
           description = "VNC bridge for Camofox (x11vnc attached to Xvfb) — DISABLED";
           after = [ "camofox-browser.service" ];

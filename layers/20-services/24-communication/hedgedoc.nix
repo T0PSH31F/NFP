@@ -3,14 +3,13 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }:
 
 with lib;
 let
   cfg = config.layers.layer-20.services.config.hedgedoc;
-  # Generate a session secret from machine-id for determinism without secrets
-  sessionSecret = builtins.hashString "sha256" "${config.networking.hostName}-hedgedoc-session";
 in
 {
   options.layers.layer-20.services.config.hedgedoc = {
@@ -30,6 +29,19 @@ in
   };
 
   config = mkIf cfg.enable {
+    clan.core.vars.generators.hedgedoc = {
+      files."hedgedoc.env" = {
+        secret = true;
+        owner = "root";
+        group = "root";
+        mode = "0400";
+      };
+      runtimeInputs = [ pkgs.openssl ];
+      script = ''
+        echo "CMD_SESSION_SECRET=$(openssl rand -hex 32)" > "$out/hedgedoc.env"
+      '';
+    };
+
     # PostgreSQL: ensure database and user exist (shared instance on luffy)
     services.postgresql = {
       ensureDatabases = [ "hedgedoc" ];
@@ -48,6 +60,9 @@ in
       volumes = [
         "/var/lib/hedgedoc/uploads:/hedgedoc/public/uploads"
       ];
+      environmentFiles = [
+        config.clan.core.vars.generators.hedgedoc.files."hedgedoc.env".path
+      ];
       environment = {
         CMD_DB_URL = "postgres://hedgedoc@localhost:5432/hedgedoc";
         CMD_DB_DIALECT = "postgres";
@@ -55,7 +70,6 @@ in
         CMD_PROTOCOL_USESSL = "true";
         CMD_PORT = "3000";
         CMD_ALLOW_ORIGIN = "['localhost', '${cfg.domain}']";
-        CMD_SESSION_SECRET = sessionSecret;
         CMD_EMAIL = "false";
         CMD_ALLOW_EMAIL_REGISTER = "false";
         CMD_ALLOW_ANONYMOUS = "false";

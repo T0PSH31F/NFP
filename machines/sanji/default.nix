@@ -225,6 +225,11 @@
     server.enable = false;
   };
 
+  # Trust luffy's internal Caddy root CA so sanji services/agents reach https://*.nfp.nix cleanly
+  security.pki.certificateFiles = [
+    ../../layers/20-services/21-networking/caddy-local-ca.crt
+  ];
+
   # ============================================================================
   # 05 - SECURITY & SECRETS (SOPS)
   # ============================================================================
