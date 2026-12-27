@@ -222,13 +222,11 @@ Legend:
 
 ## 4. Architecture Decision Records (ADRs) — Optimal Upgrade Decisions
 
-### ADR-001: Single Unified LLM Gateway — LiteLLM (Replacing ExtremeRouter + OmniRoute + Jev Chat Proxy + Headroom Proxy)
-- **Decision**: Deploy a single **LiteLLM Proxy** (MIT/Apache-2.0 OSS config, backed by host PostgreSQL 16 on `luffy` for virtual keys/spend ledger) on `luffy` (`:4000`, with optional `:20128` compatibility listener during cutover).
-- **70/20/10 Tiered Model Routing**:
-  - `tier-fast` (~70% volume: triage, extraction, heartbeats, classification) -> low-cost / free / local Ollama (`sanji:11434`) pool with prompt caching.
-  - `tier-ops` (~20% volume: standard execution, Pi Durable workers, subagents) -> mid-tier models with prompt caching & automatic fallback.
-  - `tier-frontier` (~10% volume: deep planning, architecture, final synthesis) -> frontier reasoning models.
-- **Why this eliminates duplication**: Replaces 4 overlapping proxy layers (`ExtremeRouter`, `OmniRoute`, `nfp-jev-classifier /v1/chat/completions`, `headroom-proxy`), deletes 933 lines of brittle SQLite mutation scripts (`extreme-router-combos.py`, `fleet-eval-optimizer.py`), fixes Langfuse OTLP `Basic` auth natively, and reuses all 23 existing SOPS provider keys from `router-secrets.nix`.
+### ADR-001: Pluggable Backend-Agnostic LLM Gateway (`gateway.backend = extremerouter | litellm | direct`)
+- **Decision (Updated Phase 1C):** Front all agents behind a single local inline circuit-breaker & OpenAI `/v1` proxy middleware (`luffy:4005`, `endpoints.llmGateway`) supporting a declarative toggle `layers.layer-78.llm-routers.gateway.backend`:
+  - **`NFP` (`luffy`):** Uses `gateway.backend = "extremerouter"` with hardened ExtremeRouter (`127.0.0.1:20128`, all verified SOPS keys + `sanji:11434` Ollama CUDA in `tier-fast`/`tier-ops`/`tier-frontier` combos, `ExecStartPre` SQLite backups + declarative HTTP API sync replacing live SQLite mutation scripts, OTel routed to `:4318` -> HTTP Basic -> Langfuse MIT Core, and `Ponytail`/`Caveman`/`Headroom` prompt injectors disabled so Layer 1 cache-frozen prefixes stay byte-identical).
+  - **`Repo 2` (`../agent-os-flake`):** Preserves our verified Pure MIT **LiteLLM OSS** module (`litellm.nix`, `:4000`, host Postgres spend ledger, 23-key 70/20/10 rotation, prompt caching) buildable and evaluated cleanly via `gateway.backend = "litellm"`.
+- **Why this eliminates duplication:** Eliminates `OmniRoute`, `nfp-jev-classifier :20127`, `headroom-proxy :8789`, and 933 lines of brittle SQLite mutation scripts while enforcing every circuit breaker and OTel GenAI span in one backend-agnostic `:4005` middleware.
 
 ### ADR-002: Deterministic Inline Runtime Circuit Breakers (Outside LLM Control)
 - **Decision**: Implement a shared deterministic enforcement library (`agent-guardrails`) placed inline before every model call (LiteLLM pre-call hook + Pi Durable/Hermes runtime interceptor) and tool call:

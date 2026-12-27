@@ -7,9 +7,7 @@ let
   luffyHost = config.layers.meta.fleetAddresses.luffy or "luffy.nfp.nix";
   sanjiHost = config.layers.meta.fleetAddresses.sanji or "sanji.nfp.nix";
   hostName = config.networking.hostName or "";
-  litellmPort = toString (config.layers.layer-78.llm-routers.litellm.port or 4000);
-  isLiteLlmLocal =
-    (config.layers.layer-78.llm-routers.litellm.enable or false) || (hostName == "luffy");
+  middlewarePort = toString (config.layers.layer-78.llm-routers.gateway.middlewarePort or 4005);
   isExtremeLocal =
     (config.layers.layer-78.llm-routers.extreme-router.enable or false) || (hostName == "luffy");
   isOmniLocal = config.services.ai-services.omniroute.enable or false;
@@ -21,21 +19,19 @@ in
     llmGateway = lib.mkOption {
       type = lib.types.str;
       readOnly = true;
-      default = "http://${if isLiteLlmLocal then "127.0.0.1" else luffyHost}:${litellmPort}/v1";
-      description = "Canonical Unified LiteLLM OSS /v1 endpoint (loopback on luffy, Tailscale on sanji).";
+      default = "http://${if hostName == "luffy" then "127.0.0.1" else luffyHost}:${middlewarePort}/v1";
+      description = "Canonical single local inline circuit-breaker middleware /v1 endpoint (backend-agnostic: extremerouter | litellm | direct).";
     };
     llmGatewayDirect = lib.mkOption {
       type = lib.types.str;
       readOnly = true;
-      default = "http://${luffyHost}:${litellmPort}/v1";
-      description = "Direct luffy LiteLLM OSS /v1 endpoint.";
+      default = "http://${luffyHost}:${middlewarePort}/v1";
+      description = "Direct luffy inline middleware /v1 endpoint.";
     };
     guardrails = lib.mkOption {
       type = lib.types.str;
       readOnly = true;
-      default = "http://${if hostName == "luffy" then "127.0.0.1" else luffyHost}:${
-        toString (config.layers.layer-78.llm-routers.guardrails.port or 4005)
-      }";
+      default = "http://${if hostName == "luffy" then "127.0.0.1" else luffyHost}:${middlewarePort}";
       description = "Inline deterministic runtime circuit-breaker & policy guard endpoint.";
     };
     extremeRouter = lib.mkOption {

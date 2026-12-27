@@ -117,7 +117,7 @@
         "Live end-to-end request verified through Inline Circuit Breakers (:4005) -> ExtremeRouter (:20128) -> OTel/Langfuse"
       ],
       "verification_command": "python3 -m unittest discover -s tests/overhaul -p 'test_phase1c_gateway.py' -v && ./layers/00-cyberia/06-scripts/nfp-check.sh eval all",
-      "status": "in_progress"
+      "status": "verified"
     },
     {
       "id": "p2-pi-durable-kernel",

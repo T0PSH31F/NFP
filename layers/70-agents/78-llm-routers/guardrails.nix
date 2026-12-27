@@ -39,6 +39,24 @@ in
       default = "/var/lib/agent-guardrails";
       description = "Persistent SQLite WAL state directory for spend ledger and circuit breakers";
     };
+
+    backendName = lib.mkOption {
+      type = lib.types.str;
+      default = "extremerouter";
+      description = "Active upstream gateway backend label (extremerouter | litellm | direct)";
+    };
+
+    upstreamBaseUrl = lib.mkOption {
+      type = lib.types.str;
+      default = "http://127.0.0.1:20128/v1";
+      description = "Upstream OpenAI-compatible /v1 endpoint fronted by this inline middleware";
+    };
+
+    otelTracesEndpoint = lib.mkOption {
+      type = lib.types.str;
+      default = "http://127.0.0.1:4318/v1/traces";
+      description = "Host OTel Collector OTLP/HTTP traces endpoint";
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -56,12 +74,18 @@ in
     ];
 
     systemd.services.agent-guardrails = {
-      description = "NFP Deterministic Inline Runtime Circuit Breakers & Policy Guard";
-      after = [ "network.target" ];
+      description = "NFP Deterministic Inline Runtime Circuit Breakers & Backend-Agnostic /v1 Middleware";
+      after = [
+        "network.target"
+        "opentelemetry-collector.service"
+      ];
       wantedBy = [ "multi-user.target" ];
       environment = {
         GUARDRAILS_HOST = cfg.host;
         GUARDRAILS_PORT = toString cfg.port;
+        GUARDRAILS_BACKEND = cfg.backendName;
+        UPSTREAM_LLM_BASE_URL = cfg.upstreamBaseUrl;
+        OTEL_TRACES_ENDPOINT = cfg.otelTracesEndpoint;
         AGENT_GUARDRAILS_DB = "${cfg.dataDir}/state.sqlite";
         DAMAGE_CONTROL_DB = "${cfg.dataDir}/command_audit.sqlite";
       };

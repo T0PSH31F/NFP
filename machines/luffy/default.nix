@@ -197,15 +197,11 @@ in
     hermes-ratchet.maxRamPercent = 88.0;
   };
 
-  # Phase 1B: Pure MIT LiteLLM OSS Unified Gateway (:4000) + Deterministic Inline Circuit Breakers (:4005)
-  layers.layer-78.llm-routers.litellm.enable = true;
-  layers.layer-78.llm-routers.guardrails.enable = true;
+  # Phase 1C: Pluggable Gateway Toggle (extremerouter for NFP personal host; litellm preserved for Repo 2)
+  layers.layer-78.llm-routers.gateway.backend = "extremerouter";
   layers.layer-74.ai-infra.credential-proxy.enable = true;
   layers.layer-74.ai-infra.microvm-sandbox.enable = false; # Opt-in luffy high-isolation profile (Amendment 3)
   layers.layer-73.memory.gbrain.enable = true; # 4-Layer Memory Plane & Write-Admission Firewall (:8012)
-
-  # Legacy ExtremeRouter staged until Phase 2 destructive removal stop gate
-  layers.layer-78.llm-routers.extreme-router.enable = true;
 
   # Local CPU MoE Hardware Floor disabled by default to preserve RAM on luffy
   # (re-enable on demand; sanji Ollama serves local models when cloud is down)

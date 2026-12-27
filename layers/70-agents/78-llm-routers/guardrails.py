@@ -25,6 +25,8 @@ import re
 import sqlite3
 import sys
 import time
+import urllib.error
+import urllib.request
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -32,7 +34,13 @@ from socketserver import ThreadingMixIn
 from typing import Any, Dict, List, Optional, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "20-services/26-monitoring"))
 from damage_control import DamageControlGuard  # noqa: E402
+try:
+    from otel_genai import build_otlp_span_payload, emit_span  # noqa: E402
+except Exception:  # pragma: no cover
+    build_otlp_span_payload = None
+    emit_span = None
 
 DEFAULT_DB_PATH = Path(
     os.environ.get("AGENT_GUARDRAILS_DB", "/var/lib/agent-guardrails/state.sqlite")
@@ -522,9 +530,15 @@ class _ThreadedServer(ThreadingMixIn, HTTPServer):
     daemon_threads = True
 
 
-def serve(host: str = "127.0.0.1", port: int = 4005, db_path: Path = DEFAULT_DB_PATH) -> None:
-    engine = RuntimeCircuitBreakers(db_path=db_path)
-
+def make_middleware_server(
+    engine: RuntimeCircuitBreakers,
+    host: str = "127.0.0.1",
+    port: int = 4005,
+    upstream_base_url: str = "http://127.0.0.1:20128/v1",
+    backend_name: str = "extremerouter",
+    otel_traces_endpoint: str = "http://127.0.0.1:4318/v1/traces",
+    upstream_api_key: str = "",
+) -> _ThreadedServer:
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, fmt: str, *args: Any) -> None:
             pass
@@ -537,15 +551,136 @@ def serve(host: str = "127.0.0.1", port: int = 4005, db_path: Path = DEFAULT_DB_
             self.end_headers()
             self.wfile.write(raw)
 
+        def _forward_v1(self, method: str) -> None:
+            """Backend-agnostic OpenAI /v1/* proxy gated synchronously by inline circuit breakers."""
+            subpath = self.path[len("/v1") :] or "/"
+            target_url = f"{upstream_base_url.rstrip('/')}{subpath}"
+            length = int(self.headers.get("Content-Length", "0"))
+            raw_body = self.rfile.read(length) if length > 0 else b""
+
+            session_id = (self.headers.get("X-Session-Id") or "default").strip()
+            agent_role = (self.headers.get("X-Agent-Role") or "hermes").strip().lower()
+            model = "tier-fast"
+            est_cost = float(self.headers.get("X-Estimated-Cost-Usd", "0.002"))
+            sys_prompt_hash = ""
+
+            if method == "POST" and raw_body:
+                try:
+                    parsed = json.loads(raw_body.decode("utf-8"))
+                    model = str(parsed.get("model") or model)
+                    # Record SHA-256 of system prompt to verify Layer 1 cache-frozen prefix stays byte-identical
+                    for msg in parsed.get("messages", []):
+                        if msg.get("role") == "system":
+                            sys_prompt_hash = hashlib.sha256(
+                                str(msg.get("content", "")).encode("utf-8")
+                            ).hexdigest()[:16]
+                            break
+                except Exception:
+                    pass
+
+                gate = engine.pre_llm_call(session_id, est_cost, model=model)
+                if not gate["allowed"]:
+                    self._send(429, {"error": gate})
+                    return
+
+            fwd_headers: Dict[str, str] = {
+                "Content-Type": self.headers.get("Content-Type", "application/json"),
+                "Accept": self.headers.get("Accept", "application/json"),
+                # Disable Ponytail/Caveman prompt injectors on Hermes & Pi Durable routes to protect Layer 1 cache
+                "X-Disable-Prompt-Injection": "true",
+                "X-ExtremeRouter-Disable-Caveman": "true",
+                "X-ExtremeRouter-Disable-Ponytail": "true",
+                "X-Preserve-System-Prompt-Cache": "true",
+                "X-NFP-Gateway-Backend": backend_name,
+            }
+            if self.headers.get("Authorization"):
+                fwd_headers["Authorization"] = self.headers["Authorization"]
+            elif upstream_api_key:
+                fwd_headers["Authorization"] = f"Bearer {upstream_api_key}"
+
+            req = urllib.request.Request(
+                target_url,
+                data=raw_body if method == "POST" else None,
+                headers=fwd_headers,
+                method=method,
+            )
+            status_code = 200
+            resp_bytes = b""
+            try:
+                with urllib.request.urlopen(req, timeout=60) as resp:
+                    status_code = resp.status
+                    resp_bytes = resp.read()
+            except urllib.error.HTTPError as exc:
+                status_code = exc.code
+                resp_bytes = exc.read()
+            except Exception as exc:
+                self._send(502, {"error": "UPSTREAM_GATEWAY_ERROR", "backend": backend_name, "details": str(exc)})
+                return
+
+            in_tok = None
+            out_tok = None
+            if method == "POST":
+                try:
+                    rj = json.loads(resp_bytes.decode("utf-8"))
+                    usage = rj.get("usage") or {}
+                    in_tok = usage.get("prompt_tokens")
+                    out_tok = usage.get("completion_tokens")
+                except Exception:
+                    pass
+                engine.record_llm_spend(session_id, model, est_cost)
+
+                # Emit sanitized OTel GenAI span to host OTel Collector (:4318 -> Langfuse MIT Core)
+                if build_otlp_span_payload and emit_span and otel_traces_endpoint:
+                    try:
+                        span = build_otlp_span_payload(
+                            service_name="nfp-llm-middleware",
+                            span_name=f"llm.{backend_name}.{subpath.strip('/')}",
+                            span_kind="LLM",
+                            provider_name=backend_name,
+                            model=model,
+                            input_tokens=in_tok,
+                            output_tokens=out_tok,
+                            extra_attributes={
+                                "nfp.session_id": session_id,
+                                "nfp.agent_role": agent_role,
+                                "nfp.system_prompt_sha256": sys_prompt_hash,
+                                "http.status_code": status_code,
+                            },
+                        )
+                        emit_span(span, endpoint=otel_traces_endpoint)
+                    except Exception:
+                        pass
+
+            self.send_response(status_code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("X-NFP-Gateway-Backend", backend_name)
+            self.send_header("X-NFP-System-Prompt-SHA256", sys_prompt_hash)
+            self.send_header("Content-Length", str(len(resp_bytes)))
+            self.end_headers()
+            self.wfile.write(resp_bytes)
+
         def do_GET(self) -> None:
             if self.path in ("/health", "/healthz"):
-                self._send(200, {"status": "ok", "service": "agent-guardrails"})
+                self._send(
+                    200,
+                    {
+                        "status": "ok",
+                        "service": "agent-guardrails",
+                        "backend": backend_name,
+                        "upstream_base_url": upstream_base_url,
+                    },
+                )
             elif self.path == "/v1/status":
-                self._send(200, engine.get_status())
+                self._send(200, {**engine.get_status(), "backend": backend_name})
+            elif self.path.startswith("/v1/"):
+                self._forward_v1("GET")
             else:
                 self._send(404, {"error": "Not found"})
 
         def do_POST(self) -> None:
+            if self.path in ("/v1/chat/completions", "/v1/embeddings", "/v1/responses"):
+                self._forward_v1("POST")
+                return
             length = int(self.headers.get("Content-Length", "0"))
             body = json.loads(self.rfile.read(length).decode("utf-8")) if length else {}
             if self.path == "/v1/pre-llm":
@@ -591,7 +726,24 @@ def serve(host: str = "127.0.0.1", port: int = 4005, db_path: Path = DEFAULT_DB_
             else:
                 self._send(404, {"error": "Unknown endpoint"})
 
-    srv = _ThreadedServer((host, port), Handler)
+    return _ThreadedServer((host, port), Handler)
+
+
+def serve(host: str = "127.0.0.1", port: int = 4005, db_path: Path = DEFAULT_DB_PATH) -> None:
+    engine = RuntimeCircuitBreakers(db_path=db_path)
+    api_key = os.environ.get("UPSTREAM_LLM_API_KEY", "").strip()
+    key_file = os.environ.get("UPSTREAM_API_KEY_FILE", "").strip()
+    if not api_key and key_file and os.path.isfile(key_file):
+        api_key = Path(key_file).read_text(encoding="utf-8").strip()
+    srv = make_middleware_server(
+        engine,
+        host=host,
+        port=port,
+        upstream_base_url=os.environ.get("UPSTREAM_LLM_BASE_URL", "http://127.0.0.1:20128/v1"),
+        backend_name=os.environ.get("GUARDRAILS_BACKEND", "extremerouter"),
+        otel_traces_endpoint=os.environ.get("OTEL_TRACES_ENDPOINT", "http://127.0.0.1:4318/v1/traces"),
+        upstream_api_key=api_key,
+    )
     sys.stderr.write(f"[agent-guardrails] Listening on {host}:{port}\n")
     try:
         srv.serve_forever()
