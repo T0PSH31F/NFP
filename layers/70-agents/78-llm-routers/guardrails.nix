@@ -17,6 +17,11 @@ let
   guardrailsBin = pkgs.writeShellScriptBin "nfp-guardrails" ''
     exec ${pkgs.python3}/bin/python3 ${./guardrails.py} "$@"
   '';
+  guardrailsSrc = pkgs.runCommand "agent-guardrails-src" { } ''
+    mkdir -p $out
+    cp ${./guardrails.py} $out/guardrails.py
+    cp ${./damage_control.py} $out/damage_control.py
+  '';
 in
 {
   options.layers.layer-78.llm-routers.guardrails = {
@@ -106,6 +111,7 @@ in
       ];
       wantedBy = [ "multi-user.target" ];
       environment = {
+        PYTHONPATH = "${guardrailsSrc}";
         GUARDRAILS_HOST = cfg.host;
         GUARDRAILS_PORT = toString cfg.port;
         GUARDRAILS_BACKEND = cfg.backendName;
@@ -118,7 +124,7 @@ in
         Type = "simple";
         User = "agent-guardrails";
         Group = "agent-guardrails";
-        ExecStart = "${pkgs.python3}/bin/python3 ${./guardrails.py} --serve";
+        ExecStart = "${pkgs.python3}/bin/python3 ${guardrailsSrc}/guardrails.py --serve";
         Restart = "always";
         RestartSec = 3;
         NoNewPrivileges = true;

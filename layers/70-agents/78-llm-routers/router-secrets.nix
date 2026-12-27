@@ -93,7 +93,8 @@ in
           group = "root";
           mode = "0400";
         };
-
+      }
+      // lib.optionalAttrs litellmEnabled {
         "litellm-env" = {
           content = ''
             ANTHROPIC_API_KEY=${p.anthropic_api_key}
