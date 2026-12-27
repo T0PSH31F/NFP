@@ -57,7 +57,7 @@ Welcome to the **Nix Flake Pirates (NFP)** NixOS configuration repository—a mo
 </table>
 
 * **Mobile Agent Node (`chopper` — `100.64.0.2`):** Pixel 10 Pro XL running Tailnet PWA access to `https://gate.nfp.nix`, urgent Matrix + `ntfy-sh` push receiver, and Termux/Shizuku `phone-mcp`.
-* **Staged / Disabled Host (`franky`):** `staged/machines/franky/` (leftover pre-upgrade `luffy` chassis: Intel i7-9700F, Gigabyte B365M, 24 GiB RAM; intentionally disabled outside `machines/` & [clan.nix](clan.nix)).
+* **Staged / Disabled Host (`franky`):** `layers/00-cyberia/07-clan/staged/machines/franky/` (leftover pre-upgrade `luffy` chassis: Intel i7-9700F, Gigabyte B365M, 24 GiB RAM; intentionally disabled outside `machines/` & [clan.nix](clan.nix)).
 * **Archived / Retired Hosts:** `z0r0` (decommissioned 2026-12-11 — hardware merged into `luffy`, archived at `archive/machines/z0r0`); `nami` (decommissioned 2026-10-14 — archived at `archive/machines/nami`).
 
 <details>
@@ -105,7 +105,7 @@ NFP operates a strict **3-Agent Non-Overlapping Architecture** structured across
 * **1. Conversational Front Door & Voice (`71-harness/hermes`, `72-voice`)**:
   - **Hermes Agent `v1.1.1+` (`:8085`)**: Declarative `/etc/hermes/config.yaml` with bounded research subagents (`max_spawn_depth: 1`, `max_concurrent_children: 3`, `max_steps: 20`, `subagent_auto_approve: false`), official Layer 2 Honcho `MemoryProvider`, and decoupled **Starvox-64 / AsyncVoice (`:8880`)** + local GLaDOS Piper neural synthesis.
   - **Global Push-to-Talk Dictation (`voxtype-onnx`)**: `Right Alt` push-to-talk running **NVIDIA Parakeet TDT 0.6B v3 (`int8`)** on CPU AVX2 + Wayland injection (`Super + V` for `glados-ptt`).
-* **2. 24/7 Durable Workflow Kernel (`71-harness/pi-durable-ts.nix`, `services/pi-durable/`)**:
+* **2. 24/7 Durable Workflow Kernel (`71-harness/pi-durable-ts.nix`, `80-lib/83-packages/pi-durable/`)**:
   - Pure Nix `@earendil-works/pi-durable@1.12.0` (MIT TS, `:8089`) with SQLite WAL + `ExecStartPre` backups, explicit `replay: "safe"` tool audit, Memo Approval Hook, live `/v1/steer` + `/v1/read-only`, and sole watcher of `~/Notes/EverOS/todo.md`.
 * **3. Surgical Coding Worker (`71-harness/antigravity.nix`, `agy_worktree_adapter.py`)**:
   - Unmodified `agy` (`1.5.29`) strictly inside isolated git worktrees (`agy -p --sandbox --mode accept-edits --effort high --output-format stream-json`) with stripped host secrets + independent Evaluator verification gate, plus IDE `agy acp` support ([agy-acp.md](layers/00-cyberia/01-docs/agy-acp.md)).
@@ -133,10 +133,10 @@ NFP operates a strict **3-Agent Non-Overlapping Architecture** structured across
 git clone https://github.com/T0PSH31F/NFP.git
 cd NFP
 ./init.sh
-./.agent-overhaul/init.sh
+./layers/00-cyberia/06-scripts/nfp-overhaul-init.sh
 ```
 
-`./init.sh` verifies dependencies, linter compliance (`nixfmt`, `deadnix`, `statix`), `feature_list.json` schema validity, and machine top-level evaluation (`nfp-check.sh eval` offloads heavy workstation evals from `sanji` to `luffy`). [`.agent-overhaul/init.sh`](.agent-overhaul/init.sh) runs the non-mutating overhaul harness cold-start check (toolchain, lock status, RAM headroom, feature status).
+`./init.sh` verifies dependencies, linter compliance (`nixfmt`, `deadnix`, `statix`), `feature_list.json` schema validity, and machine top-level evaluation (`nfp-check.sh eval` offloads heavy workstation evals from `sanji` to `luffy`). [`nfp-overhaul-init.sh`](layers/00-cyberia/06-scripts/nfp-overhaul-init.sh) runs the non-mutating overhaul harness cold-start check (toolchain, lock status, RAM headroom). See [ADR 0002](layers/00-cyberia/01-docs/adr/0002-agentic-layer-overhaul-audit-and-adrs.md) for the full overhaul forensic audit and ADRs.
 
 ### 2. Fleet Deployment
 

@@ -12,7 +12,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 import unittest
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(REPO_ROOT / "layers/70-agents/78-llm-routers"))
 
 from guardrails import RuntimeCircuitBreakers, make_middleware_server  # noqa: E402

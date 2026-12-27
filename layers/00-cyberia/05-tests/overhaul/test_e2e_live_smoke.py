@@ -30,7 +30,7 @@ import unittest
 import urllib.request
 from pathlib import Path
 
-NFP_ROOT = Path(__file__).resolve().parents[2]
+NFP_ROOT = Path(__file__).resolve().parents[4]
 REPO2_ROOT = NFP_ROOT.parent / "agent-os-flake"
 
 sys.path.insert(0, str(NFP_ROOT / "layers/70-agents/78-llm-routers"))
@@ -82,9 +82,9 @@ class TestFinalE2EMandateProofs(unittest.TestCase):
             shutil.rmtree(tmp, ignore_errors=True)
 
     def test_mandate_b_pi_durable_sigkill_zero_double_execution(self) -> None:
-        crash_worker = NFP_ROOT / "services/pi-durable/dist/test/crash-worker.js"
+        crash_worker = NFP_ROOT / "layers/80-lib/83-packages/pi-durable/dist/test/crash-worker.js"
         if not crash_worker.is_file():
-            subprocess.run(["npm", "--prefix", str(NFP_ROOT / "services/pi-durable"), "run", "build"], check=True)
+            subprocess.run(["npm", "--prefix", str(NFP_ROOT / "layers/80-lib/83-packages/pi-durable"), "run", "build"], check=True)
         with tempfile.TemporaryDirectory(prefix="e2e-pi-kill-") as td:
             db_path = Path(td) / "pi-durable.sqlite"
             ledger_path = Path(td) / "side_effects.log"

@@ -15,7 +15,10 @@ fix_*.py
 inventory.json
 .worktrees/
 .superpowers/
-.hermes/plans/*
+.agent-overhaul/
+.hermes/
+.crush/
+.graph-it/
 .env
 *.env
 # Clan vars secrets must be committed (encrypted by sops)
@@ -34,7 +37,7 @@ agent-progress.md
 archive/
 .omo/
 session-state.json
-docs/*
+docs/
 .slim/deepwork/
 sqlite_mcp_server.db
 dsh-*/

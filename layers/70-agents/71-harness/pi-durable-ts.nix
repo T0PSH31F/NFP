@@ -29,7 +29,7 @@ let
   }:3102";
   otelEndpoint = "http://127.0.0.1:4318";
 
-  piDurablePkg = pkgs.callPackage ../../../services/pi-durable/default.nix {
+  piDurablePkg = pkgs.callPackage ../../80-lib/83-packages/pi-durable/default.nix {
     nodejs_22 = pkgs.nodejs_22 or pkgs.nodejs;
   };
   sqliteBackupScript = pkgs.writeShellScript "pi-durable-sqlite-backup" ''

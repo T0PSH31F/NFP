@@ -12,7 +12,7 @@ buildNpmPackage {
 
   nodejs = nodejs_22;
 
-  # Compute/update via: nix run nixpkgs#prefetch-npm-deps -- services/pi-durable/package-lock.json
+  # Compute/update via: nix run nixpkgs#prefetch-npm-deps -- layers/80-lib/83-packages/pi-durable/package-lock.json
   npmDepsHash = "sha256-McLGpzx3nqvxDA/46uxokGte2oKQLyvGRoeDvaasycU=";
 
   npmBuildScript = "build";

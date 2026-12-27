@@ -18,7 +18,7 @@ import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(REPO_ROOT / "layers/70-agents/71-harness"))
 
 from agy_worktree_adapter import build_agy_command, run_agy_in_worktree  # noqa: E402

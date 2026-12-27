@@ -81,7 +81,7 @@
           type = "app";
           program = "${
             inputs.nixpkgs.legacyPackages.${system}.writeShellScriptBin "deploy" ''
-              exec ${../deploy.sh} "$@"
+              exec ${../layers/00-cyberia/06-scripts/deploy.sh} "$@"
             ''
           }/bin/deploy";
         };

@@ -15,7 +15,7 @@
 ## Claude
 
 ## Antigravity
-- [ ] @agy Finish `/storage` repair, back up `z0r0` home data to `/storage`, transfer `luffy` install to the 1TB NVMe, free the 500GB NVMe, and move/enable `franky` (`staged/machines/franky/` -> `machines/franky/`)
+- [ ] @agy Finish `/storage` repair, back up `z0r0` home data to `/storage`, transfer `luffy` install to the 1TB NVMe, free the 500GB NVMe, and move/enable `franky` (`layers/00-cyberia/07-clan/staged/machines/franky/` -> `machines/franky/`)
 - [ ] @agy Finish Matrix server and Mautrix bridges setup with `wrighterik77@gmail.com` accounts
   - [ ] Verify Synapse auth & bridge bot configuration for `wrighterik77@gmail.com` across WhatsApp, Signal, Telegram, Discord, Instagram, and Facebook
   - [ ] Pair and verify each active Mautrix bridge in Matrix (`@whatsappbot`, `@signalbot`, `@telegrambot`, `@discordbot`, `@instagrambot`, `@facebookbot`) and confirm live sync in the HUD Left Panel

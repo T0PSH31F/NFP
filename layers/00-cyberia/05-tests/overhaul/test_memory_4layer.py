@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 import unittest
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(REPO_ROOT / "layers/70-agents/73-memory"))
 
 from memory_plane import (  # noqa: E402

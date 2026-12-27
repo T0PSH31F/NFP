@@ -25,7 +25,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(REPO_ROOT / "layers/70-agents/77-dash-desk-ui"))
 sys.path.insert(0, str(REPO_ROOT / "layers/70-agents/78-llm-routers"))
 sys.path.insert(0, str(REPO_ROOT / "layers/70-agents/73-memory"))
@@ -150,7 +150,7 @@ class TestCommandCenterWsAndControls(unittest.TestCase):
         self.guard_thread.start()
 
         # 2. Start live Pi Durable TS server (with real Memo Approval Hook + WS)
-        harness_file = REPO_ROOT / "services/pi-durable/.tmp-phase3-memo-harness.mjs"
+        harness_file = REPO_ROOT / "layers/80-lib/83-packages/pi-durable/.tmp-phase3-memo-harness.mjs"
         harness_file.write_text(NODE_MEMO_HARNESS, encoding="utf-8")
         self._harness_file = harness_file
         env = dict(os.environ)
@@ -159,7 +159,7 @@ class TestCommandCenterWsAndControls(unittest.TestCase):
         env["TEST_CC_URL"] = f"http://127.0.0.1:{self.cc_port}"
         self.pi_proc = subprocess.Popen(
             ["node", str(harness_file)],
-            cwd=str(REPO_ROOT / "services/pi-durable"),
+            cwd=str(REPO_ROOT / "layers/80-lib/83-packages/pi-durable"),
             env=env,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,

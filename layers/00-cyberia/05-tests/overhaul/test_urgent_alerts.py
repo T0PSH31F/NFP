@@ -20,7 +20,7 @@ import unittest
 import urllib.request
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(REPO_ROOT / "layers/70-agents/77-dash-desk-ui"))
 
 from command_center import CommandCenterState, UrgentAlertDispatcher, start_server  # noqa: E402

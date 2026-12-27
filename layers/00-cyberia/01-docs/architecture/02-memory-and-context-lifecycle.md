@@ -1,6 +1,6 @@
 # 02. Unified 4-Layer Memory & Context Lifecycle
 
-> **Canonical Ground Truth (Phase 4)** — Exact storage engines, isolation boundaries, and 2-tier Calibre Option A guarantees verified in `memory_plane.py`, `honcho.nix`, `gbrain-mcp.py`, and `services/pi-durable/src/hooks.ts`.
+> **Canonical Ground Truth (Phase 4)** — Exact storage engines, isolation boundaries, and 2-tier Calibre Option A guarantees verified in `memory_plane.py`, `honcho.nix`, `gbrain-mcp.py`, and `layers/80-lib/83-packages/pi-durable/src/hooks.ts`.
 
 ![NFP 4-Layer Memory and Context Lifecycle](./diagrams/02-memory-and-context-lifecycle.svg)
 

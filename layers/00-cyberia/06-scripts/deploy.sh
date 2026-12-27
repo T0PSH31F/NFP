@@ -2,8 +2,8 @@
 # deploy.sh — NFP Post-Deploy Gate & Fleet Update Script
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-cd "$SCRIPT_DIR"
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+cd "$REPO_ROOT"
 
 SKIP_HEALTHCHECK=false
 TARGET_HOST=""

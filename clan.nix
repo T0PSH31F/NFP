@@ -5,7 +5,7 @@ let
     # 1TB NVMe) transferred into upgraded luffy. Archived in archive/machines/z0r0.
 
     # STAGED / DISABLED: franky — leftover pre-upgrade luffy chassis
-    # (Intel i7-9700F, Gigabyte B365M, 24GB RAM). Stored in staged/machines/franky/
+    # (Intel i7-9700F, Gigabyte B365M, 24GB RAM). Stored in layers/00-cyberia/07-clan/staged/machines/franky/
     # so clan-core does not auto-discover it until ready. Move to machines/franky/
     # and uncomment here + in `machines` below only after /storage repair + z0r0 home
     # backup + luffy 1TB NVMe transfer frees the 500GB NVMe and hardware is hooked up.

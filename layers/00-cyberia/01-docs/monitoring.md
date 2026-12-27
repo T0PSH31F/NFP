@@ -52,7 +52,7 @@ This document describes the observability stack deployed in NFP across `luffy` a
 - **Enablement**: Tag-gated via `network-router` tag (enabled on `luffy` & `nami`).
 - **Runner**: `fleet-healthcheck.service` (+ `fleet-healthcheck.timer` every 15 min).
 - **Behavior**: Evaluates all enabled `nfp.services` contracts, probes `http://<contractHost>.lovelain.duckdns.org:<port><path>` over Tailnet, checks non-HTTP services via systemd unit state, writes `/run/nfp/healthcheck-targets.json` and `/run/nfp/healthcheck-status.json`, and outputs structured journal logs.
-- **Deploy Gate**: `./deploy.sh` (or `nix run .#deploy`) runs formatters/linters, `clan machines update`, waits for activation settling, and executes the fleet healthcheck gate prior to exit. Emergency override: `./deploy.sh --skip-healthcheck`.
+- **Deploy Gate**: `./layers/00-cyberia/06-scripts/deploy.sh` (or `nix run .#deploy`) runs formatters/linters, `clan machines update`, waits for activation settling, and executes the fleet healthcheck gate prior to exit. Emergency override: `./layers/00-cyberia/06-scripts/deploy.sh --skip-healthcheck`.
 
 ## How to Add a New Service Target
 

@@ -74,7 +74,7 @@ Routine `Active` and `Completed Digest` events stay quiet in the Ambient Inbox (
 ```bash
 # 1. Pre-flight verification (run on luffy, or offloaded from sanji)
 ./.agent-overhaul/init.sh
-python3 -m unittest discover -s tests/overhaul -v
+python3 -m unittest discover -s layers/00-cyberia/05-tests/overhaul -v
 ./layers/00-cyberia/06-scripts/check-ports-drift.sh
 ./layers/00-cyberia/06-scripts/nfp-check.sh eval all
 

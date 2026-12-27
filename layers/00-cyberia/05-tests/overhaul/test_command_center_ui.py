@@ -9,7 +9,7 @@ import re
 import unittest
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[4]
 UI_DIR = REPO_ROOT / "layers/70-agents/77-dash-desk-ui/command_center_ui"
 
 

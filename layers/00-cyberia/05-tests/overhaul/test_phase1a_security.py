@@ -7,7 +7,7 @@ import importlib.util
 from pathlib import Path
 import unittest
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[4]
 
 
 def _read(rel_path: str) -> str:

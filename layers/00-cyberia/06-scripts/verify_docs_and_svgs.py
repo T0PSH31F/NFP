@@ -10,7 +10,7 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[3]
 DOCS_ROOT = ROOT / "layers" / "00-cyberia" / "01-docs"
 
 DOC_TARGETS = [
@@ -182,7 +182,7 @@ def main() -> int:
             }
         )
 
-    # (d) Confirm root docs/ has ZERO tracked files in Git
+    # (d) Confirm root docs/ and .agent-overhaul/ have ZERO tracked files in Git
     tracked_root_docs = subprocess.run(
         ["git", "ls-files", "docs/"],
         cwd=ROOT,
@@ -192,6 +192,19 @@ def main() -> int:
     ).stdout.strip().splitlines()
     if tracked_root_docs:
         errors.append(f"Root docs/ must remain gitignored with 0 tracked files, found: {tracked_root_docs}")
+
+    tracked_overhaul = subprocess.run(
+        ["git", "ls-files", ".agent-overhaul/"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    ).stdout.strip().splitlines()
+    if tracked_overhaul:
+        errors.append(f".agent-overhaul/ must remain gitignored with 0 tracked files, found: {tracked_overhaul}")
+
+    if not (DOCS_ROOT / "adr" / "0002-agentic-layer-overhaul-audit-and-adrs.md").is_file():
+        errors.append("Missing archived ADR: layers/00-cyberia/01-docs/adr/0002-agentic-layer-overhaul-audit-and-adrs.md")
 
     # Confirm 01-docs bloat purged while 06-scripts remain intact
     clan_docs_dir = DOCS_ROOT / "Clan-Docs"
@@ -216,6 +229,7 @@ def main() -> int:
         "readme_images_verified": readme_images_verified,
         "svgs_verified": svg_report,
         "root_docs_tracked_count": len(tracked_root_docs),
+        "overhaul_tracked_count": len(tracked_overhaul),
         "clan_docs_purged": not clan_docs_dir.exists(),
         "scripts_preserved": scripts_count,
         "errors": errors,

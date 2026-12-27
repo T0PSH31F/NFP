@@ -19,15 +19,15 @@ import time
 import unittest
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-CRASH_WORKER = REPO_ROOT / "services/pi-durable/dist/test/crash-worker.js"
+REPO_ROOT = Path(__file__).resolve().parents[4]
+CRASH_WORKER = REPO_ROOT / "layers/80-lib/83-packages/pi-durable/dist/test/crash-worker.js"
 
 
 class TestPiDurableCrashResume(unittest.TestCase):
     def test_live_sigkill_zero_double_execution(self) -> None:
         self.assertTrue(
             CRASH_WORKER.is_file(),
-            "Run `npm --prefix services/pi-durable run build` before crash-resume test",
+            "Run `npm --prefix layers/80-lib/83-packages/pi-durable run build` before crash-resume test",
         )
         with tempfile.TemporaryDirectory(prefix="pi-sigkill-") as td:
             db_path = Path(td) / "pi-durable.sqlite"
@@ -91,10 +91,10 @@ class TestPiDurableCrashResume(unittest.TestCase):
             self.assertIn("interrupted", tool_results_json, f"Expected interrupted diagnostic, got {summary['toolResults']}")
 
     def test_declarative_nix_packaging_and_books_mcp_registration(self) -> None:
-        pkg_nix = (REPO_ROOT / "services/pi-durable/default.nix").read_text(encoding="utf-8")
+        pkg_nix = (REPO_ROOT / "layers/80-lib/83-packages/pi-durable/default.nix").read_text(encoding="utf-8")
         svc_nix = (REPO_ROOT / "layers/70-agents/71-harness/pi-durable-ts.nix").read_text(encoding="utf-8")
         catalog_nix = (REPO_ROOT / "layers/70-agents/75-mcp/server-catalog.nix").read_text(encoding="utf-8")
-        pkg_json = json.loads((REPO_ROOT / "services/pi-durable/package.json").read_text(encoding="utf-8"))
+        pkg_json = json.loads((REPO_ROOT / "layers/80-lib/83-packages/pi-durable/package.json").read_text(encoding="utf-8"))
 
         # Exact pinned version (no caret/tilde)
         self.assertEqual(pkg_json["dependencies"]["@earendil-works/pi-durable"], "1.12.0")

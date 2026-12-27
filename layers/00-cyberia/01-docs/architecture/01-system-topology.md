@@ -14,7 +14,7 @@
 | **`sanji`** | `100.64.0.6` (`192.168.1.68`) | Dell Precision 7680, i7-13850HX, 16 GiB RAM, RTX 1000 Ada (6 GB VRAM) | **Thin Workstation Leaf + Local GPU Inference**: `pkgs.ollama-cuda` (`:11434`, upstream leg for `luffy` gateway), `herdr` live PTY watcher, local `agy` (`1.5.29`), thin Hermes shell pointed at `luffy`, `voxtype-onnx` PTT, `starvox-response-channel.py`, `approval-ui.py` -> `luffy:3102`, `jev-engine` (`:20130`), `email-triage-daemon` (5m), Rofi `nfp-todo` (`Super+.`) | PostgreSQL, `magnitude-inference` (`:11436`), `jarvis-pwa` (`:8096`), `hermes-dashboard` (`:9119`), `omniroute` (`:20128`), `nfp-jev-classifier` (`:20127`), `polyfloor` (`:7777`), `nfp-todo-web` (`:8765`) |
 | **`chopper`** | `100.64.0.2` | Pixel 10 Pro XL | **Mobile Operator & Bridge**: Authentik-authenticated PWA access to `https://gate.nfp.nix`, urgent push receiver (**Matrix `:8008` + hardened `ntfy-sh :8099`** default; Telegram optional), Termux/Shizuku `phone-mcp` | N/A |
 
-*Retired hosts: `z0r0` (decommissioned 2026-12-11, archived in `archive/machines/z0r0`) and `nami` (decommissioned 2026-10-14, archived in `archive/machines/nami`). Staged host: `franky` (`staged/machines/franky`).*
+*Retired hosts: `z0r0` (decommissioned 2026-12-11, archived in `archive/machines/z0r0`) and `nami` (decommissioned 2026-10-14, archived in `archive/machines/nami`). Staged host: `franky` (`layers/00-cyberia/07-clan/staged/machines/franky`).*
 
 ---
 

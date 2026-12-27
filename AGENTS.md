@@ -72,7 +72,7 @@ clan machines update luffy     # update homelab server & AI control plane
 
 - **Strict 3-Agent Architecture (`70-agents`)**:
   - **Hermes Agent `v1.1.1+`**: `layers/70-agents/71-harness/hermes/hermes.nix` (gateway `:8085`, browser `:9377`, decoupled Starvox-64 `:8880`; redundant `dashboard.nix :9119` disabled).
-  - **Pi Durable TS Kernel**: `layers/70-agents/71-harness/pi-durable-ts.nix` + `services/pi-durable/` (`@earendil-works/pi-durable@1.12.0`, `:8089`, SQLite WAL, Memo Approval Gates, sole `todo.md` watcher).
+  - **Pi Durable TS Kernel**: `layers/70-agents/71-harness/pi-durable-ts.nix` + `layers/80-lib/83-packages/pi-durable/` (`@earendil-works/pi-durable@1.12.0`, `:8089`, SQLite WAL, Memo Approval Gates, sole `todo.md` watcher).
   - **Unmodified AGY (`1.5.29`)**: `layers/70-agents/71-harness/antigravity.nix` + `agy_worktree_adapter.py` (isolated git worktrees + Evaluator gate + IDE `agy acp`; see `layers/00-cyberia/01-docs/agy-acp.md`).
 - **Dual Oversight**: `herdr` (daily live PTY/terminal watcher) + **Unified Command Center** (`luffy:3102` / `https://gate.nfp.nix`, Eva telemetry UI behind Tailscale/Authentik + urgent-only push alerts).
 - **Pluggable Gateway & Inline Circuit Breakers**: `luffy:4005/v1` (`guardrails.nix`) -> hardened `ExtremeRouter` (`127.0.0.1:20128`, with pure MIT `LiteLLM OSS :4000` preserved for Repo 2).

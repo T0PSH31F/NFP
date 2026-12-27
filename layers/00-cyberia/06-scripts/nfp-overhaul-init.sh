@@ -3,7 +3,7 @@
 # Read-only check: verifies branch/git state, overhaul artifacts, toolchain, and NFP baseline.
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 cd "${ROOT_DIR}"
 
 echo "==> [1/4] Git & Overhaul Harness Ground Truth"
@@ -13,14 +13,16 @@ echo "    HEAD:   $(git log -n 1 --oneline)"
 echo "    Recent commits:"
 git log -n 5 --oneline | sed 's/^/      /'
 
-echo "==> [2/4] Overhaul Tracking Artifacts"
-for f in .agent-overhaul/AUDIT_AND_ADR.md .agent-overhaul/feature_list.json .agent-overhaul/progress.md; do
-  if [ ! -s "${f}" ]; then
-    echo "ERROR: missing or empty ${f}" >&2
-    exit 1
-  fi
-done
-jq -r '.features | group_by(.status) | map("\(.[0].status): \(length)") | join(", ")' .agent-overhaul/feature_list.json | sed 's/^/    Feature status: /'
+echo "==> [2/4] Overhaul ADR & Local Tracking Artifacts"
+if [ ! -s "layers/00-cyberia/01-docs/adr/0002-agentic-layer-overhaul-audit-and-adrs.md" ]; then
+  echo "ERROR: missing archived ADR 0002" >&2
+  exit 1
+fi
+if [ -s ".agent-overhaul/feature_list.json" ]; then
+  jq -r '.features | group_by(.status) | map("\(.[0].status): \(length)") | join(", ")' .agent-overhaul/feature_list.json | sed 's/^/    Feature status: /'
+else
+  echo "    Local .agent-overhaul/ scratch not present (gitignored); canonical ADR 0002 verified."
+fi
 
 echo "==> [3/4] Core Toolchain Availability"
 for bin in nix git jq python3 node npm agy hermes litellm starvox-64; do
