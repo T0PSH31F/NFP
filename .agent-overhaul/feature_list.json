@@ -45,7 +45,7 @@
         "endpoints.nix exposes canonical llmGateway pointing at LiteLLM cleanly"
       ],
       "verification_command": "python3 -m unittest discover -s tests/overhaul -p 'test_litellm_routing.py' -v && ./layers/00-cyberia/06-scripts/nfp-check.sh static",
-      "status": "pending"
+      "status": "verified"
     },
     {
       "id": "p1-inline-circuit-breakers",
@@ -60,7 +60,7 @@
         "damage_control.py fixed so approve_override writes active_overrides and inspect_command honors valid non-expired Memo overrides"
       ],
       "verification_command": "python3 -m unittest discover -s tests/overhaul -p 'test_circuit_breakers.py' -v && python3 layers/70-agents/78-llm-routers/damage_control.py --test",
-      "status": "pending"
+      "status": "verified"
     },
     {
       "id": "p1-credential-proxy-and-sandbox",
@@ -73,7 +73,7 @@
         "Opt-in luffy-only microvm.nix high-isolation profile scaffolded cleanly (disabled by default to avoid blocking Phase 1)"
       ],
       "verification_command": "python3 -m unittest discover -s tests/overhaul -p 'test_credential_proxy.py' -v && ./layers/00-cyberia/06-scripts/nfp-check.sh static",
-      "status": "pending"
+      "status": "verified"
     },
     {
       "id": "p1-4layer-memory-plane",
@@ -88,7 +88,7 @@
         "Overnight sleep-time consolidation timer + read-only contradiction/supersession verifier job audit MEMORY.md, USER.md, and SKILL.md diffs in Git"
       ],
       "verification_command": "python3 -m unittest discover -s tests/overhaul -p 'test_memory_4layer.py' -v && python3 layers/70-agents/73-memory/migrate_calibre_to_gbrain.py --verify-only --test-fixture",
-      "status": "pending"
+      "status": "verified"
     },
     {
       "id": "p1-otel-langfuse-mit-observability",
@@ -102,7 +102,22 @@
         "nfp-check.sh static and nfp-check.sh eval pass cleanly across luffy and sanji"
       ],
       "verification_command": "python3 -m unittest discover -s tests/overhaul -p 'test_otel_langfuse.py' -v && ./layers/00-cyberia/06-scripts/nfp-check.sh static && ./layers/00-cyberia/06-scripts/nfp-check.sh eval",
-      "status": "pending"
+      "status": "verified"
+    },
+    {
+      "id": "p1c-pluggable-gateway-extremerouter-toggle",
+      "phase": 1,
+      "title": "Phase 1C: Pluggable Gateway Contract (extremerouter | litellm | direct), Hardened ExtremeRouter on luffy & Live Middleware Smoke",
+      "acceptance_criteria": [
+        "Backend-agnostic gateway contract gateway.backend = extremerouter | litellm | direct routes all agents through single local inline circuit-breaker middleware /v1 endpoint (:4005)",
+        "luffy set to gateway.backend = extremerouter with ExtremeRouter bound strictly to tailscale0/127.0.0.1, all verified SOPS keys + sanji:11434 ollama-cuda wired into tier-fast/tier-ops/tier-frontier combos",
+        "Live SQLite mutation units (extreme-router-combos.service, fleet-eval-optimizer.service/.timer) removed in favor of ExecStartPre SQLite backups + declarative API sync",
+        "ExtremeRouter OTel export fixed from Bearer to OTel Collector (:4318 -> HTTP Basic -> Langfuse MIT Core) and Ponytail/Caveman/Headroom prompt injectors disabled on Hermes & Pi Durable routes to keep Layer 1 cache-frozen prefixes byte-identical",
+        "litellm.nix preserved buildable & evaluated (gateway.backend = litellm verified for Phase 5 Repo 2 extraction)",
+        "Live end-to-end request verified through Inline Circuit Breakers (:4005) -> ExtremeRouter (:20128) -> OTel/Langfuse"
+      ],
+      "verification_command": "python3 -m unittest discover -s tests/overhaul -p 'test_phase1c_gateway.py' -v && ./layers/00-cyberia/06-scripts/nfp-check.sh eval all",
+      "status": "in_progress"
     },
     {
       "id": "p2-pi-durable-kernel",

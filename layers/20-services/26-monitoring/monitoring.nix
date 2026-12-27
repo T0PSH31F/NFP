@@ -866,101 +866,118 @@ in
           cfg.grafana.port
         ];
 
-        # Custom Exporter for Langfuse metrics & Alloy service config
+        # Custom Exporter for Langfuse MIT Core metrics (Amendment 8: queries ClickHouse :8124, not removed PG tables)
         systemd.services = {
           langfuse-exporter = {
-            description = "Langfuse Metrics Exporter for Prometheus";
+            description = "Langfuse MIT Core ClickHouse Metrics Exporter for VictoriaMetrics";
             wantedBy = [ "multi-user.target" ];
             after = [
               "network.target"
-              "postgresql.service"
+              "podman-langfuse-clickhouse.service"
             ];
             serviceConfig = {
+              EnvironmentFile =
+                lib.optional (config.services.infrastructure.langfuse.enable or false)
+                  "-${config.clan.core.vars.generators.langfuse-v4.files."langfuse.env".path}";
               ExecStart = "${pkgs.python3}/bin/python3 ${pkgs.writeText "langfuse-exporter.py" ''
+                import base64
                 import http.server
-                import urllib.request
-                import subprocess
-                import json
                 import os
+                import urllib.parse
+                import urllib.request
 
                 LANGFUSE_URL = "http://127.0.0.1:3005/api/public/health"
+                CLICKHOUSE_URL = os.environ.get("LANGFUSE_CLICKHOUSE_HTTP", "http://127.0.0.1:8124")
+                CLICKHOUSE_USER = os.environ.get("CLICKHOUSE_USER", "clickhouse")
+                CLICKHOUSE_PASSWORD = os.environ.get("CLICKHOUSE_PASSWORD", "")
                 PORT = 9898
-                PSQL_BIN = "${pkgs.postgresql}/bin/psql"
+
+
+                def query_clickhouse(sql: str) -> str:
+                    url = f"{CLICKHOUSE_URL.rstrip('/')}/?{urllib.parse.urlencode({'query': sql})}"
+                    headers = {"User-Agent": "Langfuse-ClickHouse-Exporter/2.0"}
+                    if CLICKHOUSE_PASSWORD:
+                        token = base64.b64encode(
+                            f"{CLICKHOUSE_USER}:{CLICKHOUSE_PASSWORD}".encode("utf-8")
+                        ).decode("ascii")
+                        headers["Authorization"] = f"Basic {token}"
+                    req = urllib.request.Request(url, headers=headers, method="GET")
+                    with urllib.request.urlopen(req, timeout=4) as resp:
+                        return resp.read().decode("utf-8").strip()
+
 
                 class ExporterHandler(http.server.BaseHTTPRequestHandler):
+                    def log_message(self, fmt, *args):
+                        pass
+
                     def do_GET(self):
-                        if self.path == '/metrics':
+                        if self.path == "/metrics":
                             traces_count = 0
                             total_tokens = 0
                             total_cost = 0.0
                             observations_count = 0
                             status_up = 0
                             try:
-                                req = urllib.request.Request(LANGFUSE_URL, headers={"User-Agent": "Langfuse-Exporter/1.0"})
+                                req = urllib.request.Request(
+                                    LANGFUSE_URL, headers={"User-Agent": "Langfuse-Exporter/2.0"}
+                                )
                                 with urllib.request.urlopen(req, timeout=4) as response:
                                     if response.status == 200:
                                         status_up = 1
                             except Exception:
                                 status_up = 0
 
-                            if os.path.exists(PSQL_BIN):
-                                try:
-                                    cmd = [
-                                        PSQL_BIN,
-                                        "-q", "-X",
-                                        "-h", "127.0.0.1",
-                                        "-U", "postgres",
-                                        "-d", "langfuse",
-                                        "-t", "-A", "-F", ",",
-                                        "-c", "SELECT count(*) FROM traces; SELECT count(*), coalesce(sum(total_tokens), 0), coalesce(sum(calculated_total_cost), 0) FROM observations;"
-                                    ]
-                                    env = os.environ.copy()
-                                    env["PGOPTIONS"] = "--client-min-messages=error"
-                                    res = subprocess.run(cmd, capture_output=True, text=True, timeout=5, env=env)
-                                    if res.returncode == 0:
-                                        lines = [l.strip() for l in res.stdout.strip().splitlines() if l.strip()]
-                                        if len(lines) >= 2:
-                                            traces_count = int(lines[0])
-                                            parts = lines[1].split(',')
-                                            observations_count = int(parts[0])
-                                            total_tokens = int(float(parts[1]))
-                                            total_cost = float(parts[2])
-                                except Exception:
-                                    pass
+                            try:
+                                traces_raw = query_clickhouse("SELECT count() FROM traces")
+                                if traces_raw:
+                                    traces_count = int(traces_raw.splitlines()[0].strip())
+                                obs_raw = query_clickhouse(
+                                    "SELECT count(), coalesce(sum(total_tokens), 0), coalesce(sum(total_cost), 0) FROM observations"
+                                )
+                                if obs_raw:
+                                    parts = obs_raw.splitlines()[0].split("\t")
+                                    if len(parts) >= 3:
+                                        observations_count = int(float(parts[0]))
+                                        total_tokens = int(float(parts[1]))
+                                        total_cost = float(parts[2])
+                            except Exception:
+                                pass
 
                             output = (
-                                f"# HELP langfuse_up Reachability of Langfuse health API\n"
-                                f"# TYPE langfuse_up gauge\n"
+                                "# HELP langfuse_up Reachability of Langfuse health API\n"
+                                "# TYPE langfuse_up gauge\n"
                                 f"langfuse_up {status_up}\n"
-                                f"# HELP langfuse_traces_total Total trace count\n"
-                                f"# TYPE langfuse_traces_total gauge\n"
+                                "# HELP langfuse_traces_total Total trace count (ClickHouse)\n"
+                                "# TYPE langfuse_traces_total gauge\n"
                                 f"langfuse_traces_total {traces_count}\n"
-                                f"# HELP langfuse_observations_total Total observation count\n"
-                                f"# TYPE langfuse_observations_total gauge\n"
+                                "# HELP langfuse_observations_total Total observation count (ClickHouse)\n"
+                                "# TYPE langfuse_observations_total gauge\n"
                                 f"langfuse_observations_total {observations_count}\n"
-                                f"# HELP langfuse_tokens_total Total tokens consumed\n"
-                                f"# TYPE langfuse_tokens_total gauge\n"
+                                "# HELP langfuse_tokens_total Total tokens consumed (ClickHouse)\n"
+                                "# TYPE langfuse_tokens_total gauge\n"
                                 f"langfuse_tokens_total {total_tokens}\n"
-                                f"# HELP langfuse_cost_dollars Total calculated cost in USD\n"
-                                f"# TYPE langfuse_cost_dollars gauge\n"
+                                "# HELP langfuse_cost_dollars Total calculated cost in USD (ClickHouse)\n"
+                                "# TYPE langfuse_cost_dollars gauge\n"
                                 f"langfuse_cost_dollars {total_cost}\n"
                             )
                             self.send_response(200)
-                            self.send_header('Content-Type', 'text/plain; version=0.0.4')
+                            self.send_header("Content-Type", "text/plain; version=0.0.4")
                             self.end_headers()
-                            self.wfile.write(output.encode('utf-8'))
+                            self.wfile.write(output.encode("utf-8"))
                         else:
                             self.send_response(404)
                             self.end_headers()
 
-                if __name__ == '__main__':
-                    server = http.server.HTTPServer(('127.0.0.1', PORT), ExporterHandler)
+
+                if __name__ == "__main__":
+                    server = http.server.HTTPServer(("127.0.0.1", PORT), ExporterHandler)
                     server.serve_forever()
               ''}";
               Restart = "always";
               RestartSec = "5s";
-              DynamicUser = false;
-              User = "postgres";
+              DynamicUser = true;
+              NoNewPrivileges = true;
+              PrivateTmp = true;
             };
           };
         };

@@ -7,6 +7,7 @@
     (mkDendriticModule "glances" ./glances.nix)
     (mkDendriticModule "homarr" ./homarr.nix)
     (mkDendriticModule "homepage-dashboard" ./homepage-dashboard.nix)
+    (mkDendriticModule "langfuse" ./langfuse.nix)
     (mkDendriticModule "monitoring" ./monitoring.nix)
     (mkDendriticModule "netdata" ./netdata.nix)
     (mkDendriticModule "ntfy-sh" ./ntfy-sh.nix)

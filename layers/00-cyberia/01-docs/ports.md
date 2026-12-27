@@ -29,7 +29,7 @@
 | **1080** | sing-box SOCKS5        | luffy  | `machines/luffy/default.nix`                       | Authenticated loopback SOCKS5 for `socks-tunnel` (`127.0.0.1:1080`) |
 | **3000** | Hermes Workspace       | Both   | `layers/70-agents/71-harness/hermes/workspace.nix` | Hermes Agent Web GUI            |
 | **3002** | AdGuard Web            | luffy  | `layers/20-services/21-networking/adguard.nix`    | AdGuard Admin Dashboard         |
-| **3005** | Langfuse (v3+)         | luffy  | `layers/70-agents/73-memory/langfuse.nix`         | LLM Observability & OTel Traces (ClickHouse UTC + Valkey + MinIO on `/storage`) |
+| **3005** | Langfuse MIT Core      | luffy  | `layers/20-services/26-monitoring/langfuse.nix`   | LLM Observability & OTel Traces (MIT Core, ClickHouse + Valkey + MinIO on `/storage`) |
 | **3006** | AionUI                 | luffy  | `layers/70-agents/76-orchestrators/aionui.nix`    | AI Cowork Web Interface (clients on `sanji`) |
 | **3007** | Homepage Dashboard     | luffy  | `layers/20-services/26-monitoring/homepage-dashboard.nix` | Unified Fleet Command Center |
 | **3008** | Grafana                | luffy  | `layers/20-services/26-monitoring/monitoring.nix` | System Observability Dashboard  |
@@ -44,6 +44,8 @@
 | **3456** | GNO                    | luffy  | `layers/70-agents/73-memory/gno.nix`              | Knowledge Graph & Hybrid Search |
 | **3457** | YourSpotify Client     | luffy  | `layers/20-services/24-communication/your-spotify.nix` | Spotify Listening Analytics UI  |
 | **3458** | YourSpotify API        | luffy  | `layers/20-services/24-communication/your-spotify.nix` | Spotify Listening Analytics API (moved from :3456) |
+| **4000** | LiteLLM Gateway        | luffy  | `layers/70-agents/78-llm-routers/litellm.nix`     | Pure MIT LiteLLM OSS Unified 70/20/10 LLM Gateway |
+| **4005** | Agent Guardrails       | luffy  | `layers/70-agents/78-llm-routers/guardrails.nix`  | Deterministic Inline Runtime Circuit Breakers & Damage Control Guard |
 | **4310** | Nod (n8n Labs)         | luffy  | `layers/70-agents/71-harness/nod.nix`              | Personal AI Agent Server & Sandbox UI |
 | **5000** | Harmonia Nix Cache     | luffy  | `layers/20-services/28-clan-services/`             | Binary Cache Server             |
 | **5050** | Kavita                 | luffy  | `layers/20-services/26-monitoring/`                | E-book & Digital Library        |
@@ -62,7 +64,8 @@
 | **7878** | Radarr                 | luffy  | `layers/20-services/23-media/media-stack.nix`     | Movie Management                |
 | **8000** | Honcho                 | luffy  | `layers/70-agents/73-memory/honcho.nix`           | Longitudinal User/Session Memory|
 | **8008** | Matrix Synapse         | luffy  | `machines/luffy/default.nix`                       | Matrix Federation & Homeserver  |
-| **8010** | Brain Service          | luffy  | `layers/70-agents/73-memory/brain-service.nix`    | Personal Knowledge Base RAG API |
+| **8010** | Brain Service          | luffy  | `layers/70-agents/73-memory/brain-service.nix`    | Personal Knowledge Base RAG API (staged until GBrain cutover) |
+| **8012** | GBrain Memory (MIT)    | luffy  | `layers/70-agents/73-memory/gbrain.nix`           | Unified 4-Layer Memory Plane & Write-Admission Firewall |
 | **8080** | Signal CLI             | Both   | `layers/20-services/24-communication/`             | Signal Messenger REST Daemon    |
 | **8081** | SABnzbd                | luffy  | `layers/20-services/23-media/usenet.nix`           | Usenet download client          |
 | **8082** | Homepage Dashboard (alt)| luffy | `layers/20-services/26-monitoring/`                | Internal Dashboard Port         |
@@ -78,8 +81,9 @@
 | **8101** | LocalAI                | luffy  | `layers/70-agents/74-ai-infra/localai.nix`         | LocalAI inference (moved from :8081) |
 | **8102** | llama-swap Proxy       | Both   | `layers/70-agents/74-ai-infra/llama-swap.nix`      | llama-swap proxy (moved from :8085) |
 | **8110** | For Sale$$$ Studio     | Both   | `~/Projects/For_Sale$$$`                           | Resale Upload, AI Pricing, CRM & Thermal Label Portal (moved from :8099 to avoid `ntfy-sh`) |
+| **8115** | Credential Proxy       | Both   | `layers/70-agents/74-ai-infra/credential-proxy.nix` | Host-Side Credential Injection Proxy & Default-Deny Egress Gate |
 | **8123** | Home Assistant         | luffy  | `layers/20-services/27-automation/home-assistant.nix` | Smart Home Automation Hub       |
-| **8124** | ClickHouse HTTP (Langfuse) | luffy | `layers/70-agents/73-memory/langfuse.nix`       | Loopback-only Langfuse v3 TSDB (container `:8123`) |
+| **8124** | ClickHouse HTTP (Langfuse) | luffy | `layers/20-services/26-monitoring/langfuse.nix` | Loopback-only Langfuse MIT Core TSDB (container `:8123`) |
 | **8191** | FlareSolverr           | luffy  | `layers/20-services/23-media/flaresolverr.nix`    | Prowlarr Cloudflare Proxy       |
 | **8384** | Syncthing Web GUI      | Both   | `layers/20-services/25-data/syncthing.nix`         | Syncthing Web Management UI     |
 | **8428** | VictoriaMetrics        | luffy  | `layers/20-services/26-monitoring/monitoring.nix` | Single-node TSDB                |
@@ -88,12 +92,13 @@
 | **8444** | Element Web            | luffy  | `machines/luffy/default.nix`                       | Matrix Client Web App           |
 | **8686** | Lidarr                 | luffy  | `layers/20-services/23-media/media-stack.nix`     | Music Collection Manager        |
 | **8765** | NFP Todo & Chat Board  | Both   | `layers/40-desktop/48-rofi/todo-system.nix`       | Multi-Repo Todo Web UI (`nfp-todo-web`) |
-| **8766** | Pi Durable Books MCP   | luffy  | `layers/20-services/27-automation/agentaflow-gateway.nix` | Autonomous Books Factory FastMCP Server |
+| **8766** | AgentaFlow Books MCP   | luffy  | `layers/20-services/27-automation/agentaflow-gateway.nix` | Autonomous Books Factory FastMCP Server (`agentaflow-books-mcp.service`) |
 | **8787** | Readarr                | luffy  | `layers/20-services/23-media/media-stack.nix`     | Book Collection Manager         |
 | **8790** | ARTEX WebUI            | luffy  | `layers/20-services/27-automation/artex.nix`      | Autonomous Pentest Panel (`artex.nfp.nix`) |
 | **8791** | ARTEX Recording Proxy  | luffy  | `layers/20-services/27-automation/artex.nix`      | Traffic Capture MITM Proxy (loopback) |
 | **8880** | Hermes Live Voice      | Both   | `layers/70-agents/71-harness/hermes/hermes-live-voice.nix` | Real-time Voice Gateway |
 | **8888** | SearXNG                | luffy  | `layers/20-services/27-automation/`               | Meta Search Engine              |
+| **8889** | OTel Collector Metrics | Both   | `layers/20-services/26-monitoring/telemetry.nix`  | Internal Prometheus metrics (moved off `:8888` to avoid SearXNG collision) |
 | **8989** | Sonarr                 | luffy  | `layers/20-services/23-media/media-stack.nix`     | TV Series Management            |
 | **9000** | Authentik Web / OIDC   | luffy  | `layers/20-services/21-networking/authentik.nix`  | Identity Provider & SSO Gateway |
 | **9100** | Node Exporter          | Both   | `layers/20-services/26-monitoring/`                | Node Hardware Stats Daemon      |

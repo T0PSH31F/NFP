@@ -198,6 +198,7 @@
 
   # Amendment 2: disable magnitude-inference (:11436) to protect sanji's 6 GB RTX 1000 Ada VRAM for Ollama CUDA
   services.magnitude-inference.enable = lib.mkForce false;
+  layers.layer-74.ai-infra.credential-proxy.enable = true;
 
   layers.layer-20.services.config.netdata.enable = lib.mkForce false;
   layers.layer-76.orchestrators = {

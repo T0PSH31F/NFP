@@ -33,7 +33,7 @@ check_port() {
 }
 
 check_port "ExtremeRouter" "layers/70-agents/78-llm-routers/extreme-router.nix" "20128"
-check_port "Langfuse" "layers/70-agents/73-memory/langfuse.nix" "3005"
+check_port "Langfuse" "layers/20-services/26-monitoring/langfuse.nix" "3005"
 check_port "Brain Service" "layers/70-agents/73-memory/brain-service.nix" "8010"
 check_port "Polyfloor" "layers/70-agents/76-orchestrators/polyfloor.nix" "7777"
 

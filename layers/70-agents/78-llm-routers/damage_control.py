@@ -16,9 +16,10 @@ import os
 import re
 import json
 import uuid
+import hashlib
 import sqlite3
 import shlex
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Dict, Any, List, Optional, Tuple
 
@@ -120,13 +121,56 @@ class DamageControlGuard:
         except Exception as e:
             sys.stderr.write(f"Warning: Could not initialize command audit SQLite DB: {e}\n")
 
+    @staticmethod
+    def _hash_command(cmd_str: str) -> str:
+        return hashlib.sha256(cmd_str.strip().encode("utf-8")).hexdigest()
+
+    def _has_active_override(self, clean_cmd: str, now_iso: str) -> Optional[str]:
+        """Return matching approved, non-expired override card_id if present."""
+        cmd_hash = self._hash_command(clean_cmd)
+        try:
+            with sqlite3.connect(str(self.db_path)) as conn:
+                row = conn.execute(
+                    """
+                    SELECT card_id FROM active_overrides
+                    WHERE command_hash = ? AND approved = 1 AND expires_at > ?
+                    ORDER BY created_at DESC LIMIT 1;
+                    """,
+                    (cmd_hash, now_iso),
+                ).fetchone()
+                return row[0] if row else None
+        except Exception:
+            return None
+
     def inspect_command(self, cmd_str: str, agent_id: str = "unknown") -> Dict[str, Any]:
         """
         Inspects a system command before execution.
         Returns evaluation dict with 'allowed', 'verdict', 'severity', and optional 'a2ui_card'.
+        Honors valid, non-expired approved Memo overrides in active_overrides.
         """
         clean_cmd = cmd_str.strip()
         now_iso = datetime.now(timezone.utc).isoformat()
+
+        # Check active Memo override first before blocking destructive patterns
+        override_card = self._has_active_override(clean_cmd, now_iso)
+        if override_card:
+            self._log_audit(
+                agent_id,
+                clean_cmd,
+                "ALLOWED_OVERRIDE",
+                None,
+                "high",
+                f"Authorized by active Memo override {override_card}",
+                override_card,
+            )
+            return {
+                "allowed": True,
+                "verdict": "ALLOWED_OVERRIDE",
+                "rule_id": None,
+                "severity": "high",
+                "override_card_id": override_card,
+                "description": f"Authorized via active override {override_card}",
+            }
 
         # Check for matched destructive rules
         for rule in DESTRUCTIVE_RULES:
@@ -217,13 +261,31 @@ class DamageControlGuard:
         except Exception:
             pass
 
-    def approve_override(self, card_id: str) -> bool:
-        """Approves a blocked command via card ID."""
+    def approve_override(self, card_id: str, ttl_seconds: int = 600) -> bool:
+        """Approves a blocked command via card ID and records an expiring active_overrides entry."""
+        now = datetime.now(timezone.utc)
+        expires = now + timedelta(seconds=max(1, ttl_seconds))
         try:
             with sqlite3.connect(str(self.db_path)) as conn:
-                conn.execute("""
-                UPDATE command_audit SET override_approved = 1 WHERE override_card_id = ?;
-                """, (card_id,))
+                row = conn.execute(
+                    "SELECT command FROM command_audit WHERE override_card_id = ? ORDER BY id DESC LIMIT 1;",
+                    (card_id,),
+                ).fetchone()
+                if not row:
+                    return False
+                cmd = row[0]
+                conn.execute(
+                    "UPDATE command_audit SET override_approved = 1 WHERE override_card_id = ?;",
+                    (card_id,),
+                )
+                conn.execute(
+                    """
+                    INSERT OR REPLACE INTO active_overrides
+                    (card_id, command_hash, command, approved, created_at, expires_at)
+                    VALUES (?, ?, ?, 1, ?, ?);
+                    """,
+                    (card_id, self._hash_command(cmd), cmd, now.isoformat(), expires.isoformat()),
+                )
                 conn.commit()
                 return True
         except Exception:
@@ -274,11 +336,19 @@ def self_test() -> int:
 
     print(f"  [PASS] Successfully passed {len(safe_commands)} safe development commands")
 
-    # 3. Test override approval workflow
+    # 3. Test override approval workflow (verifies active_overrides actually unblocks command)
     blocked = guard.inspect_command("git push --force origin test-branch", agent_id="hermes")
+    assert blocked["allowed"] is False
     card_id = blocked["a2ui_card"]["card_id"]
-    assert guard.approve_override(card_id) is True
-    print("  [PASS] 1-Tap A2UI override approval workflow verified")
+    assert guard.approve_override(card_id, ttl_seconds=300) is True
+    unblocked = guard.inspect_command("git push --force origin test-branch", agent_id="hermes")
+    assert unblocked["allowed"] is True, "Approved active_overrides entry did not unblock command!"
+    assert unblocked["verdict"] == "ALLOWED_OVERRIDE"
+    assert unblocked["override_card_id"] == card_id
+    # Different command must remain blocked
+    still_blocked = guard.inspect_command("git push --force origin main", agent_id="hermes")
+    assert still_blocked["allowed"] is False
+    print("  [PASS] 1-Tap A2UI / Memo active_overrides workflow verified end-to-end")
 
     if test_db.exists():
         test_db.unlink()

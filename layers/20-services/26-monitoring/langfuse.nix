@@ -1,9 +1,10 @@
-# Tier: 73-memory
+# Tier: 26-monitoring (relocated from 73-memory per Amendment 8)
 # Module: langfuse.nix
-# Purpose: Langfuse v3+ LLM observability, prompt management, and OTel trace telemetry suite.
+# Purpose: Self-hosted Langfuse MIT Core LLM observability & OTel trace platform
+#          strictly excluding /ee commercial modules, with full | lightweight profile toggle.
 # Option Path: services.infrastructure.langfuse
-# Enabling Host Tags: pkb-node, homelab
-# RAM Footprint: heavy (>2GB: web + worker + ClickHouse UTC + Valkey + MinIO + host Postgres)
+# Enabling Host: luffy (sole AI control plane)
+# RAM Footprint: heavy in full profile (~4-6GB), minimal in lightweight profile
 {
   config,
   lib,
@@ -12,7 +13,16 @@
 }:
 {
   options.services.infrastructure.langfuse = {
-    enable = lib.mkEnableOption "Langfuse v3+ Observability Platform via OCI Containers";
+    enable = lib.mkEnableOption "Langfuse MIT Core Observability Platform via OCI Containers";
+
+    profile = lib.mkOption {
+      type = lib.types.enum [
+        "full"
+        "lightweight"
+      ];
+      default = "full";
+      description = "Observability profile: 'full' runs Langfuse MIT Core + ClickHouse + Valkey + MinIO; 'lightweight' relies on OTel Collector + VictoriaMetrics/Loki only.";
+    };
 
     port = lib.mkOption {
       type = lib.types.port;
@@ -42,6 +52,7 @@
   config =
     let
       cfg = config.services.infrastructure.langfuse;
+      runFull = cfg.enable && cfg.profile == "full";
       envFile = config.clan.core.vars.generators.langfuse-v4.files."langfuse.env".path;
       pgPasswordFile = config.clan.core.vars.generators.langfuse-v4.files."pg_password".path;
       tailnetDomain = config.layers.meta.tailnetDomain or "nfp.nix";
@@ -60,6 +71,8 @@
         LANGFUSE_S3_BATCH_EXPORT_ENDPOINT = "http://langfuse-minio:9000";
         LANGFUSE_S3_BATCH_EXPORT_FORCE_PATH_STYLE = "true";
       };
+      # Amendment 8: Strictly MIT Core only — zero EE license key, zero /ee commercial features,
+      # telemetry disabled.
       commonLangfuseEnv =
         s3Env
         // {
@@ -67,6 +80,7 @@
           NODE_ENV = "production";
           CLICKHOUSE_CLUSTER_ENABLED = "false";
           TELEMETRY_ENABLED = "false";
+          LANGFUSE_ENABLE_EXPERIMENTAL_FEATURES = "false";
         }
         // lib.optionalAttrs (cfg.databaseUrl != null) {
           DATABASE_URL = cfg.databaseUrl;
@@ -75,10 +89,10 @@
     lib.mkMerge [
       {
         nfp.services.langfuse = {
-          enable = config.services.infrastructure.langfuse.enable;
+          enable = runFull;
           host = "luffy";
           bind = "0.0.0.0";
-          port = 3005;
+          inherit (cfg) port;
           tailnetName = "langfuse";
           tls = "headscale";
           healthcheck = {
@@ -91,7 +105,7 @@
             category = "luffy";
             order = 35;
             title = "Langfuse";
-            subtitle = "LLM Observability & OTel Traces (v4)";
+            subtitle = "LLM Observability & OTel Traces (MIT Core)";
             icon = "langfuse";
             metric = {
               mode = "native-api";
@@ -104,7 +118,14 @@
           };
         };
       }
-      (lib.mkIf cfg.enable {
+      (lib.mkIf runFull {
+        assertions = [
+          {
+            assertion = !(commonLangfuseEnv ? LANGFUSE_EE_LICENSE_KEY);
+            message = "Amendment 8 violation: LANGFUSE_EE_LICENSE_KEY must NEVER be set (Langfuse MIT Core only)";
+          }
+        ];
+
         clan.core.vars.generators.langfuse-v4 = {
           files."langfuse.env" = {
             secret = true;
@@ -144,14 +165,13 @@
           '';
         };
 
-        # Auto-provision the langfuse DB in Postgres
         clan.core.postgresql = {
           enable = true;
           databases.langfuse.create.enable = true;
         };
 
         systemd.services.langfuse-init = {
-          description = "Ensure Postgres permissions, /storage dirs, and podman network for Langfuse v3";
+          description = "Ensure Postgres permissions, /storage dirs, and podman network for Langfuse MIT Core";
           wantedBy = [ "multi-user.target" ];
           before = [
             "podman-langfuse-clickhouse.service"
@@ -167,7 +187,7 @@
           serviceConfig = {
             Type = "oneshot";
             RemainAfterExit = true;
-            ExecStart = pkgs.writeShellScript "init-langfuse-v4" ''
+            ExecStart = pkgs.writeShellScript "init-langfuse-mit" ''
               set -euo pipefail
               install -d -m 0750 ${lib.escapeShellArg cfg.dataDir}
               install -d -m 0755 \
@@ -193,7 +213,6 @@
           };
         };
 
-        # Enforce nodatacow (+C) on BTRFS for ClickHouse and Valkey data directories
         systemd.tmpfiles.rules = [
           "d ${cfg.dataDir} 0750 root root -"
           "d ${cfg.dataDir}/clickhouse 0755 root root -"
@@ -313,7 +332,6 @@
           };
         };
 
-        # Open firewall for Langfuse web & OTLP HTTP ingestion strictly on Tailnet
         networking.firewall.interfaces."tailscale0".allowedTCPPorts = [ cfg.port ];
       })
     ];
