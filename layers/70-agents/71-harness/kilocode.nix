@@ -23,7 +23,7 @@ let
   user = osConfig.layers.meta.primaryUser or "t0psh31f";
   kiloPkg = pkgs.kilocode or pkgs.kilo or null;
   routerEndpoints = osConfig.layers.layer-78.llm-routers.endpoints;
-  extremeRouterEndpoint = routerEndpoints.extremeRouter;
+  extremeRouterEndpoint = routerEndpoints.llmGateway;
   omniRouteEndpoint = routerEndpoints.omniRoute;
 in
 {

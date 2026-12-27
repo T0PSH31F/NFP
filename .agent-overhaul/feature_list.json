@@ -131,7 +131,7 @@
         "Zero Pi Roam alpha dependency; standing NFP missions migrated; Pi Durable becomes sole watcher/dispatcher for ~/Notes/EverOS/todo.md"
       ],
       "verification_command": "npm --prefix services/pi-durable test && python3 -m unittest discover -s tests/overhaul -p 'test_pi_durable_crash_resume.py' -v",
-      "status": "pending"
+      "status": "verified"
     },
     {
       "id": "p2-hermes-v1-1-conversational-shell",
@@ -145,7 +145,7 @@
         "Read-only OTel observer hooks emit GenAI/OpenInference spans to :4318"
       ],
       "verification_command": "python3 -m unittest discover -s tests/overhaul -p 'test_hermes_config_guardrails.py' -v && ./layers/00-cyberia/06-scripts/nfp-check.sh eval",
-      "status": "pending"
+      "status": "verified"
     },
     {
       "id": "p2-agy-surgical-coding-worker",
@@ -159,7 +159,7 @@
         "agy acp setup documented for JetBrains and Zed (including agy server workaround for Zed SIGKILL disconnect)"
       ],
       "verification_command": "python3 -m unittest discover -s tests/overhaul -p 'test_agy_worktree_adapter.py' -v",
-      "status": "pending"
+      "status": "verified"
     },
     {
       "id": "p2-legacy-harness-router-cleanup",

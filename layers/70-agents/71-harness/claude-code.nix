@@ -37,7 +37,7 @@
     lib.mkIf cfg.enable {
       environment.systemPackages = lib.optional (claudePkg != null) claudePkg;
       environment.sessionVariables = {
-        ANTHROPIC_BASE_URL = lib.mkDefault routerEndpoints.extremeRouter;
+        ANTHROPIC_BASE_URL = lib.mkDefault routerEndpoints.llmGateway;
         CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY = "1";
         ANTHROPIC_BASE_URL_EXTREME_DIRECT = routerEndpoints.extremeRouterDirect;
         MAGNITUDE_LUFFY_URL = lib.mkDefault routerEndpoints.magnitudeLuffy;

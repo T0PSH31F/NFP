@@ -20,3 +20,17 @@
 
 ### Next Gate
 **STOPPED AT END OF PHASE 1.** Awaiting operator review of Phase 1 verification receipt and authorization to begin **Phase 2** (Pure Nix `@earendil-works/pi-durable` TS kernel, Hermes `v1.1.1+` declarative/mutable split, unmodified `agy` isolated worktree worker + Evaluator gate, and destructive removal stop gate).
+
+## 2026-12-27 — Phase 2 Complete (3-Agent Execution Layer) — STOPPED at Destructive-Removal Gate
+- **1. Books MCP (`:8766`) & Catalog:** Confirmed `agentaflow-books-mcp.service` rename from Phase 1A (`agentaflow-gateway.nix:114`, zero remaining `pi-durable-runner` refs) and registered `agentaflow-books-mcp`, `gbrain`, `pi-durable-mcp`, and `childAllowlists` in `layers/70-agents/75-mcp/server-catalog.nix`.
+- **2. Pure Nix `@earendil-works/pi-durable@1.12.0` (MIT TS):** Packaged declaratively via `buildNpmPackage` (`services/pi-durable/default.nix`, real `npmDepsHash = sha256-McLGpzx3nqvxDA/46uxokGte2oKQLyvGRoeDvaasycU=`). Built `/nix/store/2ygn4rh9br5n9gyg5zk1day4b3cmwr6r-nfp-pi-durable-2.0.0` (Node `v22.24.0` native `node:sqlite`) and smoke-tested live `/healthz` + `/v1/audit` on `:18089`. Includes `ExecStartPre` SQLite `.backup`, explicit `TOOL_REPLAY_AUDIT` (5 safe / 5 unsafe), Memo Approval Hook, Layer 2 Observation Masking (`excludeTools` + `clearAtLeastChars`), `hello -> snapshot -> deltas` WS + `requestId` idempotency + `409 Conflict` shared state, `/mcp` endpoint (`pi-durable-mcp.py`), and sole `todo.md` watcher (disabling `hermes-ratchet` & legacy `pi-durable-daemon`).
+- **3. Hermes Agent `v1.1.1+`:** Confirmed `flake.lock` rev `e23e0ffe03e968a68600b19f42a57f2217a4f048` is 699 commits ahead of `v1.1.1` (`behind_by: 0`). Removed `hermes-migrate` override clash; enforced declarative `/etc/hermes/config.yaml` vs mutable `/persist/var/lib/hermes`; added `subagents.{model: tier-fast, max_steps: 20, max_spawn_depth: 1, max_concurrent_children: 3, child_timeout_seconds: 600, subagent_auto_approve: false, on_failure: surface, allowed_mcp_servers}`, `memory.write_approval: true`, `observability.read_only_observer: true`; wired exclusively to `:4005/v1`, GBrain `:8012`, Pi Durable `:8089`, OTel `:4318`. Decoupled AsyncVoice/Starvox-64 (`0.0.0.0:8880` behind `tailscale0` firewall, configurable `STARVOX_MODELS_DIR`).
+- **4. AGY Isolated Git-Worktree Adapter:** Added `layers/70-agents/71-harness/agy_worktree_adapter.py` + `agy-worktree` wrapper invoking unmodified `agy -p --sandbox --mode accept-edits --effort high --output-format stream-json`, stripping proxy env vars, emitting OTel `AGENT`/`TOOL` spans + Command Center deltas, enforcing independent Evaluator verification gate, and documented `agy acp` (JetBrains + Zed `AGY_ENABLE_SHARED_SERVER=1` workaround) in `docs/agy-acp.md` (note: `docs/*` is gitignored).
+- **5. Verification Receipts:**
+  - `npm --prefix services/pi-durable test` -> **6/6 pass** (425ms)
+  - `test_pi_durable_crash_resume.py` -> **2/2 pass** (0.597s; live `SIGKILL` `rc=-9`, `executionCount=1`, `interrupted` diagnostic)
+  - `test_hermes_config_guardrails.py` -> **3/3 pass** (0.002s)
+  - `test_agy_worktree_adapter.py` -> **3/3 pass** (0.687s)
+  - `nix build` `services/pi-durable/default.nix` -> `/nix/store/2ygn4rh9br5n9gyg5zk1day4b3cmwr6r-nfp-pi-durable-2.0.0`
+  - `./layers/00-cyberia/06-scripts/nfp-check.sh eval all` -> **`Evaluation succeeded.` (both `luffy` and `sanji`)**
+- **Next Gate:** **STOPPED at Destructive-Removal Gate** (`p2-legacy-harness-router-cleanup`). Zero legacy files deleted pending explicit operator sign-off.

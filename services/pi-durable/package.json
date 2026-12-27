@@ -1,0 +1,31 @@
+{
+  "name": "@nfp/pi-durable-service",
+  "version": "2.0.0",
+  "description": "NFP declarative @earendil-works/pi-durable (MIT TS) 24/7 execution kernel",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/src/index.js",
+  "bin": {
+    "nfp-pi-durable": "./dist/src/index.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "tsc -p tsconfig.json && node --test dist/test/*.test.js",
+    "start": "node dist/src/index.js"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "dependencies": {
+    "@earendil-works/chord": "1.12.0",
+    "@earendil-works/pi-ai": "1.12.0",
+    "@earendil-works/pi-durable": "1.12.0",
+    "@earendil-works/pi-schema": "1.12.0",
+    "ws": "8.23.4"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "@types/ws": "^8.18.1",
+    "typescript": "^5.8.3"
+  }
+}

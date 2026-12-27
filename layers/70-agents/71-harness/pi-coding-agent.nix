@@ -80,8 +80,8 @@ in
 
     routerEndpoint = mkOption {
       type = types.str;
-      default = extremeRouterEndpoint;
-      description = "NFP LLM router OpenAI-compatible gateway endpoint (ExtremeRouter)";
+      default = routerEndpoints.llmGateway;
+      description = "NFP LLM gateway endpoint (Phase 1 inline circuit-breaker middleware :4005/v1)";
     };
 
     enableMcp = mkOption {

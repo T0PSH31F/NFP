@@ -28,7 +28,8 @@
             client.enable = lib.mkDefault true;
           };
           polyfloor.enable = lib.mkDefault true;
-          hermes-ratchet.enable = lib.mkDefault true;
+          # Phase 2: Pi Durable TS (:8089) is sole todo.md watcher; hermes-ratchet disabled
+          hermes-ratchet.enable = lib.mkDefault false;
         };
       };
     };

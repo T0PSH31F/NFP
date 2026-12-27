@@ -284,6 +284,7 @@ in
     opencode.enable = true;
     herdr.enable = true;
     pi-coding-agent.enable = true;
+    pi-durable-ts.enable = true; # Phase 2: pure Nix @earendil-works/pi-durable MIT TS kernel (:8089) & sole todo.md watcher
     aider-chat.enable = true;
     nod = {
       enable = true;

@@ -20,31 +20,26 @@ let
     ps.numpy
     ps.onnxruntime
   ]);
-  extremeLocal = config.layers.layer-78.llm-routers.extreme-router.enable or false;
-  routerBaseUrl =
-    if extremeLocal then
-      "http://127.0.0.1:20128"
-    else
-      "http://${config.layers.meta.fleetAddresses.luffy}:20128";
-  jevLocal =
-    (config.layers.layer-78.llm-routers.jev.enable or false)
-    || (config.layers.layer-78.llm-routers.jev-router-plugin.enable or false);
-  jevBaseUrl =
-    if jevLocal then
-      "http://127.0.0.1:${
-        toString (
-          if (config.layers.layer-78.llm-routers.jev.enable or false) then
-            config.layers.layer-78.llm-routers.jev.port
-          else
-            (config.layers.layer-78.llm-routers.jev-router-plugin.port or 20127)
-        )
-      }"
-    else
-      routerBaseUrl;
+  routerEndpoints = config.layers.layer-78.llm-routers.endpoints;
+  # Wire voice LLM leg exclusively to Phase 1 inline circuit-breaker endpoint (:4005)
+  routerBaseUrl = routerEndpoints.guardrails;
+  jevBaseUrl = routerEndpoints.guardrails;
 in
 {
   options.layers.layer-76.hermes-live-voice = {
     enable = mkEnableOption "Hermes 24/7 Durable Voice Agent (Hermes front door + Pi worker)";
+
+    host = mkOption {
+      type = types.str;
+      default = "0.0.0.0";
+      description = "Bind address for decoupled Starvox-64 / AsyncVoice gateway (restricted to tailscale0 firewall).";
+    };
+
+    modelsDir = mkOption {
+      type = types.str;
+      default = "/persist/var/lib/starvox/models";
+      description = "Configurable ONNX voice model directory (replaces hardcoded home project path).";
+    };
 
     port = mkOption {
       type = types.port;
@@ -73,20 +68,19 @@ in
     systemd = {
       tmpfiles.rules = [
         "d /var/lib/hermes-voice 0750 hermes hermes -"
+        "d ${cfg.modelsDir} 0750 hermes hermes -"
       ];
 
       services = {
-        # 1. Durable 24/7 Voice Gateway Service
+        # 1. Decoupled Starvox-64 / AsyncVoice Gateway Service
         hermes-live-gateway = {
-          description = "Hermes + Pi 24/7 Durable Voice Agent Gateway";
+          description = "Starvox-64 / AsyncVoice Decoupled Voice Gateway";
           after = [
             "network-online.target"
             "hermes-agent.service"
-            "nfp-jev-classifier.service"
           ];
           wants = [
             "network-online.target"
-            "hermes-agent.service"
           ];
           wantedBy = [ "multi-user.target" ];
           path = with pkgs; [
@@ -107,12 +101,15 @@ in
               config.sops ? templates && config.sops.templates ? "hermes-env"
             ) config.sops.templates."hermes-env".path;
             Environment = [
-              "HERMES_HOME=/var/lib/hermes/.hermes"
+              "HERMES_HOME=/persist/var/lib/hermes/.hermes"
+              "HERMES_LIVE_HOST=${cfg.host}"
               "HERMES_LIVE_PORT=${toString cfg.port}"
               "HERMES_VOICE_STATE_DIR=/var/lib/hermes-voice"
+              "STARVOX_MODELS_DIR=${cfg.modelsDir}"
               "NFP_PERSONA_STATE_DB=/var/lib/hermes-voice/state.sqlite"
               "ROUTER_BASE_URL=${routerBaseUrl}"
               "JEV_BASE_URL=${jevBaseUrl}"
+              "OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318"
               "WYOMING_STT_HOST=127.0.0.1"
               "WYOMING_STT_PORT=10300"
             ];
@@ -141,17 +138,11 @@ in
               if ! curl -sf --max-time 3 "http://127.0.0.1:${toString cfg.port}/health" >/dev/null 2>&1; then
                 FAILURES+=("hermes-live-gateway:${toString cfg.port}")
               fi
-              ${optionalString jevLocal ''
-                if ! curl -sf --max-time 3 "${jevBaseUrl}/health" >/dev/null 2>&1; then
-                  FAILURES+=("jev-router:${jevBaseUrl}")
-                fi
-              ''}
-              if ! curl -sf --max-time 3 "${routerBaseUrl}/api/health" >/dev/null 2>&1; then
-                FAILURES+=("extreme-router:${routerBaseUrl}")
+              if ! curl -sf --max-time 3 "${routerBaseUrl}/healthz" >/dev/null 2>&1; then
+                FAILURES+=("circuit-breaker-gateway:${routerBaseUrl}")
               fi
               if ! curl -sf --max-time 3 "http://127.0.0.1:8089/healthz" >/dev/null 2>&1; then
-                FAILURES+=("pi-durable-daemon:8089")
-                systemctl restart pi-durable-daemon.service >/dev/null 2>&1 || true
+                FAILURES+=("pi-durable-ts:8089")
               fi
 
               TS="$(date -Iseconds)"
@@ -178,7 +169,6 @@ in
           after = [
             "network-online.target"
             "hermes-live-gateway.service"
-            "nfp-jev-classifier.service"
           ];
           wants = [
             "network-online.target"
@@ -237,6 +227,7 @@ in
           ];
         };
 
-    networking.firewall.allowedTCPPorts = [ cfg.port ];
+    # Decoupled AsyncVoice/Starvox-64 binds 0.0.0.0 strictly behind tailscale0 firewall (never global WAN)
+    networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ cfg.port ];
   };
 }

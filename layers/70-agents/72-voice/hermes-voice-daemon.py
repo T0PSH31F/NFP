@@ -33,9 +33,10 @@ from kokoro_tts import KokoroTTSEngine
 from persona_manager import PersonaConfig, PersonaManager
 
 PORT = int(os.environ.get("HERMES_LIVE_PORT", "8880"))
-HOST = os.environ.get("HERMES_LIVE_HOST", "127.0.0.1")
-ROUTER_BASE_URL = os.environ.get("ROUTER_BASE_URL") or "http://luffy.nfp.nix:20128"
-JEV_BASE_URL = os.environ.get("JEV_BASE_URL", "http://127.0.0.1:20127")
+HOST = os.environ.get("HERMES_LIVE_HOST", "0.0.0.0")
+ROUTER_BASE_URL = os.environ.get("ROUTER_BASE_URL") or "http://127.0.0.1:4005"
+JEV_BASE_URL = os.environ.get("JEV_BASE_URL", ROUTER_BASE_URL)
+STARVOX_MODELS_DIR = os.environ.get("STARVOX_MODELS_DIR", "/persist/var/lib/starvox/models")
 WYOMING_STT_HOST = os.environ.get("WYOMING_STT_HOST", "127.0.0.1")
 WYOMING_STT_PORT = int(os.environ.get("WYOMING_STT_PORT", "10300"))
 STATE_DIR = os.environ.get("HERMES_VOICE_STATE_DIR", "/var/lib/hermes-voice")

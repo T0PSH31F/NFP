@@ -44,8 +44,8 @@
       config = lib.mkIf osConfig.layers.layer-71.harness.opencode.enable {
         home = {
           sessionVariables = {
-            OPENAI_BASE_URL = lib.mkDefault extremeRouterUrl;
-            ANTHROPIC_BASE_URL = lib.mkDefault extremeRouterUrl;
+            OPENAI_BASE_URL = lib.mkDefault routerEndpoints.llmGateway;
+            ANTHROPIC_BASE_URL = lib.mkDefault routerEndpoints.llmGateway;
           };
 
           activation.initOpenCodeSkills = lib.hm.dag.entryAfter [ "writeBoundary" ] ''

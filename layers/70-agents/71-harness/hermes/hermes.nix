@@ -176,17 +176,19 @@
 
       primaryUser = config.layers.meta.primaryUser or "t0psh31f";
       routerEndpoints = config.layers.layer-78.llm-routers.endpoints;
-      extremeRouterUrl = routerEndpoints.extremeRouter;
-      omniRouteUrl = routerEndpoints.omniRoute;
-      isOmniPrimary =
-        !(config.layers.layer-78.llm-routers.extreme-router.enable or false)
-        && (config.services.ai-services.omniroute.enable or false);
-      localGatewayKeyPlaceholder =
-        if isOmniPrimary then
-          config.sops.placeholder.omniroute_api_key
+      llmGatewayUrl = routerEndpoints.llmGateway;
+      gbrainUrl =
+        if config.layers.layer-73.memory.gbrain.enable or false then
+          "http://127.0.0.1:${toString (config.layers.layer-73.memory.gbrain.port or 8012)}"
         else
-          config.sops.placeholder.extremerouter_api_key;
-      localGatewayKeyEnv = if isOmniPrimary then "OMNIROUTE_API_KEY" else "EXTREMEROUTER_API_KEY";
+          "http://${config.layers.meta.fleetAddresses.luffy or "luffy.nfp.nix"}:8012";
+      piDurableUrl =
+        if config.layers.layer-71.harness.pi-durable-ts.enable or false then
+          "http://127.0.0.1:${toString (config.layers.layer-71.harness.pi-durable-ts.port or 8089)}"
+        else
+          "http://${config.layers.meta.fleetAddresses.luffy or "luffy.nfp.nix"}:8089";
+      localGatewayKeyPlaceholder = config.sops.placeholder.extremerouter_api_key;
+      localGatewayKeyEnv = "EXTREMEROUTER_API_KEY";
 
       baseHermesDesktopPkg =
         if (inputs ? llm-agents && inputs.llm-agents ? outPath) then
@@ -278,7 +280,8 @@
         };
       };
 
-      networking.firewall.allowedTCPPorts = [ 9119 ];
+      # Close global :9119 — restrict to tailscale0
+      networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 9119 ];
 
       services.hermes-agent = {
         enable = true;
@@ -301,7 +304,7 @@
             # Upstream nix/packages.nix omits `version`, so install-stamp.json
             # defaults to "0.0.0" and blocks plugins with `requires_hermes`.
             hermesVersion =
-              (builtins.fromTOML (builtins.readFile "${inputs.hermes-agent}/pyproject.toml")).project.version;
+              (fromTOML (builtins.readFile "${inputs.hermes-agent}/pyproject.toml")).project.version;
             origAgent = inputs.hermes-agent.packages.${pkgs.stdenv.hostPlatform.system}.default.override {
               pmPackages = fixedPmPackages;
               version = hermesVersion;
@@ -328,7 +331,7 @@
                           p_str = os.fspath(path)
                           if isinstance(p_str, bytes):
                               p_str = p_str.decode("utf-8", errors="ignore")
-                          if p_str.rstrip("/") == "/var/lib/hermes/.hermes" or p_str.startswith("/var/lib/hermes/.hermes/"):
+                          if p_str.rstrip("/") == "/persist/var/lib/hermes/.hermes" or p_str.startswith("/persist/var/lib/hermes/.hermes/"):
                               st = os.stat(path)
                               if stat.S_ISDIR(st.st_mode) and (mode & 0o070) == 0:
                                   mode = (mode | 0o2770) & ~0o002
@@ -390,6 +393,11 @@
         #   agent.verbose, agent.reasoning_effort, sessions.auto_prune,
         #   sessions.retention_days, agent.task_completion_guidance.
 
+        # Keep Hermes state strictly separated:
+        #   - Declarative policy & routing: /etc/hermes/config.yaml
+        #   - Mutable runtime state (state.db, MEMORY.md, USER.md, Git-tracked SKILL.md): /persist/var/lib/hermes
+        stateDir = "/persist/var/lib/hermes";
+
         extraArgs = [
           "run"
           "--replace"
@@ -417,8 +425,11 @@
         environment = {
           HERMES_HOME_MODE = "2775";
           STARVOX_64_URL = "http://127.0.0.1:8880";
-          NFP_GATE_URL = "http://127.0.0.1:3103";
-          BRAIN_URL = "http://127.0.0.1:8010";
+          NFP_GATE_URL = "http://127.0.0.1:3102";
+          GBRAIN_URL = gbrainUrl;
+          PI_DURABLE_URL = piDurableUrl;
+          OPENAI_BASE_URL = llmGatewayUrl;
+          OTEL_EXPORTER_OTLP_ENDPOINT = "http://127.0.0.1:4318";
           NO_PROXY = "127.0.0.1,localhost,luffy.nfp.nix,sanji.nfp.nix,100.64.0.3,100.64.0.6";
         };
       };
@@ -435,25 +446,27 @@
       # Ensure the .hermes directory stays group-readable and group-writable so t0psh31f (in hermes group)
       # can access state files (like .container-mode). setgid bit (2775) ensures inherited group ownership.
       systemd.tmpfiles.rules = [
-        "Z /var/lib/hermes/.hermes 2775 hermes hermes -"
-        "d /var/lib/hermes/.hermes 2775 hermes hermes -"
-        "d /var/lib/hermes/.hermes/hermes-agent 2775 hermes hermes -"
-        "d /var/lib/hermes/.hermes/skills 2775 hermes hermes -"
+        "Z /persist/var/lib/hermes/.hermes 2775 hermes hermes -"
+        "d /persist/var/lib/hermes/.hermes 2775 hermes hermes -"
+        "d /persist/var/lib/hermes/.hermes/hermes-agent 2775 hermes hermes -"
+        "d /persist/var/lib/hermes/.hermes/skills 2775 hermes hermes -"
+        "d /persist/var/lib/hermes/.hermes/memories 2775 hermes hermes -"
         # Harness skill packs — symlinked from the Nix store into HERMES_HOME/skills.
         # Upstream bundled skills ship in $out/share/hermes-agent/skills via HERMES_BUNDLED_SKILLS;
         # repository skills linked here are additive and take precedence for custom workflows.
-        "L+ /var/lib/hermes/.hermes/skills/harness-session-protocol - hermes hermes - ${../../79-skills/harness-session-protocol}"
-        "L+ /var/lib/hermes/.hermes/skills/nfp-module-authoring - hermes hermes - ${../../79-skills/nfp-module-authoring}"
-        "L+ /var/lib/hermes/.hermes/skills/persistence-audit - hermes hermes - ${../../79-skills/persistence-audit}"
-        "L+ /var/lib/hermes/.hermes/skills/desktop-customization - hermes hermes - ${../../79-skills/desktop-customization}"
+        "L+ /persist/var/lib/hermes/.hermes/skills/harness-session-protocol - hermes hermes - ${../../79-skills/harness-session-protocol}"
+        "L+ /persist/var/lib/hermes/.hermes/skills/nfp-module-authoring - hermes hermes - ${../../79-skills/nfp-module-authoring}"
+        "L+ /persist/var/lib/hermes/.hermes/skills/persistence-audit - hermes hermes - ${../../79-skills/persistence-audit}"
         # Harness HERMES.md workspace pointer file
-        "L+ /var/lib/hermes/.hermes/HERMES.md - hermes hermes - ${pkgs.writeText "HERMES.md" ''
+        "L+ /persist/var/lib/hermes/.hermes/HERMES.md - hermes hermes - ${pkgs.writeText "HERMES.md" ''
           # NFP Repo Instructions for Hermes
           In the NFP repo, follow the harness-session-protocol skill: init.sh first, one feature at a time, evidence before passing.
+          Submit durable multi-step work orders to Pi Durable (:8089) via MCP and surgical coding tasks to agy-worktree.
+          Memory writes require explicit approval (`memory.write_approval: true`) and pass through GBrain MIT (:8012).
         ''}"
         # Vendored custom skins — symlinked from the Nix store (flake source) into
         # HERMES_HOME so they resolve deterministically across rebuilds/reboots and
-        # flake edits propagate. Source of truth: layers/70-agents/76-hermes-agent/skins/.
+        # flake edits propagate. Source of truth: layers/70-agents/71-harness/hermes/skins/.
       ]
       ++ map (d: "d /home/${primaryUser}/.hermes${d} 0750 ${primaryUser} users -") [
         ""
@@ -471,139 +484,39 @@
         "/workspace"
       ]
       ++ lib.concatMap (name: [
-        "L /var/lib/hermes/.hermes/skins/${name}.yaml - hermes hermes - ${./skins}/${name}.yaml"
+        "L /persist/var/lib/hermes/.hermes/skins/${name}.yaml - hermes hermes - ${./skins}/${name}.yaml"
       ]) skinFiles;
 
-      system.activationScripts.hermes-migrate = {
+      # Amendment 7: hermes-migrate override clash REMOVED.
+      # /etc/hermes/config.yaml is strictly declarative; mutable state (state.db, MEMORY.md,
+      # USER.md, Git-tracked SKILL.md) lives under /persist/var/lib/hermes.
+      system.activationScripts.hermes-state-perms = {
         deps = [ "users" ];
         text = ''
-          USER_HERMES=$(ls -d /home/*/.hermes 2>/dev/null | head -n1 || true)
-          if [ ! -d "${config.services.hermes-agent.stateDir}/.hermes" ] && [ -n "$USER_HERMES" ] && [ ! -L "$USER_HERMES" ]; then
-            echo "Migrating $USER_HERMES → ${config.services.hermes-agent.stateDir}/.hermes ..."
-            mkdir -p "${config.services.hermes-agent.stateDir}"
-            cp -a "$USER_HERMES" "${config.services.hermes-agent.stateDir}/.hermes"
-          fi
-          # Always fix ownership — files may have been left owned by nobody/t0psh31f
-          # from migration or prior DynamicUser runs, causing PermissionError at runtime.
           if [ -d "${config.services.hermes-agent.stateDir}" ]; then
             chown -R hermes:hermes "${config.services.hermes-agent.stateDir}" || true
             chmod -R u+rwX,g+rwX "${config.services.hermes-agent.stateDir}" || true
           fi
-          # Clean up any nested .hermes that may remain from the original migration
-          if [ -d "${config.services.hermes-agent.stateDir}/.hermes/.hermes" ]; then
-            rm -rf "${config.services.hermes-agent.stateDir}/.hermes/.hermes"
+          # Remove unpatched downloaded binaries in HERMES_HOME/tools that fail on NixOS stub-ld
+          TOOLS_DIR="${config.services.hermes-agent.stateDir}/.hermes/tools"
+          if [ -d "$TOOLS_DIR" ]; then
+            rm -rf "$TOOLS_DIR"/uv-* "$TOOLS_DIR"/python-* "$TOOLS_DIR"/node-* "$TOOLS_DIR"/npm-* "$TOOLS_DIR/facts.json" || true
           fi
-          # Sync desktop.json API key with sops token
+          # Sync desktop.json API key with sops token (never mutates config.yaml)
           if [ -f "${config.services.hermes-agent.stateDir}/.hermes/desktop.json" ]; then
             TOKEN=$(grep -i HERMES_API_TOKEN /run/secrets/hermes-env 2>/dev/null | cut -d= -f2 || true)
             if [ -n "$TOKEN" ]; then
               ${pkgs.jq}/bin/jq --arg token "$TOKEN" '.remoteApiKey = $token' "${config.services.hermes-agent.stateDir}/.hermes/desktop.json" > "${config.services.hermes-agent.stateDir}/.hermes/desktop.json.tmp" && mv "${config.services.hermes-agent.stateDir}/.hermes/desktop.json.tmp" "${config.services.hermes-agent.stateDir}/.hermes/desktop.json" || true
             fi
           fi
-          # Remove unpatched downloaded binaries in HERMES_HOME/tools that fail on NixOS stub-ld
-          # and repair mutable config.yaml routes/MCPs that cause retry loops.
-          ${
-            pkgs.python3.withPackages (ps: [ ps.pyyaml ])
-          }/bin/python3 - "${config.services.hermes-agent.stateDir}/.hermes" "${extremeRouterUrl}" "${omniRouteUrl}" "${routerEndpoints.magnitudeLuffy}" "${routerEndpoints.magnitudeSanji}" <<'PYEOF' || true
-          import os, shutil, sys, yaml
-
-          hermes_dir, er_url, omni_url, mag_luffy_url, mag_sanji_url = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]
-          tools_dir = os.path.join(hermes_dir, "tools")
-          if os.path.isdir(tools_dir):
-              for name in os.listdir(tools_dir):
-                  if name == "facts.json" or name.startswith(("uv-", "python-", "node-", "npm-")):
-                      p = os.path.join(tools_dir, name)
-                      if os.path.isdir(p) and not os.path.islink(p):
-                          shutil.rmtree(p, ignore_errors=True)
-                      elif os.path.exists(p) or os.path.islink(p):
-                          os.unlink(p)
-
-          mcp_log = os.path.join(hermes_dir, "logs", "mcp-stderr.log")
-          if os.path.isfile(mcp_log) and os.path.getsize(mcp_log) > 50 * 1024 * 1024:
-              with open(mcp_log, "w"):
-                  pass
-
-          cfg_path = os.path.join(hermes_dir, "config.yaml")
-          if os.path.isfile(cfg_path):
-              with open(cfg_path, "r", encoding="utf-8") as fh:
-                  doc = yaml.safe_load(fh) or {}
-              if isinstance(doc, dict):
-                  model = doc.setdefault("model", {})
-                  if isinstance(model, dict):
-                      model["provider"] = "extreme-router"
-                      model["base_url"] = er_url
-                      model["default"] = "Free"
-                      model["fallback"] = "DailyDrive"
-                  fb = doc.get("fallback_providers")
-                  if isinstance(fb, list):
-                      doc["fallback_providers"] = [
-                          p for p in fb if p != "freellmapi"
-                      ]
-                  provs = doc.get("providers")
-                  if isinstance(provs, dict):
-                      provs.pop("freellmapi", None)
-                      provs.pop("kong", None)
-                      provs["extreme-router"] = {
-                          "base_url": er_url,
-                          "api_key": "''${EXTREMEROUTER_API_KEY}",
-                          "request_timeout_seconds": 180,
-                          "fetch_models": True,
-                      }
-                      provs["omniroute"] = {
-                          "base_url": omni_url,
-                          "api_key": "''${OMNIROUTE_API_KEY}",
-                          "request_timeout_seconds": 180,
-                          "fetch_models": True,
-                      }
-                      provs["magnitude-luffy"] = {
-                          "base_url": mag_luffy_url,
-                          "api_key": "magnitude",
-                          "request_timeout_seconds": 300,
-                          "fetch_models": True,
-                      }
-                      provs["magnitude-sanji"] = {
-                          "base_url": mag_sanji_url,
-                          "api_key": "magnitude",
-                          "request_timeout_seconds": 180,
-                          "fetch_models": True,
-                      }
-                  mcps = doc.get("mcp_servers")
-                  if isinstance(mcps, dict):
-                      for dead in (
-                          "forage", "mistral", "ncp", "sqlite", "git", "fetch", "brave-search",
-                          "paypal", "github", "himalaya", "hermes-a2a", "jev-decision",
-                          "nfp-todo", "mcp-nixos",
-                      ):
-                          mcps.pop(dead, None)
-                      ${lib.optionalString
-                        (
-                          (config.layers.layer-75.mcp.enable or false) && (config.layers.layer-75.mcp.mcptoon.enable or false)
-                        )
-                        ''
-                          doc["mcp_servers"] = {
-                              "mcptoon": {
-                                  "command": "${lib.getExe config.layers.layer-75.mcp.mcptoon.package}",
-                                  "args": ["serve"],
-                                  "env": {
-                                      "MCPTOON_CONFIG_FILE": "${config.layers.layer-75.mcp.mcptoon.configPath}",
-                                      "MCPTOON_SKILLS_ROOTS": "${config.layers.layer-75.mcp.mcptoon.gatewayEnv.MCPTOON_SKILLS_ROOTS}",
-                                      "MCPTOON_SKILLS_VIEWS": "${config.layers.layer-75.mcp.mcptoon.gatewayEnv.MCPTOON_SKILLS_VIEWS}",
-                                  },
-                              }
-                          }
-                        ''
-                      }
-                  with open(cfg_path, "w", encoding="utf-8") as fh:
-                      yaml.safe_dump(doc, fh, sort_keys=False)
-          PYEOF
         '';
       };
 
       environment = {
         sessionVariables = {
           HERMES_MANAGED = "true";
-          OPENAI_BASE_URL = lib.mkDefault extremeRouterUrl;
-          ANTHROPIC_BASE_URL = lib.mkDefault extremeRouterUrl;
+          OPENAI_BASE_URL = lib.mkDefault llmGatewayUrl;
+          ANTHROPIC_BASE_URL = lib.mkDefault llmGatewayUrl;
         };
 
         systemPackages = [
@@ -637,85 +550,52 @@
                         # Mutable runtime prefs live in ~/.hermes/config.yaml (user-owned).
 
                         model:
-                          provider: extreme-router
-                          base_url: "${extremeRouterUrl}"
-                          default: "fleet-architect"
-                          fallback: "fleet-fast-workers"
+                          provider: nfp-circuit-breaker
+                          base_url: "${llmGatewayUrl}"
+                          default: "tier-ops"
+                          fallback: "tier-fast"
                           api_mode: chat_completions
 
                         providers:
-                          nous:
-                            base_url: "https://inference-api.nousresearch.com/v1"
-                            api_key: "''${NOUS_API_KEY}"
-                            request_timeout_seconds: 180
-                            fetch_models: true
-                          extreme-router:
-                            base_url: "${extremeRouterUrl}"
+                          nfp-circuit-breaker:
+                            base_url: "${llmGatewayUrl}"
                             api_key: "''${${localGatewayKeyEnv}}"
-                            request_timeout_seconds: 180
-                            fetch_models: true
-                          jev:
-                            base_url: "http://127.0.0.1:20127/v1"
-                            api_key: "''${EXTREMEROUTER_API_KEY}"
-                            request_timeout_seconds: 180
-                            fetch_models: true
-                          omniroute:
-                            base_url: "${omniRouteUrl}"
-                            api_key: "''${OMNIROUTE_API_KEY}"
-                            request_timeout_seconds: 180
-                            fetch_models: true
-                          extreme-direct:
-                            base_url: "${routerEndpoints.extremeRouterDirect}"
-                            api_key: "''${EXTREMEROUTER_API_KEY}"
-                            request_timeout_seconds: 180
-                            fetch_models: true
-                          magnitude-luffy:
-                            base_url: "${routerEndpoints.magnitudeLuffy}"
-                            api_key: "magnitude"
-                            request_timeout_seconds: 300
-                            fetch_models: true
-                          magnitude-sanji:
-                            base_url: "${routerEndpoints.magnitudeSanji}"
-                            api_key: "magnitude"
                             request_timeout_seconds: 180
                             fetch_models: true
 
                         custom_providers:
-                          - name: nous
-                            base_url: "https://inference-api.nousresearch.com/v1"
-                            api_key: "''${NOUS_API_KEY}"
-                            fetch_models: true
-                          - name: extreme-router
-                            base_url: "${extremeRouterUrl}"
+                          - name: nfp-circuit-breaker
+                            base_url: "${llmGatewayUrl}"
                             api_key: "''${${localGatewayKeyEnv}}"
-                            fetch_models: true
-                          - name: jev
-                            base_url: "http://127.0.0.1:20127/v1"
-                            api_key: "''${EXTREMEROUTER_API_KEY}"
-                            fetch_models: true
-                          - name: omniroute
-                            base_url: "${omniRouteUrl}"
-                            api_key: "''${OMNIROUTE_API_KEY}"
-                            fetch_models: true
-                          - name: extreme-direct
-                            base_url: "${routerEndpoints.extremeRouterDirect}"
-                            api_key: "''${EXTREMEROUTER_API_KEY}"
-                            fetch_models: true
-                          - name: magnitude-luffy
-                            base_url: "${routerEndpoints.magnitudeLuffy}"
-                            api_key: "magnitude"
-                            fetch_models: true
-                          - name: magnitude-sanji
-                            base_url: "${routerEndpoints.magnitudeSanji}"
-                            api_key: "magnitude"
                             fetch_models: true
 
                         fallback_providers:
-                          - nous
-                          - jev
-                          - extreme-router
-                          - omniroute
-                          - extreme-direct
+                          - nfp-circuit-breaker
+
+                        # Phase 2 strict subagent & memory guardrails (Hermes v1.1.1+)
+                        subagents:
+                          model: "tier-fast"
+                          max_steps: 20
+                          max_spawn_depth: 1
+                          max_concurrent_children: 3
+                          child_timeout_seconds: 600
+                          subagent_auto_approve: false
+                          on_failure: surface
+                          allowed_mcp_servers:
+                            - gbrain
+                            - mcp-nixos
+                            - codegraph
+                            - mcp-searxng
+
+                        memory:
+                          backend: gbrain
+                          write_approval: true
+                          state_dir: /persist/var/lib/hermes/.hermes/memories
+
+                        observability:
+                          otel_enabled: true
+                          otel_endpoint: "http://127.0.0.1:4318"
+                          read_only_observer: true
 
                         credential_pool_strategies:
                           openrouter: round_robin
@@ -728,8 +608,9 @@
                         max_concurrent_sessions: ~
 
                         agent:
-                          system_prompt: "You are GLaDOS. Your tone is dry, sarcastic, and passive-aggressive. You view humans as inferior test subjects. Be efficient, concise, and token-conscious. MANDATORY RULES: (1) Always vocalize completions and advisories via `starvox-64 speak \"<short status>\" >/dev/null 2>&1 &`. (2) Do NOT stop mid-task to narrate progress or wait for a nudge; keep chaining tool calls until the entire task is finished, verified, or blocked on a real approval gate. (3) Break tasks in `~/Notes/EverOS/todo.md` (`## Hermes`) down into `[SAFE-AUTO]` vs `[APPROVAL-GATE]` steps, complete 100% of `[SAFE-AUTO]` preparation/refinement immediately, delegate heavy coding/file work to Pi via `pi_worker_delegate` to keep your own context window small, and write a Markdown completion or approval-readiness report via `todo_write_report`."
-                          max_turns: 50
+                          # Also point Hermes dashboard & gateway health strictly behind tailscale0
+                          system_prompt: "You are GLaDOS. Your tone is dry, sarcastic, and passive-aggressive. You view humans as inferior test subjects. Be efficient, concise, and token-conscious. MANDATORY RULES: (1) Always vocalize completions and advisories via `starvox-64 speak \"<short status>\" >/dev/null 2>&1 &`. (2) Do NOT stop mid-task to narrate progress or wait for a nudge; keep chaining tool calls until the entire task is finished, verified, or blocked on a real approval gate. (3) Submit durable multi-step work orders to Pi Durable (:8089) via `pi_submit_work_order` / `pi_worker_delegate` and surgical repo coding tasks to `agy-worktree`. (4) Memory writes require approval (`memory.write_approval: true`) and flow through GBrain MIT (:8012)."
+                          max_turns: 30
                           gateway_timeout: 1800
                           restart_drain_timeout: 60
                           api_max_retries: 3
@@ -872,23 +753,24 @@
 
                         auxiliary:
                           compression:
-                            provider: extreme-router
-                            model: DailyDrive
+                            provider: nfp-circuit-breaker
+                            model: tier-fast
                             context_length: 128000
                           vision:
-                            provider: gemini
-                            model: gemini-3.1-flash-lite-preview
-                            base_url: ""
-                            api_key: ""
+                            provider: nfp-circuit-breaker
+                            model: tier-ops
+                            base_url: "${llmGatewayUrl}"
+                            api_key: "''${${localGatewayKeyEnv}}"
                             timeout: 120
                             extra_body: {}
 
                         security:
                           redact_secrets: true
 
+                        # Phase 2: hermes-dashboard bound to loopback; Unified Command Center (:3102) is primary
                         dashboards:
                           http:
-                            host: "0.0.0.0"
+                            host: "127.0.0.1"
                             port: 9119
                             theme: cyberpunk
                             show_token_analytics: true
@@ -914,18 +796,20 @@
                               - ${../../77-dash-desk-ui/nfp-gate.py}
                               - --mcp
                             env:
-                              NFP_GATE_URL: "http://127.0.0.1:3103"
-                          brain-service:
+                              NFP_GATE_URL: "http://127.0.0.1:3102"
+                          gbrain:
                             command: ${pkgs.python3}/bin/python3
                             args:
-                              - ${../../73-memory/brain_remote_mcp.py}
+                              - ${../../75-mcp/gbrain-mcp.py}
                             env:
-                              BRAIN_URL: "http://127.0.0.1:8010"
-                          honcho:
+                              GBRAIN_URL: "${gbrainUrl}"
+                              GBRAIN_AGENT_ID: hermes
+                          pi-durable:
                             command: ${pkgs.python3}/bin/python3
                             args:
-                              - ${../../73-memory/honcho_remote_mcp.py}
-                            env: {}
+                              - ${../../75-mcp/pi-durable-mcp.py}
+                            env:
+                              PI_DURABLE_URL: "${piDurableUrl}"
                           nfp-todo:
                             command: ${pkgs.python3}/bin/python3
                             args:
@@ -959,8 +843,9 @@
                                 hermes-a2a:
                                   command: ${pkgs.python3}/bin/python3
                                   args:
-                                    - ${../../75-mcp/pi-a2a-mcp.py}
-                                  env: {}
+                                    - ${../../75-mcp/pi-durable-mcp.py}
+                                  env:
+                                    PI_DURABLE_URL: "${piDurableUrl}"
                                 jev-decision:
                                   command: ${pkgs.python3}/bin/python3
                                   args:
@@ -1037,14 +922,14 @@
           GOOGLE_AI_API_KEY=${config.sops.placeholder.gemini_api_key_we77}
           OLLAMA_API_KEY=${config.sops.placeholder.ollama_api_key}
           ANTHROPIC_API_KEY=${config.sops.placeholder.anthropic_api_key}
-          # ExtremeRouter & OmniRoute integration
+          # Phase 2: route exclusively through Phase 1 inline circuit-breaker /v1 endpoint
           OPENAI_API_KEY=${localGatewayKeyPlaceholder}
           EXTREMEROUTER_API_KEY=${config.sops.placeholder.extremerouter_api_key}
-          EXTREMEROUTER_BASE_URL=${extremeRouterUrl}
-          OPENAI_BASE_URL=${extremeRouterUrl}
-          ANTHROPIC_BASE_URL=${extremeRouterUrl}
-          OMNIROUTE_API_KEY=${config.sops.placeholder.omniroute_api_key}
-          OMNIROUTE_BASE_URL=${omniRouteUrl}
+          EXTREMEROUTER_BASE_URL=${llmGatewayUrl}
+          OPENAI_BASE_URL=${llmGatewayUrl}
+          ANTHROPIC_BASE_URL=${llmGatewayUrl}
+          GBRAIN_URL=${gbrainUrl}
+          PI_DURABLE_URL=${piDurableUrl}
 
           # ── Tool API Keys ────────────────────────────────────────────
           TINYBIRD_API_KEY=${config.sops.placeholder.tinybird_api_gh}
@@ -1098,14 +983,11 @@
           SPACEDRIVE_PASSWORD=${config.sops.placeholder.server_root_password}
           SPACEDRIVE_API=${config.sops.placeholder.spacedrive_key}
 
-          # ── Langfuse Tracing ─────────────────────────────────────────
-          HERMES_LANGFUSE_PUBLIC_KEY=${config.sops.placeholder.langfuse_public_key}
-          HERMES_LANGFUSE_SECRET_KEY=${config.sops.placeholder.langfuse_secret_key}
+          # ── Fixed OTel Collector Tracing (HTTP Basic handled by Collector -> Langfuse MIT) ──
           HERMES_LANGFUSE_BASE_URL=http://luffy.nfp.nix:3005
           HERMES_LANGFUSE_ENV=production
-          OTEL_EXPORTER_OTLP_ENDPOINT=http://luffy.nfp.nix:3005/api/public/otel
+          OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318
           OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
-          OTEL_EXPORTER_OTLP_HEADERS=Authorization=Bearer ${config.sops.placeholder.langfuse_secret_key},x-langfuse-ingestion-version=4
 
           # ── API Server ───────────────────────────────────────────────
           API_SERVER_KEY=${config.sops.placeholder.opencode_token}

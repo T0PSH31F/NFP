@@ -158,6 +158,27 @@ in
       readOnly = true;
       description = "Normalized client connection records exposed to agents (mcptoon gateway when enabled).";
     };
+
+    childAllowlists = mkOption {
+      type = types.attrsOf (types.listOf types.str);
+      readOnly = true;
+      default = {
+        default = [
+          "gbrain"
+          "mcp-nixos"
+          "codegraph"
+          "mcp-searxng"
+        ];
+        research = [
+          "gbrain"
+          "mcp-nixos"
+          "codegraph"
+          "mcp-searxng"
+          "context7"
+        ];
+      };
+      description = "Scoped read-only MCP allowlists inherited by bounded child/subagent runs (zero blanket write MCPs).";
+    };
   };
 
   config =
@@ -521,13 +542,54 @@ in
           enable = true;
           transport = "stdio";
           command = "${pkgs.python3}/bin/python3";
-          args = [ "${./pi-a2a-mcp.py}" ];
+          args = [ "${./pi-durable-mcp.py}" ];
+          env = {
+            PI_DURABLE_URL =
+              if (config.layers.layer-71.harness.pi-durable-ts.enable or false) then
+                "http://127.0.0.1:${toString (config.layers.layer-71.harness.pi-durable-ts.port or 8089)}"
+              else
+                "http://${config.layers.meta.fleetAddresses.luffy or "luffy.nfp.nix"}:8089";
+          };
           domain = "orchestration";
           risk = "write";
           approval = "never";
           maxResultBytes = 1048576;
           cacheTtlSeconds = 0;
-          description = "Hermes <-> Pi 24/7 Durable A2A delegation bridge";
+          description = "Hermes <-> Pi Durable (@earendil-works/pi-durable MIT TS) MCP work-order submission bridge (replaces legacy pi-a2a-mcp.py)";
+        };
+        gbrain = {
+          enable = true;
+          transport = "stdio";
+          command = "${pkgs.python3}/bin/python3";
+          args = [ "${./gbrain-mcp.py}" ];
+          env = {
+            GBRAIN_URL =
+              if (config.layers.layer-73.memory.gbrain.enable or false) then
+                "http://127.0.0.1:${toString (config.layers.layer-73.memory.gbrain.port or 8012)}"
+              else
+                "http://${config.layers.meta.fleetAddresses.luffy or "luffy.nfp.nix"}:8012";
+          };
+          domain = "memory";
+          risk = "write";
+          approval = "never";
+          maxResultBytes = 1048576;
+          cacheTtlSeconds = 0;
+          description = "GBrain (MIT) 4-Layer Memory & Write-Admission Firewall scoped MCP server (luffy:8012)";
+        };
+        agentaflow-books-mcp = {
+          enable = true;
+          transport = "streamable-http";
+          url =
+            if config.networking.hostName == "luffy" then
+              "http://127.0.0.1:8766/mcp"
+            else
+              "http://${config.layers.meta.fleetAddresses.luffy or "luffy.nfp.nix"}:8766/mcp";
+          domain = "books";
+          risk = "write";
+          approval = "write";
+          maxResultBytes = 1048576;
+          cacheTtlSeconds = 0;
+          description = "AgentaFlow Books Factory FastMCP server (:8766, decoupled from Pi Durable)";
         };
         chopper-phone = {
           enable = cfg.phone-mcp.enable or false;

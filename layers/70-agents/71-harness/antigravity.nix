@@ -55,13 +55,18 @@
       environment.systemPackages = [
         pkgs.antigravity-cli
         pkgs.antigravity-acp
+        (pkgs.writeShellScriptBin "agy-worktree" ''
+          exec ${pkgs.python3}/bin/python3 ${./agy_worktree_adapter.py} "$@"
+        '')
       ]
       ++ lib.optional cfg.enableIde pkgs.antigravity-ide-fhs;
 
+      # Keep unmodified agy strictly unproxied (zero OAuth/model proxy overrides);
+      # shared session default points at Phase 1 inline circuit-breaker middleware (:4005/v1).
       environment.sessionVariables = {
-        OPENAI_BASE_URL = lib.mkDefault extremeRouterEndpoint;
-        ANTHROPIC_BASE_URL = lib.mkDefault extremeRouterEndpoint;
-        OPENAI_BASE_URL_EXTREME_ROUTER = lib.mkDefault extremeRouterEndpoint;
+        OPENAI_BASE_URL = lib.mkDefault routerEndpoints.llmGateway;
+        ANTHROPIC_BASE_URL = lib.mkDefault routerEndpoints.llmGateway;
+        OPENAI_BASE_URL_EXTREME_ROUTER = lib.mkDefault routerEndpoints.llmGateway;
         OPENAI_BASE_URL_OMNIROUTE = lib.mkDefault omniRouteEndpoint;
         OPENAI_BASE_URL_EXTREME_DIRECT = routerEndpoints.extremeRouterDirect;
       };

@@ -21,7 +21,7 @@ let
   cfg = osConfig.layers.layer-71.harness.dsh or osConfig.layers.layer-70.agent.dsh or { };
   primaryUser = osConfig.layers.meta.primaryUser or "t0psh31f";
   routerEndpoints = osConfig.layers.layer-78.llm-routers.endpoints;
-  extremeRouterEndpoint = routerEndpoints.extremeRouter;
+  extremeRouterEndpoint = routerEndpoints.llmGateway;
   omniRouteEndpoint = routerEndpoints.omniRoute;
   sys = pkgs.stdenv.hostPlatform.system;
   llmPkgs = inputs.llm-agents.packages.${sys} or { };

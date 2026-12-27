@@ -34,7 +34,7 @@
     lib.mkIf cfg.enable {
       environment.systemPackages = lib.optional (pkgs ? codex) pkgs.codex;
       environment.sessionVariables = {
-        OPENAI_BASE_URL = lib.mkDefault routerEndpoints.extremeRouter;
+        OPENAI_BASE_URL = lib.mkDefault routerEndpoints.llmGateway;
         OPENAI_BASE_URL_EXTREME_DIRECT = lib.mkDefault routerEndpoints.extremeRouterDirect;
       };
     };

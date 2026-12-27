@@ -39,7 +39,7 @@ with lib;
       cfg = config.layers.layer-71.harness.kiro-cli;
       user = osConfig.layers.meta.primaryUser or "t0psh31f";
       routerEndpoints = osConfig.layers.layer-78.llm-routers.endpoints;
-      extremeRouterEndpoint = routerEndpoints.extremeRouter;
+      extremeRouterEndpoint = routerEndpoints.llmGateway;
       omniRouteEndpoint = routerEndpoints.omniRoute;
     in
     mkIf cfg.enable {
