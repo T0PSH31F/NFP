@@ -47,7 +47,7 @@ sequenceDiagram
     Guard-->>Agent: HTTP 429 / 403 HALT
     Guard->>CC: POST /api/alerts/breaker
     CC->>Push: breaker_tripped (300s dedup)
-    Push->>Op: Urgent Ping (ntfy / Matrix / Telegram) -> gate.nfp.nix/?view=governance
+    Push->>Op: Urgent Ping (Matrix :8008 + ntfy-sh :8099) -> gate.nfp.nix/?view=governance
   else High-Impact Tool Call
     Agent->>Agent: beforeTool parks on api.memo (first-committed-wins)
     Agent->>CC: WS delta + POST /api/memos (sanitized args)

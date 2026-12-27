@@ -33,7 +33,7 @@ From the **Ambient Inbox** in `https://gate.nfp.nix`, click any **Copy: `herdr w
 
 ## 3. Handling Urgent Push Pings & Memo Verification Gates
 
-Routine `Active` and `Completed Digest` events stay quiet in the Ambient Inbox (zero push spam). You receive a push ping (hardened `ntfy-sh :8099`, Matrix `:8008`, or Hermes Telegram bridge) **only** when:
+Routine `Active` and `Completed Digest` events stay quiet in the Ambient Inbox (zero push spam). You receive an authenticated push ping (**default: Matrix Synapse `:8008` + hardened `ntfy-sh :8099`**, with optional Hermes Telegram off by default) **only** when:
 
 1. **Needs Approval:** A Pi Durable high-impact tool call (`shell_exec`, `delegate_agy_worktree`, sensitive file write) parked on a Memo gate, or an agent staged a `nfp-gate` KYC / ephemeral-secret request.
 2. **Breaker Tripped:** `:4005` halted a session (3-retry semantic loop, `$3/$15` cap, `5x` daily velocity) or Global Pause was engaged.
@@ -103,7 +103,7 @@ systemctl --failed
 ```mermaid
 flowchart LR
   S1["1. Intake\nDictate / Chat Hermes\n(voxtype-onnx / Starvox-64)"] --> S2["2. Watch Live PTYs\nherdr workspace focus\n(Routine stays quiet)"]
-  S2 --> S3["3. Urgent Push Ping\nNeeds Approval or Breaker\nntfy / Matrix / Telegram"]
+  S2 --> S3["3. Urgent Push Ping\nNeeds Approval or Breaker\nMatrix :8008 + ntfy :8099"]
   S3 --> S4["4. Control in gate.nfp.nix\nApprove Memo / /steer /\nRead-Only Kill Switch / Pause"]
   S4 --> S5["5. Weekly Hygiene\nsearch_library / deep_index_book\nAudit MEMORY.md & SKILL.md diffs"]
   S5 --> S6["6. Post-Phase-5 Cutover\nBackup ExtremeRouter SQLite\nclan machines update luffy & sanji"]

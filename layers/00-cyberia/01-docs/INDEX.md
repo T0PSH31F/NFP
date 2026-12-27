@@ -23,19 +23,20 @@ graph TD
     subgraph ServicesLuffy [luffy Services]
         HS[Headscale :8086]
         AG[AdGuard DNS :53 / :3002]
-        XR[ExtremeRouter :20128]
-        OMNI[OmniRoute :20129]
-        BRAIN[brain-service :8010]
-        LF[Langfuse :3005]
-        ORCH[Paperclip / AionUI / Mission Control]
+        CC[Unified Command Center :3102]
+        GR[Circuit Breakers :4005]
+        XR[ExtremeRouter 127.0.0.1:20128]
+        PI[Pi Durable :8089]
+        MEM[Honcho :8000 / GBrain :8012]
+        LF[Langfuse MIT :3005 / OTel :4318]
         CAD1[Caddy & Authentik Ingress]
     end
 
     subgraph ServicesSanji [sanji Services]
+        HERDR[herdr Live PTY Monitor]
+        AGY[AGY 1.5.29 Worktrees]
         JEV[Jev Engine :20130]
-        JEVC[nfp-jev-classifier :20127]
-        PWA[Jarvis PWA :8096]
-        OLLAMA[Ollama RTX 1000 Ada :11434]
+        OLLAMA[Ollama CUDA :11434]
         VOX[Voxtype ONNX Parakeet v3]
     end
 
@@ -79,17 +80,19 @@ graph TD
 - [Service Contract System](file:///home/t0psh31f/Clan/NFP/layers/00-cyberia/01-docs/services.md) — `nfp.services.*` declarative contracts.
 - [NixOS Anti-Patterns](file:///home/t0psh31f/Clan/NFP/layers/00-cyberia/01-docs/nixos-anti-patterns.md) — Anti-pattern avoidance guide.
 
-### 3. AI Agent Swarm & Infrastructure
-- [Jev Oversight via Pi Durable Agents](file:///home/t0psh31f/Clan/NFP/layers/00-cyberia/01-docs/jev-pi-oversight.md) — MCP tools, Herdr persistent watchdog, and Langfuse telemetry.
-- [Agent Layer Hierarchy](file:///home/t0psh31f/Clan/NFP/layers/00-cyberia/01-docs/agent-layers.md) — Structure of layers 70 through 79 (70-jev, 71-harness, ..., 79-skills).
-- [AI Stack Reference](file:///home/t0psh31f/Clan/NFP/layers/00-cyberia/01-docs/ai-stack.md) — Local inference, neural voice (GLaDOS), vision, and routing.
-- [AI Agents Catalog](file:///home/t0psh31f/Clan/NFP/layers/00-cyberia/01-docs/ai-agents.md) — Active agents, tool sets, and capabilities.
-- [Hermes Agent Architecture](file:///home/t0psh31f/Clan/NFP/layers/00-cyberia/01-docs/hermes-agent.md) — Hermes Gateway, workspace, and sandbox.
-- [Jev System-1 Decision Engine](file:///home/t0psh31f/Clan/NFP/layers/00-cyberia/01-docs/jev.md) — Deterministic discriminative routing & triage.
-- [Jev AI Router Performance & Hardware Report](file:///home/t0psh31f/Clan/NFP/layers/00-cyberia/01-docs/jev-router-report.md) — Sanji benchmark results, Kong gateway latencies, and RTX 1000 Ada inference profiles.
-- [Agent Onboarding Guide](file:///home/t0psh31f/Clan/NFP/layers/00-cyberia/01-docs/agent-onboarding.md) — Instructions for autonomous agent initialization.
-- [Agentbox Sandbox Instructions](file:///home/t0psh31f/Clan/NFP/layers/00-cyberia/01-docs/agentbox-instructions.md) — Containerized execution boundaries.
-- [Memory Platform Audit](file:///home/t0psh31f/Clan/NFP/layers/00-cyberia/01-docs/memory-platform-audit.md) — EverOS, Honcho, and brain-service analysis.
+### 3. AI Agent Swarm & Visual Architecture
+- [System Topology (Mermaid + SVG)](../../../docs/architecture/01-system-topology.md) — Fleet split, 3-agent architecture, dual `herdr` + Command Center oversight, gateway & OTel spine.
+- [Memory & Context Lifecycle (Mermaid + SVG)](../../../docs/architecture/02-memory-and-context-lifecycle.md) — 4-Layer Memory Plane, Honcho `tier-fast`, GBrain + 2-tier Calibre isolation.
+- [Governance & Security Boundaries (Mermaid + SVG)](../../../docs/architecture/03-governance-and-security-boundaries.md) — Brain vs. hands isolation, `:8115` Credential Proxy, `:4005` Circuit Breakers, Memo Approval Gate + Matrix/`ntfy-sh` push flow.
+- [Daily Operating Playbook (Mermaid + SVG)](../../../docs/OPERATING_PLAYBOOK.md) — Operator runbook, `gate.nfp.nix`, `/steer`, Kill Switch, `search_library`/`deep_index_book`, and Clan cutover checklist.
+- [AGY ACP IDE Setup](../../../docs/agy-acp.md) — JetBrains & Zed `agy acp` setup.
+- [Agent Layer Hierarchy](agent-layers.md) — Structure of layers 70 through 79 (`70-jev` through `79-skills`).
+- [AI Stack Reference](ai-stack.md) — Local inference, neural voice (GLaDOS), vision, and routing.
+- [AI Agents Catalog](ai-agents.md) — Active agents, tool sets, and capabilities.
+- [Hermes Agent Architecture](hermes-agent.md) — Hermes `v1.1.1+` gateway, declarative/mutable split, and Starvox-64 voice.
+- [Jev System-1 Decision Engine](jev.md) — Deterministic discriminative email & triage engine (`:20130`).
+- [Agent Onboarding Guide](agent-onboarding.md) — Instructions for autonomous agent initialization.
+- [Agentbox Sandbox Instructions](agentbox-instructions.md) — Containerized execution boundaries.
 
 ### 4. Observability & Monitoring
 - [Observability Coverage Matrix](file:///home/t0psh31f/Clan/NFP/layers/00-cyberia/01-docs/observability-coverage-matrix.md) — Prometheus metrics, Langfuse traces, and Loki logs.

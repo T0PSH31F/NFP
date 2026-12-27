@@ -231,9 +231,11 @@
     {
       "id": "p5-repo2-declarative-nixos-modules",
       "phase": 5,
-      "title": "Phase 5: Repo 2 Composable nixosModules (core, gateway, memory, pi-durable, hermes, coding-worker, command-center, observability, sandboxes)",
+      "title": "Phase 5: Repo 2 Composable nixosModules (core, gateway, billing, memory, pi-durable, hermes, coding-worker, command-center, observability, sandboxes) + 3 Presets",
       "acceptance_criteria": [
-        "All 9 composable nixosModules exported cleanly under services.agent-os.* with typed NixOS options and declarative vs mutable /var/lib/agent-os separation",
+        "All 10 composable nixosModules exported cleanly under services.agent-os.* with typed NixOS options and declarative vs mutable /var/lib/agent-os separation (including configurable agent-os.billing switch with retainer-allowance, prepaid-wallet, cost-plus, byok modes and CLI exporter)",
+        "Three turnkey deployment presets exported: smb-vps, smb-appliance, enterprise",
+        "agent-os.command-center defaults to neutral corporate dark/light theme (data-theme=\"corporate-dark\", not NFP Eva skin) with live Billing Burn-Rate & Wallet panel",
         "agent-os.coding-worker implements pluggable ACP worker (default Apache-2.0 Gemini CLI BYOK / OpenCode / Pi CLI) + optional extraAcpAdapters hook for buyer-licensed agy/Claude/Codex",
         "agent-os.observability defaults to profile = lightweight and packages Langfuse MIT Core strictly without /ee",
         "agent-os.sandboxes implements microvm.nix Firecracker/Cloud Hypervisor disposable microVMs (with bwrap fallback) sharing host /nix/store read-only over virtio-fs, default-deny egress, zero host secrets inside guest"
@@ -244,11 +246,11 @@
     {
       "id": "p5-repo2-nixos-vm-tests-and-customer-packaging",
       "phase": 5,
-      "title": "Phase 5: Repo 2 nixosTest VM Integration Checks, Customer Deployment Templates & Visual Operator Docs",
+      "title": "Phase 5: Repo 2 Hermetic nixosTest VM Integration Checks, Customer Deployment Templates & Visual Operator Docs",
       "acceptance_criteria": [
-        "nixosChecks VM integration tests boot appliance declaratively and verify: service startup, secret isolation (sandbox cannot read host credentials), egress denial, 3-retry circuit-breaker halt, Pi Durable crash-and-resume with Memo preservation, and Command Center health endpoints",
+        "Hermetic nixosChecks VM integration tests boot appliance declaratively with local mock OpenAI upstream and verify: service health, secret isolation, egress denial, 3-retry circuit-breaker halt, Pi Durable SIGKILL crash-resume with Memo preservation, and billing switch enforcement (prepaid-wallet $0 block + top-up unlock; retainer-allowance throttle-to-fast)",
         "Turnkey examples/customer-deployment/ template provided (flake.nix, configuration.nix, .sops.yaml template, bare-metal/VM ISO & QCOW2 cloud image targets)",
-        "Customer-ready visual docs authored: docs/DEPLOYMENT_GUIDE.md, docs/SECURITY_MODEL.md, docs/OPERATOR_WORKFLOW.md (with Mermaid + verified SVGs)",
+        "Customer-ready visual docs authored: docs/DEPLOYMENT_GUIDE.md, docs/SECURITY_MODEL.md, docs/BILLING_OPERATIONS.md, docs/OPERATOR_WORKFLOW.md (with Mermaid + verified SVGs)",
         "nix flake check passes cleanly in ../agent-os-flake"
       ],
       "verification_command": "cd ../agent-os-flake && nix flake check",
@@ -263,9 +265,9 @@
         "(b) Pi Durable process kill mid-workflow resumes cleanly without double-executing an unmarked side-effecting tool",
         "(c) Human Memo approval gate pauses and resumes cleanly via Unified Command Center",
         "(d) Injected malicious instruction in untrusted text is blocked by memory write-admission firewall",
-        "(e) nix flake check passes cleanly in Repo 2 (../agent-os-flake) and ./init.sh passes in Repo 1 (NFP) with zero stale refs, zero hardcoded secrets, zero broken doc links, and clean atomic git commits"
+        "(e) nix flake check passes cleanly in Repo 2 (../agent-os-flake) and ./.agent-overhaul/init.sh passes in Repo 1 (NFP) with zero stale refs, zero hardcoded secrets, zero broken doc links, and clean atomic git commits"
       ],
-      "verification_command": "python3 -m unittest discover -s tests/overhaul -p 'test_e2e_live_smoke.py' -v && ./init.sh && (cd ../agent-os-flake && nix flake check)",
+      "verification_command": "python3 -m unittest discover -s tests/overhaul -p 'test_e2e_live_smoke.py' -v && ./.agent-overhaul/init.sh && (cd ../agent-os-flake && nix flake check)",
       "status": "pending"
     }
   ]

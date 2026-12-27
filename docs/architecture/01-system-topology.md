@@ -12,7 +12,7 @@
 | :--- | :--- | :--- | :--- | :--- |
 | **`luffy`** | `100.64.0.3` (`192.168.1.54`) | X299 i9-9980XE (18c/36t), 62 GiB RAM, Quadro P620, 6 TB `/Vegapunk_Records` | **Sole AI Control Plane**: Unified Command Center (`:3102` / `gate.nfp.nix`), Hermes (`:8085`), Pi Durable TS (`:8089`), Inline Circuit Breakers (`:4005/v1`), ExtremeRouter (`127.0.0.1:20128`), Honcho (`:8000` + Redis `:6379`), GBrain MIT (`:8012`), PostgreSQL 16 (`:5432`, `max_connections=250`, `shared_buffers=4GB`), OTel Collector (`:4318`, metrics `:8889`), Langfuse MIT Core (`:3005` + ClickHouse `:8124` + exporter `:9898`), VictoriaMetrics (`:8428`), Loki (`:3100`), Grafana (`:3008`), Headscale (`:8086`), Authentik (`:9000`) | `nfp-gate` (`:3103`), `hermes-dashboard` (`:9119`), `hermes-workspace` (`:3000`), `headroom-proxy` (`:8789`), `nfp-jev-classifier` (`:20127`), `executor` (`:8105`), `polyfloor` (`:7777`), `hermes-ratchet`, `brain-service` (`:8010`), `nfp-todo-web` (`:8765`) |
 | **`sanji`** | `100.64.0.6` (`192.168.1.68`) | Dell Precision 7680, i7-13850HX, 16 GiB RAM, RTX 1000 Ada (6 GB VRAM) | **Thin Workstation Leaf + Local GPU Inference**: `pkgs.ollama-cuda` (`:11434`, upstream leg for `luffy` gateway), `herdr` live PTY watcher, local `agy` (`1.5.29`), thin Hermes shell pointed at `luffy`, `voxtype-onnx` PTT, `starvox-response-channel.py`, `approval-ui.py` -> `luffy:3102`, `jev-engine` (`:20130`), `email-triage-daemon` (5m), Rofi `nfp-todo` (`Super+.`) | PostgreSQL, `magnitude-inference` (`:11436`), `jarvis-pwa` (`:8096`), `hermes-dashboard` (`:9119`), `omniroute` (`:20128`), `nfp-jev-classifier` (`:20127`), `polyfloor` (`:7777`), `nfp-todo-web` (`:8765`) |
-| **`chopper`** | `100.64.0.2` | Pixel 10 Pro XL | **Mobile Operator & Bridge**: Authentik-authenticated PWA access to `https://gate.nfp.nix`, urgent push receiver (`ntfy-sh` / Matrix / Telegram), Termux/Shizuku `phone-mcp` | N/A |
+| **`chopper`** | `100.64.0.2` | Pixel 10 Pro XL | **Mobile Operator & Bridge**: Authentik-authenticated PWA access to `https://gate.nfp.nix`, urgent push receiver (**Matrix `:8008` + hardened `ntfy-sh :8099`** default; Telegram optional), Termux/Shizuku `phone-mcp` | N/A |
 
 *Retired hosts: `z0r0` (decommissioned 2026-12-11, archived in `archive/machines/z0r0`) and `nami` (decommissioned 2026-10-14, archived in `archive/machines/nami`). Staged host: `franky` (`staged/machines/franky`).*
 
@@ -44,7 +44,7 @@
 flowchart LR
   subgraph CHOPPER["chopper (100.64.0.2) — Mobile"]
     PWA["Browser / PWA\nhttps://gate.nfp.nix"]
-    PUSH["Urgent Push Receiver\nntfy / Matrix / Telegram"]
+    PUSH["Urgent Push Receiver\nMatrix :8008 + ntfy-sh :8099"]
     PMCP["Termux phone-mcp"]
   end
 

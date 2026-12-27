@@ -101,12 +101,20 @@ class TestUrgentAlertDispatcher(unittest.TestCase):
         sent: list[dict] = []
 
         def fake_send(method: str, url: str, headers: dict[str, str], body: bytes) -> int:
-            sent.append({"method": method, "url": url, "body": body.decode("utf-8")})
+            sent.append({"method": method, "url": url, "headers": headers, "body": body.decode("utf-8")})
             return 200
 
         dispatcher = UrgentAlertDispatcher(
             gate_url="https://gate.nfp.nix",
-            channels={"ntfy": {"enable": True, "url": "http://127.0.0.1:8099/nfp-alerts"}},
+            channels={
+                "ntfy": {"enable": True, "url": "http://127.0.0.1:8099/nfp-alerts", "token": "ntfy-secret-tok"},
+                "matrix": {
+                    "enable": True,
+                    "homeserverUrl": "http://127.0.0.1:8008",
+                    "roomId": "!ops:nfp.nix",
+                    "accessToken": "matrix-secret-tok",
+                },
+            },
             sender=fake_send,
         )
         state = CommandCenterState(
@@ -147,20 +155,36 @@ class TestUrgentAlertDispatcher(unittest.TestCase):
             self.assertEqual(post("/api/agy/deltas", {"task_id": "t1", "branch": "agy/t1", "event": {"type": "final", "result": "done"}}), 200)
             self.assertEqual(len(sent), 0, f"Routine completions must never trigger push pings: {sent}")
 
-            # Urgent Pi Durable Memo -> 1 push alert (and duplicate POST deduplicated)
+            # Urgent Pi Durable Memo -> 1 push alert to BOTH ntfy-sh + Matrix (duplicate POST deduplicated)
             memo = {"taskId": 7, "key": "k99", "toolName": "shell_exec", "argsPreview": "deploy", "status": "pending"}
             self.assertEqual(post("/api/memos", memo), 201)
             self.assertEqual(post("/api/memos", memo), 201)
-            self.assertEqual(len(sent), 1)
-            self.assertIn("https://gate.nfp.nix/?view=approvals", sent[0]["body"])
+            self.assertEqual(len(sent), 2)
+            self.assertEqual(sent[0]["headers"].get("Authorization"), "Bearer ntfy-secret-tok")
+            self.assertEqual(sent[1]["headers"].get("Authorization"), "Bearer matrix-secret-tok")
+            self.assertTrue(all("https://gate.nfp.nix/?view=approvals" in s["body"] for s in sent))
 
-            # Urgent Breaker Tripped -> 1 push alert
+            # Urgent Breaker Tripped -> 1 push alert to BOTH ntfy-sh + Matrix
             self.assertEqual(
                 post("/api/alerts/breaker", {"session_id": "s-99", "code": "RETRY_LOOP_TRIPPED", "reason": "3 retries"}),
                 200,
             )
-            self.assertEqual(len(sent), 2)
-            self.assertIn("https://gate.nfp.nix/?view=governance", sent[1]["body"])
+            self.assertEqual(len(sent), 4)
+            self.assertTrue(all("https://gate.nfp.nix/?view=governance" in s["body"] for s in sent[2:]))
+
+            # Hardened auth guard: anonymous ntfy / Matrix without tokens MUST NOT dispatch
+            anon_sent: list[str] = []
+            anon_disp = UrgentAlertDispatcher(
+                gate_url="https://gate.nfp.nix",
+                channels={
+                    "ntfy": {"enable": True, "url": "http://127.0.0.1:8099/nfp-alerts", "tokenFile": ""},
+                    "matrix": {"enable": True, "homeserverUrl": "http://127.0.0.1:8008", "roomId": "!ops:nfp.nix", "accessTokenFile": ""},
+                },
+                sender=lambda m, u, h, b: (anon_sent.append(u) or 200),
+            )
+            res_anon = anon_disp.dispatch("needs_approval", "anon-1", "Test", "Should not send anonymously")
+            self.assertFalse(res_anon["sent"])
+            self.assertEqual(len(anon_sent), 0)
         finally:
             state.close()
             srv.shutdown()

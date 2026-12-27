@@ -23,24 +23,31 @@ let
   gateDataDir = "/home/${primaryUser}/.local/share/nfp-gate";
   booksRoot = "/home/${primaryUser}/Projects/Autonomous_Income/Books";
   alertDir = "/home/${primaryUser}/.local/share/nfp-alerts";
-  urgentChannels = cfg.urgentAlertChannels or { };
+  urgentChannelList = cfg.urgentAlertChannels or [ "matrix" "ntfy" ];
+  urgentCfg = cfg.urgentAlertConfig or { };
+  defaultNtfyTokenFile =
+    osConfig.clan.core.vars.generators.ntfy-sh.files."publisher-token".path
+      or "/run/secrets/ntfy_publisher_token";
+  defaultMatrixTokenFile =
+    osConfig.sops.secrets.matrix_access_token.path
+      or "/run/secrets/matrix_access_token";
   urgentChannelsJson = builtins.toJSON {
     ntfy = {
-      enable = urgentChannels.ntfy.enable or true;
-      url = urgentChannels.ntfy.url or "http://127.0.0.1:${toString ntfyPort}/nfp-alerts";
-      tokenFile = urgentChannels.ntfy.tokenFile or "";
+      enable = builtins.elem "ntfy" urgentChannelList;
+      url = urgentCfg.ntfy.url or "http://127.0.0.1:${toString ntfyPort}/nfp-alerts";
+      tokenFile = urgentCfg.ntfy.tokenFile or defaultNtfyTokenFile;
     };
     matrix = {
-      enable = urgentChannels.matrix.enable or false;
-      homeserverUrl = urgentChannels.matrix.homeserverUrl or "http://127.0.0.1:8008";
-      roomId = urgentChannels.matrix.roomId or "";
-      accessTokenFile = urgentChannels.matrix.accessTokenFile or "";
+      enable = builtins.elem "matrix" urgentChannelList;
+      homeserverUrl = urgentCfg.matrix.homeserverUrl or "http://127.0.0.1:8008";
+      roomId = urgentCfg.matrix.roomId or "";
+      accessTokenFile = urgentCfg.matrix.accessTokenFile or defaultMatrixTokenFile;
     };
     telegram = {
-      enable = urgentChannels.telegram.enable or false;
-      endpointUrl = urgentChannels.telegram.endpointUrl or "";
-      chatId = urgentChannels.telegram.chatId or "";
-      tokenFile = urgentChannels.telegram.tokenFile or "";
+      enable = builtins.elem "telegram" urgentChannelList;
+      endpointUrl = urgentCfg.telegram.endpointUrl or "";
+      chatId = urgentCfg.telegram.chatId or "";
+      tokenFile = urgentCfg.telegram.tokenFile or "";
     };
   };
   oversightApp = pkgs.runCommand "agent-oversight-app" { } ''
@@ -71,13 +78,23 @@ in
       description = "Persistent state directory for budget guardrails and eval history";
     };
 
-    urgentAlertChannels = {
+    urgentAlertChannels = lib.mkOption {
+      type = lib.types.listOf (
+        lib.types.enum [
+          "matrix"
+          "ntfy"
+          "telegram"
+        ]
+      );
+      default = [
+        "matrix"
+        "ntfy"
+      ];
+      description = "Enabled outbound channels for urgent-only alerts (Needs Approval / Breaker Tripped).";
+    };
+
+    urgentAlertConfig = {
       ntfy = {
-        enable = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Send urgent-only push alerts (Needs Approval / Breaker Tripped) to hardened ntfy-sh (:8099).";
-        };
         url = lib.mkOption {
           type = lib.types.str;
           default = "http://127.0.0.1:${toString ntfyPort}/nfp-alerts";
@@ -85,13 +102,12 @@ in
         };
         tokenFile = lib.mkOption {
           type = lib.types.str;
-          default = "";
-          description = "Optional runtime secret file containing ntfy Bearer token.";
+          default = defaultNtfyTokenFile;
+          description = "Runtime sops/clan secret file containing authenticated ntfy Bearer token (never anonymous).";
         };
       };
 
       matrix = {
-        enable = lib.mkEnableOption "Send urgent-only push alerts to Matrix Synapse (:8008)";
         homeserverUrl = lib.mkOption {
           type = lib.types.str;
           default = "http://127.0.0.1:8008";
@@ -104,17 +120,16 @@ in
         };
         accessTokenFile = lib.mkOption {
           type = lib.types.str;
-          default = "";
-          description = "Runtime secret file containing Matrix access token.";
+          default = defaultMatrixTokenFile;
+          description = "Runtime sops-nix secret file containing Matrix bot access token.";
         };
       };
 
       telegram = {
-        enable = lib.mkEnableOption "Send urgent-only push alerts via Hermes Telegram bridge";
         endpointUrl = lib.mkOption {
           type = lib.types.str;
           default = "";
-          description = "Hermes Telegram bridge or Telegram Bot API sendMessage URL.";
+          description = "Optional Hermes Telegram bridge or Telegram Bot API sendMessage URL.";
         };
         chatId = lib.mkOption {
           type = lib.types.str;

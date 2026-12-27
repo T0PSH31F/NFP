@@ -92,7 +92,7 @@
   <rect class="box-r" x="814" y="130" width="424" height="110"/>
   <text x="828" y="150" class="lbl">2B Urgent-Only Push Alert Dispatcher</text>
   <text x="828" y="168" class="sub">Triggers STRICTLY on: Needs Approval | Breaker Tripped</text>
-  <text x="828" y="184" class="sub">Channels: ntfy-sh :8099 | Matrix :8008 | Hermes Telegram</text>
+  <text x="828" y="184" class="sub">Default: Matrix :8008 + ntfy-sh :8099 (Telegram opt-in)</text>
   <text x="828" y="200" class="sub">Deduplicated (300s TTL) + direct https://gate.nfp.nix deep link</text>
   <text x="828" y="216" class="tag-r">Zero push spam on routine Active or Completed Digest</text>
 

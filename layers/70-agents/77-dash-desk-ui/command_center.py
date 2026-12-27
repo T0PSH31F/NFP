@@ -263,34 +263,36 @@ class UrgentAlertDispatcher:
 
         deliveries: list[dict[str, Any]] = []
 
-        # 1. Hardened ntfy-sh (:8099)
+        # 1. Hardened ntfy-sh (:8099) — authenticated token required (never anonymous)
         ntfy = self.channels.get("ntfy") or {}
         if ntfy.get("enable") and ntfy.get("url"):
-            hdrs = {
-                "Title": f"NFP {cat.upper()}: {clean_title}",
-                "Priority": "urgent" if cat == "breaker_tripped" else "high",
-                "Tags": "rotating_light" if cat == "breaker_tripped" else "warning",
-                "Click": deep_link,
-            }
             tok = str(ntfy.get("token") or self._read_secret(str(ntfy.get("tokenFile") or "")))
             if tok:
-                hdrs["Authorization"] = f"Bearer {tok}"
-            status = self._sender("POST", str(ntfy["url"]), hdrs, message_text.encode("utf-8"))
-            deliveries.append({"channel": "ntfy", "status": status, "url": str(ntfy["url"])})
+                hdrs = {
+                    "Title": f"NFP {cat.upper()}: {clean_title}",
+                    "Priority": "urgent" if cat == "breaker_tripped" else "high",
+                    "Tags": "rotating_light" if cat == "breaker_tripped" else "warning",
+                    "Click": deep_link,
+                    "Authorization": f"Bearer {tok}",
+                }
+                status = self._sender("POST", str(ntfy["url"]), hdrs, message_text.encode("utf-8"))
+                deliveries.append({"channel": "ntfy", "status": status, "url": str(ntfy["url"])})
 
-        # 2. Matrix Synapse (:8008)
+        # 2. Matrix Synapse (:8008) — bot access token required
         matrix = self.channels.get("matrix") or {}
         if matrix.get("enable") and matrix.get("homeserverUrl") and matrix.get("roomId"):
             tok = str(matrix.get("accessToken") or self._read_secret(str(matrix.get("accessTokenFile") or "")))
-            txn = uuid.uuid4().hex[:12]
-            room = urllib.parse.quote(str(matrix["roomId"]), safe="")
-            m_url = f"{str(matrix['homeserverUrl']).rstrip('/')}/_matrix/client/v3/rooms/{room}/send/m.room.message/{txn}"
-            hdrs = {"Content-Type": "application/json"}
             if tok:
-                hdrs["Authorization"] = f"Bearer {tok}"
-            payload = json.dumps({"msgtype": "m.notice", "body": message_text}).encode("utf-8")
-            status = self._sender("PUT", m_url, hdrs, payload)
-            deliveries.append({"channel": "matrix", "status": status, "room": str(matrix["roomId"])})
+                txn = uuid.uuid4().hex[:12]
+                room = urllib.parse.quote(str(matrix["roomId"]), safe="")
+                m_url = f"{str(matrix['homeserverUrl']).rstrip('/')}/_matrix/client/v3/rooms/{room}/send/m.room.message/{txn}"
+                hdrs = {
+                    "Content-Type": "application/json",
+                    "Authorization": f"Bearer {tok}",
+                }
+                payload = json.dumps({"msgtype": "m.notice", "body": message_text}).encode("utf-8")
+                status = self._sender("PUT", m_url, hdrs, payload)
+                deliveries.append({"channel": "matrix", "status": status, "room": str(matrix["roomId"])})
 
         # 3. Hermes Telegram bridge
         tg = self.channels.get("telegram") or {}

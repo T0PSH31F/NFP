@@ -19,6 +19,8 @@ DOC_TARGETS = [
     ROOT / "layers" / "00-cyberia" / "01-docs" / "services.md",
     ROOT / "layers" / "00-cyberia" / "01-docs" / "agent-layers.md",
     ROOT / "layers" / "00-cyberia" / "01-docs" / "observability-coverage-matrix.md",
+    ROOT / "layers" / "00-cyberia" / "01-docs" / "INDEX.md",
+    ROOT / "layers" / "00-cyberia" / "01-docs" / "harness.md",
     ROOT / "layers" / "70-agents" / "73-memory" / "README.md",
     ROOT / "layers" / "70-agents" / "74-ai-infra" / "README.md",
     ROOT / "layers" / "70-agents" / "76-orchestrators" / "README.md",
@@ -154,17 +156,29 @@ def main() -> int:
             }
         )
 
-    # Confirm personal assets untouched
-    clan_pdfs = list((ROOT / "layers" / "00-cyberia" / "01-docs" / "Clan-Docs").rglob("*.pdf"))
-    if not clan_pdfs:
-        errors.append("Personal asset invariant violated: layers/00-cyberia/01-docs/Clan-Docs/*.pdf missing!")
+    # Confirm 01-docs bloat purged while 06-scripts & 70-agents remain intact
+    clan_docs_dir = ROOT / "layers" / "00-cyberia" / "01-docs" / "Clan-Docs"
+    if clan_docs_dir.exists():
+        errors.append("Bloat purge incomplete: layers/00-cyberia/01-docs/Clan-Docs still exists!")
+    for purged in (
+        ROOT / "build.log",
+        ROOT / "clean-state-checklist.md",
+        ROOT / "tasklist.md",
+    ):
+        if purged.exists():
+            errors.append(f"Stale root artifact still exists: {purged.relative_to(ROOT)}")
+
+    scripts_count = len(list((ROOT / "layers" / "00-cyberia" / "06-scripts").glob("*")))
+    if scripts_count == 0:
+        errors.append("Personal scripts invariant violated: layers/00-cyberia/06-scripts/ is empty!")
 
     summary = {
         "ok": len(errors) == 0,
         "docs_checked": len(md_files),
         "relative_links_verified": checked_links,
         "svgs_verified": svg_report,
-        "clan_pdfs_preserved": len(clan_pdfs),
+        "clan_docs_purged": not clan_docs_dir.exists(),
+        "scripts_preserved": scripts_count,
         "errors": errors,
     }
     print(json.dumps(summary, indent=2))

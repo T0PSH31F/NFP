@@ -60,7 +60,7 @@ NFP operates a strict **3-Agent Non-Overlapping Architecture** structured across
   - Unmodified `agy` (`1.5.29`) strictly inside isolated git worktrees (`agy -p --sandbox --mode accept-edits --effort high --output-format stream-json`) with stripped host secrets + independent Evaluator verification gate, plus IDE `agy acp` support ([docs/agy-acp.md](docs/agy-acp.md)).
 * **Dual Oversight Surfaces (`herdr` + Unified Command Center `77-dash-desk-ui`)**:
   - **`herdr`**: Primary daily live PTY/terminal multiplexer for active agent sessions.
-  - **Unified Command Center (`luffy:3102` / `https://gate.nfp.nix`)**: Consolidates `agent-oversight`, `nfp-gate`, and `approval-ui.py` into ONE lean Evangelion Tactical Telemetry (`data-theme="eva"`) control plane behind Tailscale + Authentik SSO, with `hello -> snapshot -> deltas` WebSocket, `requestId` idempotency, and urgent-only push alerts (`Needs Approval` / `Breaker Tripped` only). Redundant UIs (`nfp-gate :3103`, `hermes-dashboard :9119`, `jarvis-pwa :8096`, `nfp-todo-web :8765`) are cleanly disabled via `enable = false`.
+  - **Unified Command Center (`luffy:3102` / `https://gate.nfp.nix`)**: Consolidates `agent-oversight`, `nfp-gate`, and `approval-ui.py` into ONE lean Evangelion Tactical Telemetry (`data-theme="eva"`) control plane behind Tailscale + Authentik SSO, with `hello -> snapshot -> deltas` WebSocket, `requestId` idempotency, and urgent-only **Matrix Synapse (`:8008`) + hardened `ntfy-sh` (`:8099`)** push alerts (`Needs Approval` / `Breaker Tripped` only; optional Telegram bridge off by default). Redundant UIs (`nfp-gate :3103`, `hermes-dashboard :9119`, `jarvis-pwa :8096`, `nfp-todo-web :8765`) are cleanly disabled via `enable = false`.
 * **Pluggable LLM Gateway & Inline Circuit Breakers (`78-llm-routers`, `70-jev`)**:
   - Synchronous inline `/v1` circuit-breaker middleware (`luffy:4005`, `tailscale0`: 3-retry loop halt, `$3/$15` caps, `2.5x/5x` velocity, Global Pause, fixed `damage_control.py`) fronting hardened `ExtremeRouter` (`127.0.0.1:20128` on `luffy`, with pure MIT `LiteLLM OSS :4000` preserved for Repo 2) and `sanji:11434` `pkgs.ollama-cuda`.
   - `jev-engine` (`:20130`) handles discriminative System-1 email & filesystem triage (`nfp-jev-classifier :20127` chat proxy disabled).
@@ -84,9 +84,10 @@ Clone the repository and run the session initialization harness:
 git clone https://github.com/T0PSH31F/NFP.git
 cd NFP
 ./init.sh
+./.agent-overhaul/init.sh
 ```
 
-`./init.sh` verifies dependencies, linter compliance (`nixfmt`, `deadnix`, `statix`), `feature_list.json` schema validity, and machine top-level evaluation (`nfp-check.sh eval` offloads heavy workstation evals from `sanji` to `luffy`).
+`./init.sh` verifies dependencies, linter compliance (`nixfmt`, `deadnix`, `statix`), `feature_list.json` schema validity, and machine top-level evaluation (`nfp-check.sh eval` offloads heavy workstation evals from `sanji` to `luffy`). [`.agent-overhaul/init.sh`](.agent-overhaul/init.sh) runs the non-mutating overhaul harness cold-start check (toolchain, lock status, RAM headroom, feature status).
 
 ### 2. Fleet Deployment
 
@@ -119,6 +120,15 @@ Visual architecture diagrams and operator guides live under `docs/`, with deep s
 * **[services.md](layers/00-cyberia/01-docs/services.md)** — Active service URLs & endpoints
 * **[observability-coverage-matrix.md](layers/00-cyberia/01-docs/observability-coverage-matrix.md)** — Fleet OTel, Langfuse MIT, VictoriaMetrics, Loki & Grafana coverage
 * **[NUMBERING.md](layers/NUMBERING.md)** — Canonical layer numbering standard & CI governance
+
+### Upstream Clan-Core Documentation
+
+Instead of vendoring static PDF snapshots in-repo, refer directly to upstream Clan documentation:
+
+* **[Clan Docs Home](https://docs.clan.lol/)** — Architecture, inventory, and CLI reference
+* **[Clan Vars & Secrets](https://docs.clan.lol/guides/vars/vars-backend/)** — `clan.core.vars` generators and SOPS/age secret storage
+* **[Clan Modules & Services](https://docs.clan.lol/guides/services/community/)** — Composing `clan.service` modules across machines
+* **[Clan Networking & Backups](https://docs.clan.lol/guides/networking/networking/)** — Mesh transport, deployment parameters, and Borg/Restic backups
 
 ---
 

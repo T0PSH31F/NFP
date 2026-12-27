@@ -41,7 +41,7 @@
   <rect class="step-r" x="876" y="84" width="376" height="126"/>
   <text x="892" y="108" class="num">STEP 03 // URGENT PING TRIAGE</text>
   <text x="892" y="130" class="lbl">Needs Approval or Breaker Tripped</text>
-  <text x="892" y="152" class="sub">Mobile push (ntfy / Matrix / Telegram)</text>
+  <text x="892" y="152" class="sub">Mobile push (Matrix + ntfy-sh)</text>
   <text x="892" y="170" class="sub">Open https://gate.nfp.nix (Eva UI)</text>
   <text x="892" y="188" class="sub">Inspect diff -&gt; Approve / Reject / Read-Only</text>
 

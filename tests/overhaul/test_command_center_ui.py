@@ -84,6 +84,8 @@ class TestCommandCenterUiAndConsolidation(unittest.TestCase):
         self.assertIn("tabular-nums", css)
         self.assertIn("prefers-reduced-motion", css)
         self.assertIn('|| "eva"', js)
+        for label in ("SYS-01 // HERMES", "SYS-02 // PI-DURABLE", "SYS-03 // AGY", "MEM // HONCHO+GBRAIN"):
+            self.assertIn(label, html)
         for token in ("#07080A", "#0D1014", "#FF9E1B", "#2EE59D", "#FF4D5E"):
             self.assertIn(token, css)
 
@@ -139,6 +141,8 @@ class TestCommandCenterUiAndConsolidation(unittest.TestCase):
         self.assertIn("handle /outpost.goauthentik.io/*", nfp_svcs_nix)
         self.assertIn("handle /health", nfp_svcs_nix)
         self.assertIn("urgentAlertChannels", oversight_nix)
+        self.assertIn('"matrix"', oversight_nix)
+        self.assertIn('"ntfy"', oversight_nix)
         self.assertIn("URGENT_ALERT_CHANNELS_JSON", oversight_nix)
 
         # Local/tailnet CLI & alert clients hit :3102 directly (zero Authentik HTML redirects)

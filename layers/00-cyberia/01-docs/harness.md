@@ -12,7 +12,6 @@ The NFP Agent Harness transforms the repository into the single system of record
 | `feature_list.json` | Live feature registry tracking IDs, priorities, behaviors, verification steps, states (`untried`, `in-progress`, `blocked`, `passing`), and evidence logs. |
 | `agent-progress.md` | Append-only historical session log recording agent actions, verification commands, state changes, and next steps. |
 | `session-handoff.md` | Overwritten compact state file summarizing the active feature, last verified green status, and immediate next commands. |
-| `clean-state-checklist.md` | End-of-session verification checklist ensuring clean formatting, evaluation, documentation, and git state. On `main`, this file MUST remain an unchecked template (`[ ]`). Agents copy or reset it per session. |
 | `evaluator-rubric.md` | 6-category evaluation rubric (Correctness, Verification, Convention, Persistence, Secrets, Docs) scored 0–2. |
 
 ---
@@ -22,10 +21,10 @@ The NFP Agent Harness transforms the repository into the single system of record
 1. **Initialize Session**: Run `./init.sh`. If baseline check fails, repair baseline before feature work.
 2. **Read Context**: Inspect `agent-progress.md` and `session-handoff.md`.
 3. **Select Feature**: Open `feature_list.json` and claim exactly ONE feature not in `passing` state.
-4. **Implementation**: Execute changes according to rules in `.agents/rules/` and skill guidelines in `layers/70-agents/skills/`.
+4. **Implementation**: Execute changes according to rules in `.agents/rules/` and skill guidelines in `layers/70-agents/79-skills/`.
 5. **Verification**: Run every command listed under the feature's `verification` property. Save exact CLI outputs as evidence.
 6. **Self-Evaluation**: Score work against `evaluator-rubric.md` (Total $\ge 8$, no category at 0).
-7. **Closeout**: Update `feature_list.json` with state & evidence, append entry to `agent-progress.md`, overwrite `session-handoff.md`, complete `clean-state-checklist.md`, and commit changes.
+7. **Closeout**: Update `feature_list.json` with state & evidence, append entry to `agent-progress.md`, overwrite `session-handoff.md`, verify clean git state (`./layers/00-cyberia/06-scripts/nfp-check.sh eval all`), and commit changes.
 
 ---
 

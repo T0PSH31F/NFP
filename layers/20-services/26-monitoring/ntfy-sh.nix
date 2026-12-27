@@ -67,8 +67,8 @@ in
       files."publisher-token" = {
         secret = true;
         owner = "root";
-        group = "root";
-        mode = "0400";
+        group = "users";
+        mode = "0440";
       };
       script = ''
         printf 'tk_%s' "$(${pkgs.openssl}/bin/openssl rand -hex 24)" > "$out/publisher-token"
