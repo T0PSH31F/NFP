@@ -1,0 +1,238 @@
+{
+  "project": "NFP-Agentic-Overhaul-And-Agent-OS-Flake",
+  "baseline_commit": "cc5ab1ab",
+  "target_branch": "feat/agentic-layer-overhaul",
+  "repo2_path": "../agent-os-flake",
+  "features": [
+    {
+      "id": "p0-audit-and-adr",
+      "phase": 0,
+      "title": "Forensic Audit of NFP, Conflict-Elimination Matrix, ADRs & Repo 2 Boundary Spec",
+      "acceptance_criteria": [
+        "AUDIT_AND_ADR.md documents every agent, memory store, router, UI, script, cron timer, and doc across NFP",
+        "Zero-loss use-case inventory covers all non-agentic and agentic NFP workflows",
+        "Every redundant/conflicting component is mapped to KEEP, MIGRATE/WRAP, REPLACE, or DELETE",
+        "feature_list.json covers Phases 1-5 with concrete automated verification commands",
+        "Operator explicitly approves Phase 0 before any application code is modified"
+      ],
+      "verification_command": "test -s .agent-overhaul/AUDIT_AND_ADR.md && jq -e '.features | length >= 15' .agent-overhaul/feature_list.json && test -x .agent-overhaul/init.sh",
+      "status": "verified"
+    },
+    {
+      "id": "p1-litellm-gateway-routing",
+      "phase": 1,
+      "title": "Unified LiteLLM Gateway & 70/20/10 Tiered Routing with Prompt Caching",
+      "acceptance_criteria": [
+        "LiteLLM NixOS module configured on luffy backed by host Postgres 16 (tuned max_connections/shared_buffers) with virtual keys & cost ledger",
+        "Declarative 70/20/10 model aliases (tier-fast, tier-ops, tier-frontier) with provider-native prompt caching and local Ollama fallback",
+        "Reuses 23 SOPS provider keys from router-secrets.nix (plus missing CEREBRAS_API_KEY_LL & openrouter_api_key_{2,3}) via clan.core.vars/sops",
+        "Ollama CUDA acceleration bug fixed on sanji; endpoints.nix points cleanly to unified gateway"
+      ],
+      "verification_command": "./layers/00-cyberia/06-scripts/nfp-check.sh static && ./layers/00-cyberia/06-scripts/nfp-check.sh eval && python3 tests/overhaul/test_litellm_routing.py",
+      "status": "pending"
+    },
+    {
+      "id": "p1-inline-circuit-breakers",
+      "phase": 1,
+      "title": "Deterministic Inline Runtime Circuit Breakers & Policy Guard (Outside LLM Control)",
+      "acceptance_criteria": [
+        "Problem-level loop detector halts & escalates after 3 consecutive identical or semantically equivalent failed retries on same target",
+        "Hard per-session USD spend caps ($3 routine / $15 deep defaults, Memo-overridable) enforced synchronously before LLM calls",
+        "Rolling daily velocity guardrail emits warning at 2.5x 7-day baseline and halts with approval gate at 5x baseline",
+        "Per-tool timeout (30s default), per-run wall-clock ceiling (15m/3x baseline), and step ceiling (100 steps) enforced deterministically",
+        "damage_control.py destructive command guard integrated with working Pi Durable Memo active_overrides check"
+      ],
+      "verification_command": "pytest -q tests/overhaul/test_circuit_breakers.py",
+      "status": "pending"
+    },
+    {
+      "id": "p1-credential-proxy-and-sandbox",
+      "phase": 1,
+      "title": "Host-Side Credential Injection Proxy, Default-Deny Egress & MicroVM/Sandbox Boundary",
+      "acceptance_criteria": [
+        "Execution sandboxes receive placeholder tokens only; zero raw API keys, SSH keys, or cloud credentials mounted inside sandbox",
+        "Host-side HTTPS credential proxy swaps placeholders only for explicitly allowlisted destination hosts",
+        "Default-deny outbound egress firewall blocks non-allowlisted destinations",
+        "microvm.nix input pinned and disposable Firecracker/Cloud Hypervisor sandbox profile configured (with bwrap fallback where KVM unavailable)"
+      ],
+      "verification_command": "pytest -q tests/overhaul/test_credential_proxy.py && ./layers/00-cyberia/06-scripts/nfp-check.sh static",
+      "status": "pending"
+    },
+    {
+      "id": "p1-4layer-memory-plane",
+      "phase": 1,
+      "title": "Unified 4-Layer Memory Plane (Frozen Prefix, Observation Masking, GBrain/Zep, Write Firewall & Sleep Consolidation)",
+      "acceptance_criteria": [
+        "Layer 1 enforces MEMORY.md <= 2,200 chars and USER.md <= 1,375 chars (<1,500 tokens total), frozen at session start for prompt caching",
+        "Layer 2 implements $0 Observation Masking (masking tool outputs older than 8-12 turns with exclude_tools & clear_at_least) plus 70-80% pre-rot background compaction backed by immutable SQLite history search",
+        "Layer 3 deploys GBrain (MIT) on host Postgres+pgvector over one scoped MCP server (plus optional Zep/Graphiti Apache-2.0 toggle) with private scratchpad isolation and Calibre PKB migration script",
+        "Layer 4 Write-Admission Firewall tags provenance (writer, timestamp, prompt_hash, source_uri), enforces append-only supersession, and deterministically blocks automated writes containing raw URLs, code blocks, or imperative injection instructions",
+        "Overnight sleep-time consolidation timer + read-only contradiction/supersession verifier job audit Layer 1 & SKILL.md diffs in Git"
+      ],
+      "verification_command": "pytest -q tests/overhaul/test_memory_4layer.py && ./layers/00-cyberia/06-scripts/nfp-check.sh static",
+      "status": "pending"
+    },
+    {
+      "id": "p1-otel-langfuse-mit-observability",
+      "phase": 1,
+      "title": "Unified OpenTelemetry GenAI Pipeline & Self-Hosted Langfuse MIT Core",
+      "acceptance_criteria": [
+        "telemetry.nix OTel Collector (:4318) exports traces to Langfuse MIT Core via HTTP Basic auth (not debug sink), metrics to VictoriaMetrics (:8428), logs to Loki (:3100); internal metrics moved off :8888 to :8889",
+        "OTel Collector redacts PII/secrets before export; audit logs are immutable from all agent users",
+        "Langfuse relocated from 73-memory/ to observability tier, strictly excluding /ee commercial modules, with observability.profile = full | lightweight toggle",
+        "langfuse-exporter (:9898) fixed to query ClickHouse (:8124) instead of removed Postgres traces/observations tables",
+        "All agents emit OTel GenAI (gen_ai.provider.name), OpenInference span kinds (AGENT/CHAIN/LLM/TOOL/RETRIEVER), and mcp.* attributes"
+      ],
+      "verification_command": "pytest -q tests/overhaul/test_otel_langfuse.py && ./layers/00-cyberia/06-scripts/nfp-check.sh eval",
+      "status": "pending"
+    },
+    {
+      "id": "p2-pi-durable-kernel",
+      "phase": 2,
+      "title": "Pi Durable (@earendil-works/pi-durable MIT TS) 24/7 Crash-Safe Kernel & Memo Gates",
+      "acceptance_criteria": [
+        "Exact pinned @earendil-works/pi-durable (MIT, TypeScript) packaged declaratively with automated ExecStartPre SQLite WAL backup",
+        "Every registered tool audited and explicitly classified as replay: \"safe\" vs unmarked side-effecting (returns \"interrupted\" on crash instead of double-executing)",
+        "Custom Approval Hook + first-committed-wins Memo Gate pauses high-impact actions (git push/merge, external messaging, deploys, destructive writes, spend overrides) and emits approval cards to Command Center & Hermes",
+        "Background Owner & Reporter tasks configured for persistent subagents + shared atomic JSON operational state with 409 Conflict optimistic locking",
+        "Zero Pi Roam alpha dependency; standing NFP missions (crypto-cycle, summaries, hunters, books-pipeline) migrated onto Pi Durable workflows; hermes-ratchet race eliminated"
+      ],
+      "verification_command": "npm --prefix services/pi-durable test && pytest -q tests/overhaul/test_pi_durable_crash_resume.py",
+      "status": "pending"
+    },
+    {
+      "id": "p2-hermes-v1-1-conversational-shell",
+      "phase": 2,
+      "title": "Hermes Agent v1.1.1+ Conversational Plane, Strict Guardrails & Decoupled AsyncVoice",
+      "acceptance_criteria": [
+        "flake.lock updated to Hermes Agent v1.1.1+ (MIT); module namespace normalized; hermes-migrate model-override clash removed",
+        "Declarative config.yaml enforces orchestrator/subagent model splitting, max_spawn_depth: 1, max_concurrent_children: 3, child_timeout_seconds: 600, explicit subagent step cap, subagent_auto_approve: false, scoped child MCP inheritance, --on-subagent-failure surface, and memory.write_approval: true",
+        "Clean Hermes tools/skills submit structured work envelopes to Pi Durable and query concise inbox/status digests without flooding conversation context",
+        "Optional decoupled AsyncVoice / Starvox-64 module fixed (0.0.0.0:8880 on tailscale0, configurable model store, unified starvox-64 speak)",
+        "Read-only OTel observer hooks emit GenAI/OpenInference spans to :4318"
+      ],
+      "verification_command": "pytest -q tests/overhaul/test_hermes_config_guardrails.py && ./layers/00-cyberia/06-scripts/nfp-check.sh eval",
+      "status": "pending"
+    },
+    {
+      "id": "p2-agy-surgical-coding-worker",
+      "phase": 2,
+      "title": "Unmodified AGY Surgical Coding Worker Adapter, Isolated Worktrees & Evaluator Gate",
+      "acceptance_criteria": [
+        "Coding-delegation adapter invokes unmodified agy binary strictly inside isolated git worktrees: agy -p \"<spec>\" --sandbox --mode accept-edits --effort high --output-format stream-json",
+        "Zero binary modification, zero OAuth token extraction/proxying, zero raw model proxying",
+        "Stream-json parser emits OTel TOOL/AGENT spans and live Command Center deltas",
+        "Independent Evaluator verification gate runs tests, typechecks, linters, and UI/API checks before accepting diffs and returning concise receipt upstream",
+        "agy acp setup documented for JetBrains and Zed (including agy server workaround for Zed SIGKILL disconnect)"
+      ],
+      "verification_command": "pytest -q tests/overhaul/test_agy_worktree_adapter.py",
+      "status": "pending"
+    },
+    {
+      "id": "p2-legacy-harness-router-cleanup",
+      "phase": 2,
+      "title": "Destructive Removal Gate: Retire Overlapping Harnesses, Routers, Orchestrators & Stubs",
+      "acceptance_criteria": [
+        "Operator grants explicit destructive-removal sign-off after Phase 1 & 2 replacements pass live smoke verification",
+        "Remove/retire overlapping coding harnesses (opencode, claude-code, codex, aider, crush, dsh, kilocode, kiro, gitlab-duo, nod, herdr, llm-agents-catalog sprawl, ai-packages bloat)",
+        "Remove/retire overlapping orchestrators & stubs (executor :8105, polyfloor :7777, paperclip, aionui, mission-control, hermes-ratchet, hermes-workspace :3000, hermes-evaluator, oncall_agent stub, news_curator, ui_replicator, desktop-customization)",
+        "Remove/retire superseded routers & memory stores (ExtremeRouter, OmniRoute, headroom-proxy :8789, mistral-mcp, brain-service, honcho, gno) after verified data migration",
+        "Harden remaining NFP security exposures (lead-triage-webhook auth, ntfy-sh auth, jev-exporter unprivileged user, scrub plaintext passwords from agent-onboarding.md)"
+      ],
+      "verification_command": "./layers/00-cyberia/06-scripts/nfp-check.sh static && ./layers/00-cyberia/06-scripts/nfp-check.sh eval && ./layers/00-cyberia/06-scripts/check-ports-drift.sh",
+      "status": "pending"
+    },
+    {
+      "id": "p3-unified-command-center-backend",
+      "phase": 3,
+      "title": "Unified Command Center Backend (hello -> snapshot -> deltas WS, Idempotent Mutations & Pi Memo Bridge)",
+      "acceptance_criteria": [
+        "Single control plane backend on luffy:3102 (with gate.nfp.nix alias & nfp-gate CLI/MCP compat) implements hello -> snapshot -> deltas WebSocket protocol",
+        "All mutating operations enforce requestId idempotency so reconnects/retries never double-apply",
+        "Direct bidirectional bridge to Pi Durable Memos (Approve, Reject with Feedback, Edit Args, Approve Read-Only), mid-flight /steer injection, and per-session Read-Only Tool Kill Switch without daemon restart",
+        "Aggregates Ambient Agent Inbox, Circuit-Breaker & Budget Velocity state (2.5x/5x), Memory Write-Approval queue, and Git diff previews"
+      ],
+      "verification_command": "pytest -q tests/overhaul/test_command_center_ws.py",
+      "status": "pending"
+    },
+    {
+      "id": "p3-unified-command-center-ui-and-watcher",
+      "phase": 3,
+      "title": "Unified Command Center Web/TUI Views & Desktop Approval Watcher Consolidation",
+      "acceptance_criteria": [
+        "Consolidates 5 core operator views in one lightweight UI: Ambient Inbox, Verification & Memo Approval Gates, Live Orchestration & Steering (with Read-Only Kill Switch), Governance & Cost Velocity Panel (with global pause/resume + Langfuse deep links), and Memory Hygiene / Git-Diff Queue",
+        "Preserves clickable file://, URL, session links, inline /api/file-preview, and NFP Gate KYC/ephemeral-secret pickup workflows",
+        "Desktop approval-ui.py retargeted to Command Center stream; legacy ~/.local/share/nfp-alerts polling & jarvis-pwa (:8096) cleanly retired",
+        "Anti-slop & WCAG AA human accessibility contrast/keyboard checks pass"
+      ],
+      "verification_command": "pytest -q tests/overhaul/test_command_center_ui.py && ./layers/00-cyberia/06-scripts/nfp-check.sh eval",
+      "status": "pending"
+    },
+    {
+      "id": "p4-stale-doc-cleanup-and-visual-architecture",
+      "phase": 4,
+      "title": "Stale Doc Purge & Cohesive Visual Architecture Suite (Mermaid + Verified SVGs)",
+      "acceptance_criteria": [
+        "All stale references (z0r0, nami, Kong, OpenViking, ContextForge, ZeroClaw, deleted modules, 20+ port conflicts, plaintext passwords, 17 MB duplicate Clan PDFs, bloated playbook.md) purged or archived cleanly",
+        "Create docs/architecture/01-system-topology.md, 02-memory-and-context-lifecycle.md, 03-governance-and-security-boundaries.md with both maintainable Mermaid sources and rendered/verified SVGs",
+        "Create docs/OPERATING_PLAYBOOK.md with visual daily workflows (Hermes dictation/delegation, Verification Gates, /steer, Read-Only kill switch, circuit-breaker recovery, weekly memory/skill Git diff audit)",
+        "Root README.md, AGENTS.md, layers/NUMBERING.md, and layers/00-cyberia/01-docs/{ports,services}.md updated with zero broken links"
+      ],
+      "verification_command": "python3 scripts/verify_docs_and_svgs.py && ./layers/00-cyberia/06-scripts/check-ports-drift.sh",
+      "status": "pending"
+    },
+    {
+      "id": "p5-repo2-scaffold-and-license-compliance",
+      "phase": 5,
+      "title": "Repo 2 (../agent-os-flake) Clean Flake Scaffold, Commercial License Hygiene & SBOM",
+      "acceptance_criteria": [
+        "Brand-new clean Git repository initialized at ../agent-os-flake with zero NFP business logic, personal domains, secrets, or personal data",
+        "Strict MIT / Apache-2.0 open-source defaults only; zero bundled/patched closed-source agy binary, zero consumer OAuth pooling, zero Langfuse /ee modules, zero Pi Roam alpha",
+        "Pinned flake.lock (nixpkgs, flake-parts, microvm.nix, sops-nix, defensive hermes-agent wrapper with fallback packaging)",
+        "Auto-generated LICENSES.md and SBOM script verifying every bundled derivation's license"
+      ],
+      "verification_command": "cd ../agent-os-flake && nix flake metadata --no-write-lock-file && ./scripts/verify-licenses-sbom.sh",
+      "status": "pending"
+    },
+    {
+      "id": "p5-repo2-declarative-nixos-modules",
+      "phase": 5,
+      "title": "Repo 2 Composable nixosModules (core, gateway, memory, pi-durable, hermes, coding-worker, command-center, observability, sandboxes)",
+      "acceptance_criteria": [
+        "All 9 composable nixosModules exported cleanly from flake.nix with typed NixOS options and declarative vs mutable /var/lib/agent-os separation",
+        "agent-os.coding-worker implements pluggable ACP worker (default Apache-2.0 Gemini CLI BYOK / OpenCode / Pi CLI) + optional extraAcpAdapters hook for buyer-licensed agy/Claude/Codex",
+        "agent-os.observability exposes profile = full | lightweight toggle with Langfuse MIT Core only",
+        "agent-os.sandboxes implements microvm.nix Firecracker/Cloud Hypervisor disposable microVMs sharing host /nix/store read-only over virtio-fs, default-deny egress, zero host secrets inside guest"
+      ],
+      "verification_command": "cd ../agent-os-flake && nix flake show && nix eval .#nixosModules --apply builtins.attrNames",
+      "status": "pending"
+    },
+    {
+      "id": "p5-repo2-nixos-vm-tests-and-customer-packaging",
+      "phase": 5,
+      "title": "Repo 2 nixosTest VM Integration Checks, Customer Deployment Templates & Visual Operator Docs",
+      "acceptance_criteria": [
+        "nixosChecks VM integration tests boot appliance declaratively and verify: service startup, secret isolation (sandbox cannot read host credentials), egress denial, 3-retry circuit-breaker halt, Pi Durable crash-and-resume with Memo preservation, and Command Center health endpoints",
+        "Turnkey examples/customer-deployment/ template provided (flake.nix, configuration.nix, .sops.yaml template, bare-metal/VM ISO & QCOW2 cloud image targets)",
+        "Customer-ready visual docs authored: docs/DEPLOYMENT_GUIDE.md, docs/SECURITY_MODEL.md, docs/OPERATOR_WORKFLOW.md (with Mermaid + verified SVGs)",
+        "nix flake check passes cleanly in ../agent-os-flake"
+      ],
+      "verification_command": "cd ../agent-os-flake && nix flake check",
+      "status": "pending"
+    },
+    {
+      "id": "p5-e2e-live-smoke-verification",
+      "phase": 5,
+      "title": "Final End-to-End Live Smoke Verification Across All 5 Mandate Proofs",
+      "acceptance_criteria": [
+        "(a) Simulated 3-retry loop deterministically trips inline circuit breaker",
+        "(b) Pi Durable process kill mid-workflow resumes cleanly without double-executing an unmarked side-effecting tool",
+        "(c) Human Memo approval gate pauses and resumes cleanly via Unified Command Center",
+        "(d) Injected malicious instruction in untrusted text is blocked by memory write-admission firewall",
+        "(e) nix flake check passes cleanly in Repo 2 (../agent-os-flake) and ./init.sh passes in Repo 1 (NFP) with zero stale refs, zero hardcoded secrets, zero broken doc links, and clean atomic git commits"
+      ],
+      "verification_command": "pytest -q tests/overhaul/test_e2e_live_smoke.py && ./init.sh && (cd ../agent-os-flake && nix flake check)",
+      "status": "pending"
+    }
+  ]
+}

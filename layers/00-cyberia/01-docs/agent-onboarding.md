@@ -262,8 +262,8 @@ cd /persist/home/t0psh31f/Clan/NFP  # or wherever the flake is accessible
 
 Or manually:
 ```bash
-# Decrypt LUKS
-echo '[REDACTED-ROTATED]' | sudo cryptsetup open /dev/nvme0n1p3 cryptroot
+# Decrypt LUKS (retrieve passphrase from Vaultwarden / SOPS offline recovery vault)
+sudo cryptsetup open /dev/nvme0n1p3 cryptroot
 
 # Mount subvols
 sudo mount -t btrfs -o subvol=@root /dev/mapper/cryptroot /mnt
@@ -353,8 +353,8 @@ sudo ln -sfn /nix/store/bq88bkx76z609nxa7851j39n4b619y7q-util-linux-minimal-2.42
 
 | Credential | Value |
 |-----------|-------|
-| LUKS password | `[REDACTED-ROTATED]` |
-| Root password | `[REDACTED-ROTATED]` |
+| LUKS password | *(stored in Vaultwarden / offline SOPS recovery vault — never commit plaintext)* |
+| Root password | *(stored in `clan.core.vars` / Vaultwarden — never commit plaintext)* |
 | User | `t0psh31f` (uid 1001, wheel, passwordless sudo in live env) |
 | SOPS age key | `/persist/home/t0psh31f/.config/sops/age/keys.txt` |
 
