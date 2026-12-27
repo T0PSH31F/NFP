@@ -60,25 +60,25 @@
     return `${(num / 1048576).toFixed(2)} MiB`;
   }
 
-  // ── Theme toggle (both light and dark verified >= WCAG AA) ────────────────
+  // ── Theme toggle: Eva telemetry default + Standard light (both verified >= 6.49:1 WCAG AA) ──
   const themeBtn = document.getElementById("theme-toggle");
   function applyTheme(theme) {
-    const mode = theme === "dark" ? "dark" : "light";
+    const mode = theme === "light" ? "light" : "eva";
     document.documentElement.setAttribute("data-theme", mode);
-    themeBtn.setAttribute("aria-pressed", String(mode === "dark"));
-    themeBtn.textContent = mode === "dark" ? "Light theme" : "Dark theme";
+    themeBtn.setAttribute("aria-pressed", String(mode === "eva"));
+    themeBtn.textContent = mode === "eva" ? "Standard light" : "Eva telemetry";
     try {
       localStorage.setItem("nfp-cc-theme", mode);
     } catch (_) {}
   }
   try {
-    applyTheme(localStorage.getItem("nfp-cc-theme") || "light");
+    applyTheme(localStorage.getItem("nfp-cc-theme") || "eva");
   } catch (_) {
-    applyTheme("light");
+    applyTheme("eva");
   }
   themeBtn.addEventListener("click", () => {
     const cur = document.documentElement.getAttribute("data-theme");
-    applyTheme(cur === "dark" ? "light" : "dark");
+    applyTheme(cur === "eva" ? "light" : "eva");
   });
 
   // ── Accessible Tabs (Modern Web Guidance: aria-selected + hidden="until-found") ──

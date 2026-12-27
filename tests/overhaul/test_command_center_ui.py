@@ -74,6 +74,31 @@ class TestCommandCenterUiAndConsolidation(unittest.TestCase):
             )
 
     def test_wcag_aa_contrast_both_light_and_dark_themes(self) -> None:
+        html = (UI_DIR / "index.html").read_text(encoding="utf-8")
+        css = (UI_DIR / "app.css").read_text(encoding="utf-8")
+        js = (UI_DIR / "app.js").read_text(encoding="utf-8")
+
+        # 1B Eva Tactical Telemetry theme is default on load with standard light toggle preserved
+        self.assertIn('data-theme="eva"', html)
+        self.assertIn('[data-theme="eva"]', css)
+        self.assertIn("tabular-nums", css)
+        self.assertIn("prefers-reduced-motion", css)
+        self.assertIn('|| "eva"', js)
+        for token in ("#07080A", "#0D1014", "#FF9E1B", "#2EE59D", "#FF4D5E"):
+            self.assertIn(token, css)
+
+        eva_pairs = [
+            ("#07080A", "#F4F6F9"),
+            ("#0D1014", "#F4F6F9"),
+            ("#0D1014", "#A8B3C2"),
+            ("#0D1014", "#FF9E1B"),
+            ("#0D1014", "#FFB347"),
+            ("#FF9E1B", "#07080A"),
+            ("#0D1014", "#2EE59D"),
+            ("#08291C", "#2EE59D"),
+            ("#2B1B05", "#FFB347"),
+            ("#2A0C10", "#FF7A85"),
+        ]
         light_pairs = [
             ("#F7F6F2", "#1A1917"),
             ("#FFFFFF", "#1A1917"),
@@ -94,9 +119,32 @@ class TestCommandCenterUiAndConsolidation(unittest.TestCase):
             ("#143022", "#86EFAC"),
             ("#332510", "#FCD34D"),
         ]
+        for bg, fg in eva_pairs:
+            ratio = _contrast_ratio(bg, fg)
+            self.assertGreaterEqual(ratio, 6.49, f"Eva WCAG contrast < 6.49:1 for {fg} on {bg}: {ratio:.2f}:1")
         for bg, fg in light_pairs + dark_pairs:
             ratio = _contrast_ratio(bg, fg)
             self.assertGreaterEqual(ratio, 4.5, f"WCAG AA FAIL for {fg} on {bg}: {ratio:.2f}:1")
+
+    def test_ws_authentik_and_direct_cli_bypass_paths(self) -> None:
+        nfp_svcs_nix = (REPO_ROOT / "layers/20-services/21-networking/nfp-services.nix").read_text(encoding="utf-8")
+        oversight_nix = (REPO_ROOT / "layers/70-agents/77-dash-desk-ui/agent-oversight.nix").read_text(encoding="utf-8")
+        appr_nix = (REPO_ROOT / "layers/70-agents/77-dash-desk-ui/approval-ui.nix").read_text(encoding="utf-8")
+        catalog_nix = (REPO_ROOT / "layers/70-agents/75-mcp/server-catalog.nix").read_text(encoding="utf-8")
+        glados_py = (REPO_ROOT / "layers/70-agents/75-mcp/glados-alert.py").read_text(encoding="utf-8")
+
+        # Browser/PWA route https://gate.nfp.nix & wss://gate.nfp.nix/ws go through Caddy Authentik forward_auth
+        self.assertIn("forward_auth localhost:", nfp_svcs_nix)
+        self.assertIn("copy_headers X-Authentik-Username", nfp_svcs_nix)
+        self.assertIn("handle /outpost.goauthentik.io/*", nfp_svcs_nix)
+        self.assertIn("handle /health", nfp_svcs_nix)
+        self.assertIn("urgentAlertChannels", oversight_nix)
+        self.assertIn("URGENT_ALERT_CHANNELS_JSON", oversight_nix)
+
+        # Local/tailnet CLI & alert clients hit :3102 directly (zero Authentik HTML redirects)
+        self.assertIn("127.0.0.1:${toString commandCenterPort}", appr_nix)
+        self.assertIn("127.0.0.1:${toString (config.layers.layer-77.agent-oversight.port or 3102)}", catalog_nix)
+        self.assertIn("http://127.0.0.1:3102", glados_py)
 
     def test_zero_deletions_retargeting_and_redundant_uis_disabled(self) -> None:
         # Zero file deletions: superseded modules still exist on disk

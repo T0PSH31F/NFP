@@ -171,6 +171,160 @@ class IdempotencyLedger:
             return result, False
 
 
+URGENT_ALERT_CATEGORIES = frozenset({"needs_approval", "breaker_tripped"})
+
+
+class UrgentAlertDispatcher:
+    """
+    2B Outbound Urgent Push Alert Dispatcher.
+    Sends deduplicated push pings with a direct deep link to https://gate.nfp.nix
+    ONLY on `needs_approval` or `breaker_tripped`. Never alerts on routine
+    `active` or `completed_digest` events.
+    Supports hardened ntfy-sh (:8099), Matrix Synapse (:8008), and Hermes Telegram bridge.
+    """
+
+    def __init__(
+        self,
+        *,
+        gate_url: str = "https://gate.nfp.nix",
+        channels: dict[str, Any] | None = None,
+        dedup_ttl_seconds: float = 300.0,
+        sender: Callable[[str, str, dict[str, str], bytes], int] | None = None,
+    ) -> None:
+        self.gate_url = gate_url.rstrip("/")
+        self.channels = channels if channels is not None else self._load_channels_from_env()
+        self.dedup_ttl_seconds = max(1.0, float(dedup_ttl_seconds))
+        self._sender = sender or self._default_send
+        self._lock = threading.Lock()
+        self._seen: dict[str, float] = {}
+        self.sent_history: list[dict[str, Any]] = []
+
+    @staticmethod
+    def _load_channels_from_env() -> dict[str, Any]:
+        raw = os.environ.get("URGENT_ALERT_CHANNELS_JSON", "").strip()
+        if raw:
+            try:
+                parsed = json.loads(raw)
+                if isinstance(parsed, dict):
+                    return parsed
+            except Exception:
+                pass
+        ntfy_url = os.environ.get("NFP_GATE_NTFY_URL", "").strip()
+        return {"ntfy": {"enable": bool(ntfy_url), "url": ntfy_url}} if ntfy_url else {}
+
+    @staticmethod
+    def _read_secret(path_str: str) -> str:
+        p = Path(path_str) if path_str else None
+        if p and p.is_file():
+            return p.read_text(encoding="utf-8").strip()
+        return ""
+
+    @staticmethod
+    def _default_send(method: str, url: str, headers: dict[str, str], body: bytes) -> int:
+        req = urllib.request.Request(url, data=body, headers=headers, method=method)
+        try:
+            with _no_proxy_opener().open(req, timeout=3.0) as resp:
+                return int(resp.status)
+        except urllib.error.HTTPError as exc:
+            return int(exc.code)
+        except Exception:
+            return 0
+
+    def dispatch(
+        self,
+        category: str,
+        event_id: str,
+        title: str,
+        summary: str,
+        *,
+        now: float | None = None,
+    ) -> dict[str, Any]:
+        cat = str(category or "").strip().lower()
+        if cat not in URGENT_ALERT_CATEGORIES:
+            return {"sent": False, "suppressed": True, "reason": f"non_urgent_category:{cat}"}
+
+        ts = now if now is not None else time.monotonic()
+        dedup_key = f"{cat}:{event_id}"
+        with self._lock:
+            prev = self._seen.get(dedup_key)
+            if prev is not None and (ts - prev) < self.dedup_ttl_seconds:
+                return {"sent": False, "deduplicated": True, "dedup_key": dedup_key}
+            self._seen[dedup_key] = ts
+            # Prune stale keys lazily
+            if len(self._seen) > 512:
+                cutoff = ts - self.dedup_ttl_seconds
+                self._seen = {k: v for k, v in self._seen.items() if v >= cutoff}
+
+        view = "approvals" if cat == "needs_approval" else "governance"
+        deep_link = f"{self.gate_url}/?view={view}"
+        clean_title = sanitize_text(title, 140)
+        clean_summary = sanitize_text(summary, 320)
+        message_text = f"[{cat.upper()}] {clean_title}\n{clean_summary}\nOpen: {deep_link}"
+
+        deliveries: list[dict[str, Any]] = []
+
+        # 1. Hardened ntfy-sh (:8099)
+        ntfy = self.channels.get("ntfy") or {}
+        if ntfy.get("enable") and ntfy.get("url"):
+            hdrs = {
+                "Title": f"NFP {cat.upper()}: {clean_title}",
+                "Priority": "urgent" if cat == "breaker_tripped" else "high",
+                "Tags": "rotating_light" if cat == "breaker_tripped" else "warning",
+                "Click": deep_link,
+            }
+            tok = str(ntfy.get("token") or self._read_secret(str(ntfy.get("tokenFile") or "")))
+            if tok:
+                hdrs["Authorization"] = f"Bearer {tok}"
+            status = self._sender("POST", str(ntfy["url"]), hdrs, message_text.encode("utf-8"))
+            deliveries.append({"channel": "ntfy", "status": status, "url": str(ntfy["url"])})
+
+        # 2. Matrix Synapse (:8008)
+        matrix = self.channels.get("matrix") or {}
+        if matrix.get("enable") and matrix.get("homeserverUrl") and matrix.get("roomId"):
+            tok = str(matrix.get("accessToken") or self._read_secret(str(matrix.get("accessTokenFile") or "")))
+            txn = uuid.uuid4().hex[:12]
+            room = urllib.parse.quote(str(matrix["roomId"]), safe="")
+            m_url = f"{str(matrix['homeserverUrl']).rstrip('/')}/_matrix/client/v3/rooms/{room}/send/m.room.message/{txn}"
+            hdrs = {"Content-Type": "application/json"}
+            if tok:
+                hdrs["Authorization"] = f"Bearer {tok}"
+            payload = json.dumps({"msgtype": "m.notice", "body": message_text}).encode("utf-8")
+            status = self._sender("PUT", m_url, hdrs, payload)
+            deliveries.append({"channel": "matrix", "status": status, "room": str(matrix["roomId"])})
+
+        # 3. Hermes Telegram bridge
+        tg = self.channels.get("telegram") or {}
+        if tg.get("enable") and tg.get("endpointUrl"):
+            hdrs = {"Content-Type": "application/json"}
+            tok = str(tg.get("token") or self._read_secret(str(tg.get("tokenFile") or "")))
+            if tok:
+                hdrs["Authorization"] = f"Bearer {tok}"
+            payload = json.dumps(
+                {
+                    "chat_id": str(tg.get("chatId") or ""),
+                    "text": message_text,
+                    "url": deep_link,
+                    "category": cat,
+                }
+            ).encode("utf-8")
+            status = self._sender("POST", str(tg["endpointUrl"]), hdrs, payload)
+            deliveries.append({"channel": "telegram", "status": status})
+
+        record = {
+            "sent": bool(deliveries),
+            "deduplicated": False,
+            "category": cat,
+            "event_id": event_id,
+            "deep_link": deep_link,
+            "deliveries": deliveries,
+            "timestamp": utc_now(),
+        }
+        with self._lock:
+            self.sent_history.append(record)
+            self.sent_history = self.sent_history[-100:]
+        return record
+
+
 class CommandCenterState:
     """Central coordinator connecting Pi Durable WS, Guardrails :4005, GBrain :8012, Honcho :8000, and GateStore."""
 
@@ -193,12 +347,14 @@ class CommandCenterState:
         grafana_url: str = "https://grafana.nfp.nix",
         public_url: str = "https://gate.nfp.nix",
         connect_pi_ws: bool = True,
+        alert_dispatcher: UrgentAlertDispatcher | None = None,
     ) -> None:
         self.data_dir = Path(data_dir)
         self.data_dir.mkdir(parents=True, exist_ok=True)
         self.broker = GateBroker()
         self.gate_store = GateStore(gate_data_dir, books_root, alert_dir, broker=self.broker)
         self.ledger = IdempotencyLedger(self.data_dir / "idempotency.sqlite")
+        self.alerts = alert_dispatcher or UrgentAlertDispatcher(gate_url=public_url)
 
         self.pi_durable_url = pi_durable_url.rstrip("/")
         self.guardrails_url = guardrails_url.rstrip("/")
@@ -343,17 +499,24 @@ class CommandCenterState:
                         card["argsPreview"] = sanitize_text(card.get("argsPreview", ""), 400)
                         self.pi_memos[f"{card.get('taskId')}:{card.get('key')}"] = card
                         if card.get("status") == "pending":
+                            memo_eid = f"memo-{card.get('taskId')}-{card.get('key')}"
                             self.broker.publish(
                                 {
                                     "type": "action_created",
                                     "source": "pi-memo",
-                                    "id": f"memo-{card.get('taskId')}-{card.get('key')}",
+                                    "id": memo_eid,
                                     "title": f"Pi Memo Approval: {card.get('toolName')}",
                                     "why": f"High-impact tool call parked on Memo gate: {card.get('argsPreview', '')[:160]}",
                                     "urgency": "high",
                                     "gate_url": f"{self.public_url}/?view=approvals",
                                     "notify": True,
                                 }
+                            )
+                            self.alerts.dispatch(
+                                "needs_approval",
+                                memo_eid,
+                                f"Pi Memo Approval: {card.get('toolName')}",
+                                str(card.get("argsPreview") or ""),
                             )
                     elif op.get("op") == "read_only_toggled":
                         sid = str(op.get("sessionId") or "default")
@@ -394,17 +557,24 @@ class CommandCenterState:
             self.pi_memos[key] = sanitized
         self.emit_delta("memo_card", {"card": sanitized})
         if sanitized.get("status", "pending") == "pending":
+            memo_eid = f"memo-{sanitized.get('taskId')}-{sanitized.get('key')}"
             self.broker.publish(
                 {
                     "type": "action_created",
                     "source": "pi-memo",
-                    "id": f"memo-{sanitized.get('taskId')}-{sanitized.get('key')}",
+                    "id": memo_eid,
                     "title": f"Memo Gate: {sanitized.get('toolName', 'tool')}",
                     "why": sanitized.get("argsPreview", "")[:180],
                     "urgency": "high",
                     "gate_url": f"{self.public_url}/?view=approvals",
                     "notify": True,
                 }
+            )
+            self.alerts.dispatch(
+                "needs_approval",
+                memo_eid,
+                f"Memo Gate: {sanitized.get('toolName', 'tool')}",
+                sanitized.get("argsPreview", ""),
             )
         return sanitized
 
@@ -1064,6 +1234,13 @@ class CommandCenterState:
                 timeout=3.0,
             )
             self.emit_delta("global_pause_toggled", {"paused": bool(paused), "reason": reason})
+            if paused:
+                self.alerts.dispatch(
+                    "breaker_tripped",
+                    f"global-pause:{reason or 'operator'}",
+                    "Global Fleet Pause Active",
+                    reason or "All agent LLM calls and mutating tools halted by operator.",
+                )
             return {"ok": code == 200, "paused": bool(paused), "reason": reason, "upstream": res}
 
         return self.ledger.execute(request_id, f"global_pause:{paused}", _apply)
@@ -1497,7 +1674,29 @@ def make_handler(state: CommandCenterState, ui_dir: Path, port: int) -> type[Bas
                         state.escalations.append(entry)
                         state.escalations = state.escalations[-40:]
                     state.emit_delta("escalation", {"entry": entry})
+                    if body.get("breaker") or body.get("code") in (
+                        "RETRY_LOOP_TRIPPED",
+                        "SESSION_SPEND_CAP_EXCEEDED",
+                        "VELOCITY_HALT_5X",
+                        "GLOBAL_PAUSED",
+                    ):
+                        state.alerts.dispatch(
+                            "breaker_tripped",
+                            str(body.get("event_id") or body.get("session_id") or entry["id"]),
+                            f"Breaker Tripped: {body.get('code') or 'HALT'}",
+                            str(body.get("reason") or body.get("summary") or "Session halted by circuit breaker"),
+                        )
                     self._send_json(HTTPStatus.OK, {"ok": True, "escalation": entry})
+                elif path == "/api/alerts/breaker":
+                    eid = str(body.get("event_id") or f"breaker-{body.get('session_id', 'fleet')}-{body.get('code', 'halt')}")
+                    res = state.alerts.dispatch(
+                        "breaker_tripped",
+                        eid,
+                        str(body.get("title") or f"Breaker Tripped ({body.get('code', 'HALT')})"),
+                        str(body.get("reason") or "Runtime circuit breaker halted execution"),
+                    )
+                    state.emit_delta("breaker_tripped", {"event_id": eid, "code": body.get("code"), "reason": body.get("reason")})
+                    self._send_json(HTTPStatus.OK, res)
                 elif path == "/api/projects/receipt-append":
                     entry = {
                         "id": f"rcpt-{uuid.uuid4().hex[:8]}",
@@ -1515,6 +1714,12 @@ def make_handler(state: CommandCenterState, ui_dir: Path, port: int) -> type[Bas
                     record = state.gate_store.create_action(body)
                     state.emit_delta("gate_action_created", {"action": record})
                     if body.get("notify", True):
+                        state.alerts.dispatch(
+                            "needs_approval",
+                            f"gate-{record['id']}",
+                            f"NFP Gate ({record.get('type', 'manual')}): {record.get('title', record['id'])}",
+                            str(record.get("why") or record.get("description") or ""),
+                        )
                         threading.Thread(target=notify_side_effects, args=(record,), daemon=True).start()
                     self._send_json(HTTPStatus.CREATED, {"action": record})
                 elif path == "/api/open":

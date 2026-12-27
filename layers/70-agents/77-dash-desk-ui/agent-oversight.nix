@@ -19,9 +19,30 @@ let
   port = cfg.port or 3102;
   dataDir = cfg.dataDir or "/var/lib/agent-oversight";
   tailnetDomain = osConfig.layers.meta.tailnetDomain or "nfp.nix";
+  ntfyPort = osConfig.layers.layer-20.services.config.ntfy-sh.port or 8099;
   gateDataDir = "/home/${primaryUser}/.local/share/nfp-gate";
   booksRoot = "/home/${primaryUser}/Projects/Autonomous_Income/Books";
   alertDir = "/home/${primaryUser}/.local/share/nfp-alerts";
+  urgentChannels = cfg.urgentAlertChannels or { };
+  urgentChannelsJson = builtins.toJSON {
+    ntfy = {
+      enable = urgentChannels.ntfy.enable or true;
+      url = urgentChannels.ntfy.url or "http://127.0.0.1:${toString ntfyPort}/nfp-alerts";
+      tokenFile = urgentChannels.ntfy.tokenFile or "";
+    };
+    matrix = {
+      enable = urgentChannels.matrix.enable or false;
+      homeserverUrl = urgentChannels.matrix.homeserverUrl or "http://127.0.0.1:8008";
+      roomId = urgentChannels.matrix.roomId or "";
+      accessTokenFile = urgentChannels.matrix.accessTokenFile or "";
+    };
+    telegram = {
+      enable = urgentChannels.telegram.enable or false;
+      endpointUrl = urgentChannels.telegram.endpointUrl or "";
+      chatId = urgentChannels.telegram.chatId or "";
+      tokenFile = urgentChannels.telegram.tokenFile or "";
+    };
+  };
   oversightApp = pkgs.runCommand "agent-oversight-app" { } ''
     mkdir -p $out/command_center_ui
     cp ${./command_center.py} $out/command_center.py
@@ -48,6 +69,64 @@ in
       type = lib.types.str;
       default = "/var/lib/agent-oversight";
       description = "Persistent state directory for budget guardrails and eval history";
+    };
+
+    urgentAlertChannels = {
+      ntfy = {
+        enable = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Send urgent-only push alerts (Needs Approval / Breaker Tripped) to hardened ntfy-sh (:8099).";
+        };
+        url = lib.mkOption {
+          type = lib.types.str;
+          default = "http://127.0.0.1:${toString ntfyPort}/nfp-alerts";
+          description = "Hardened ntfy-sh topic URL on loopback.";
+        };
+        tokenFile = lib.mkOption {
+          type = lib.types.str;
+          default = "";
+          description = "Optional runtime secret file containing ntfy Bearer token.";
+        };
+      };
+
+      matrix = {
+        enable = lib.mkEnableOption "Send urgent-only push alerts to Matrix Synapse (:8008)";
+        homeserverUrl = lib.mkOption {
+          type = lib.types.str;
+          default = "http://127.0.0.1:8008";
+          description = "Matrix Synapse loopback base URL.";
+        };
+        roomId = lib.mkOption {
+          type = lib.types.str;
+          default = "";
+          description = "Target Matrix room ID for urgent approval/breaker alerts.";
+        };
+        accessTokenFile = lib.mkOption {
+          type = lib.types.str;
+          default = "";
+          description = "Runtime secret file containing Matrix access token.";
+        };
+      };
+
+      telegram = {
+        enable = lib.mkEnableOption "Send urgent-only push alerts via Hermes Telegram bridge";
+        endpointUrl = lib.mkOption {
+          type = lib.types.str;
+          default = "";
+          description = "Hermes Telegram bridge or Telegram Bot API sendMessage URL.";
+        };
+        chatId = lib.mkOption {
+          type = lib.types.str;
+          default = "";
+          description = "Target Telegram chat ID.";
+        };
+        tokenFile = lib.mkOption {
+          type = lib.types.str;
+          default = "";
+          description = "Optional runtime secret file containing bridge/bot auth token.";
+        };
+      };
     };
   };
 
@@ -120,6 +199,8 @@ in
           NFP_GATE_BOOKS_ROOT = booksRoot;
           NFP_ALERT_DIR = alertDir;
           NFP_GATE_URL = "https://gate.${tailnetDomain}";
+          NFP_GATE_NTFY_URL = "http://127.0.0.1:${toString ntfyPort}/nfp-alerts";
+          URGENT_ALERT_CHANNELS_JSON = urgentChannelsJson;
           PI_DURABLE_URL = "http://127.0.0.1:${toString (osConfig.layers.layer-71.harness.pi-durable-ts.port or 8089)}";
           GUARDRAILS_URL = "http://127.0.0.1:${toString (osConfig.layers.layer-78.llm-routers.guardrails.port or 4005)}";
           GBRAIN_URL = "http://127.0.0.1:${toString (osConfig.layers.layer-73.memory.gbrain.port or 8012)}";
