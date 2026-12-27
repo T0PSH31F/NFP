@@ -155,9 +155,34 @@ class RuntimeCircuitBreakers:
                     daily_baseline_usd REAL NOT NULL,
                     updated_at REAL NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS global_state (
+                    id INTEGER PRIMARY KEY CHECK (id = 1),
+                    paused INTEGER NOT NULL DEFAULT 0,
+                    pause_reason TEXT,
+                    updated_at REAL NOT NULL
+                );
                 """
             )
             conn.commit()
+
+    def set_global_pause(self, paused: bool, reason: str = "") -> Dict[str, Any]:
+        ts = time.time()
+        with self._connect() as conn:
+            conn.execute(
+                "INSERT OR REPLACE INTO global_state (id, paused, pause_reason, updated_at) VALUES (1, ?, ?, ?);",
+                (1 if paused else 0, reason or None, ts),
+            )
+            conn.commit()
+        return {"paused": bool(paused), "reason": reason or "", "updated_at": ts}
+
+    def get_global_pause(self) -> Tuple[bool, str]:
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT paused, pause_reason FROM global_state WHERE id = 1;"
+            ).fetchone()
+            if not row:
+                return False, ""
+            return bool(row[0]), str(row[1] or "")
 
     def start_session(
         self,
@@ -267,6 +292,14 @@ class RuntimeCircuitBreakers:
         now: Optional[float] = None,
     ) -> Dict[str, Any]:
         """Synchronous inline gate executed BEFORE every LLM call."""
+        paused, pause_reason = self.get_global_pause()
+        if paused:
+            return {
+                "allowed": False,
+                "code": "GLOBAL_PAUSED",
+                "reason": pause_reason or "Fleet globally paused by operator via Command Center",
+                "escalate": True,
+            }
         ts = now if now is not None else time.time()
         with self._connect() as conn:
             row = conn.execute(
@@ -367,6 +400,11 @@ class RuntimeCircuitBreakers:
 
     def set_read_only(self, session_id: str, enabled: bool) -> Dict[str, Any]:
         with self._connect() as conn:
+            exists = conn.execute(
+                "SELECT 1 FROM sessions WHERE session_id = ?;", (session_id,)
+            ).fetchone()
+            if not exists:
+                self.start_session(session_id)
             conn.execute(
                 "UPDATE sessions SET read_only = ? WHERE session_id = ?;",
                 (1 if enabled else 0, session_id),
@@ -385,6 +423,14 @@ class RuntimeCircuitBreakers:
         agent_id: str = "agent",
     ) -> Dict[str, Any]:
         """Synchronous inline gate executed BEFORE every tool call."""
+        paused, pause_reason = self.get_global_pause()
+        if paused and mutating:
+            return {
+                "allowed": False,
+                "code": "GLOBAL_PAUSED",
+                "reason": pause_reason or "Fleet globally paused by operator via Command Center",
+                "escalate": True,
+            }
         with self._connect() as conn:
             row = conn.execute(
                 "SELECT halted, halt_reason, read_only FROM sessions WHERE session_id = ?;",
@@ -502,6 +548,7 @@ class RuntimeCircuitBreakers:
         conn.commit()
 
     def get_status(self) -> Dict[str, Any]:
+        paused, pause_reason = self.get_global_pause()
         with self._connect() as conn:
             halted = conn.execute(
                 "SELECT session_id, halt_reason, spend_usd, cap_usd, steps FROM sessions WHERE halted = 1;"
@@ -509,9 +556,41 @@ class RuntimeCircuitBreakers:
             active = conn.execute(
                 "SELECT COUNT(*) FROM sessions WHERE halted = 0;"
             ).fetchone()[0]
+            all_rows = conn.execute(
+                """
+                SELECT session_id, tier, started_at, spend_usd, cap_usd, steps, max_steps,
+                       halted, halt_reason, read_only
+                FROM sessions
+                ORDER BY started_at DESC LIMIT 50;
+                """
+            ).fetchall()
         return {
-            "status": "ok",
+            "status": "paused" if paused else "ok",
+            "global_paused": paused,
+            "global_pause_reason": pause_reason,
             "active_sessions": active,
+            "policy": {
+                "routine_session_cap_usd": self.policy.routine_session_cap_usd,
+                "deep_session_cap_usd": self.policy.deep_session_cap_usd,
+                "max_override_cap_usd": self.policy.max_override_cap_usd,
+                "velocity_warn_multiplier": self.policy.velocity_warn_multiplier,
+                "velocity_halt_multiplier": self.policy.velocity_halt_multiplier,
+            },
+            "sessions": [
+                {
+                    "session_id": r[0],
+                    "tier": r[1],
+                    "started_at": r[2],
+                    "spend_usd": round(float(r[3]), 4),
+                    "cap_usd": round(float(r[4]), 2),
+                    "steps": int(r[5]),
+                    "max_steps": int(r[6]),
+                    "halted": bool(r[7]),
+                    "halt_reason": r[8] or "",
+                    "read_only": bool(r[9]),
+                }
+                for r in all_rows
+            ],
             "halted_sessions": [
                 {
                     "session_id": r[0],
@@ -717,6 +796,11 @@ def make_middleware_server(
                 self._send(429 if res.get("tripped") else 200, res)
             elif self.path == "/v1/read-only":
                 res = engine.set_read_only(body["session_id"], bool(body.get("enabled", True)))
+                self._send(200, res)
+            elif self.path == "/v1/global-pause":
+                res = engine.set_global_pause(
+                    bool(body.get("paused", True)), str(body.get("reason", ""))
+                )
                 self._send(200, res)
             elif self.path == "/v1/override-cap":
                 res = engine.override_session_cap(

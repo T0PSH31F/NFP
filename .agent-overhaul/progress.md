@@ -40,6 +40,32 @@
 - **(a) Gateway Network Boundary:** Inline circuit-breaker middleware (`:4005`) is exposed strictly on `tailscale0` (`100.64.0.3:4005`) so `sanji` reaches the middleware, while ExtremeRouter (`:20128`) stays bound strictly to loopback (`127.0.0.1:20128`).
 - **(b) AGY Worktree Secret Isolation:** `agy_worktree_adapter.py` excludes proxy overrides and raw host secrets from the isolated git-worktree subprocess environment.
 
+## 2026-12-27 — Phase 3 Complete (Unified Command Center + GBrain 2-Tier Calibre Isolation) — STOPPED FOR REVIEW
+- **Zero File Deletions Enforced:** Zero files deleted (`git diff --diff-filter=D` empty). Superseded UIs cleanly disabled via `enable = false`: `nfp-gate.nix` (`:3103`), `hermes/dashboard.nix` (`:9119` on `luffy`, `sanji`, and `ai-agent` tag default), `jarvis-pwa` (`:8096` on `sanji`), and standalone `nfp-todo-web` (`:8765`, `enableWebUi = false`).
+- **1. Unified Command Center (`luffy:3102` + `gate.nfp.nix` behind Tailscale/Authentik):**
+  - Added zero-dependency RFC 6455 WS module (`layers/70-agents/77-dash-desk-ui/ws_lite.py`), backend (`command_center.py`), and 5 responsive WCAG AA / anti-slop views (`command_center_ui/{index.html,app.css,app.js}`).
+  - Connected upstream to Pi Durable (`:8089/ws`) `hello -> snapshot -> deltas` and served downstream `/ws` + SSE `/api/events` with SQLite WAL `requestId` idempotency across all mutations (`decide_memo`, `steer`, `set_read_only`, `global_pause`, `decide_memory`, `gate` approvals).
+  - Wired `sso.enable = true` + `tailnetName = "gate"` in `agent-oversight.nix` and Authentik `forward_auth` in `layers/20-services/21-networking/nfp-services.nix` (keeping `/health` and `/api/health` reachable for monitoring probes).
+  - Preserved 100% of `nfp-gate` CLI/MCP API routes (KYC checklists, CSRF human-only guard, one-time ephemeral secret pickup, Books outbox) and `/api/file-preview` + `/api/worktree-diff`; retargeted `approval-ui.py`, `approval-ui.nix`, `server-catalog.nix` (`nfp-gate` MCP), and `glados-alert.py` to `:3102`.
+  - Upgraded Pi Durable (`services/pi-durable/src/{hooks,server,index}.ts`) with live `ApprovalDecision` `mode` (`allow`/`deny`/`approve_read_only`), `POST /v1/steer`, `POST /v1/read-only` (without daemon restart), and strict optional-property schema omission fix; upgraded Guardrails (`:4005`, `guardrails.py`) with `POST /v1/global-pause` and session/policy reporting.
+  - Complements `herdr` by surfacing active `herdr`/`tmux` session IDs & copyable attach commands without duplicating live PTY multiplexing.
+- **2. GBrain (`:8012`) 2-Tier Calibre Isolation (Option A — Catalog-Only + On-Demand Deep Read):**
+  - **Footprint Audit (9,489 Calibre Books):**
+    - Source Calibre DB (`/Vegapunk_Records/CalibreLibrary/metadata.db`): `8,433,664` bytes (`8.04 MiB`), `9,489` books.
+    - GBrain staged SQLite DB (`/tmp/gbrain-calibre-staging.sqlite`, migrated from `calibre_books` -> `calibre_catalog`): `9,489` rows, avg `232.2` chars/row, max `3,713` chars, total text `2,202,975` bytes (`2.10 MiB`) — confirmed strictly lightweight metadata-only (zero full-text book dumps).
+    - Exact SQLite table + FTS5 index sizes (`dbstat`): `memories` = `4.91 MiB` (`5,144,576` B), `memories_fts_content` = `3.40 MiB` (`3,567,616` B), `memories_fts_data` = `1.59 MiB` (`1,662,976` B), `sqlite_autoindex_memories_1` = `0.25 MiB` (`258,048` B), `memories_fts_docsize` = `0.13 MiB` (`139,264` B), `memories_fts_idx` = `0.01 MiB` (`12,288` B); total post-migration DB `12,820,480` B (`12.23 MiB`).
+    - Postgres `gbrain` HNSW vector footprint: `0 B` (catalog metadata stays strictly in lightweight SQLite FTS5; `gbrain-db-init` provisions host Postgres `gbrain` DB on first `clan machines update luffy`, and on-demand `calibre_deep` is strictly capped at `200` books LRU).
+  - **Strict Namespace & Dream-Cycle Isolation:** Default `GBrainStore.search` and `SleepConsolidator.run_consolidation` strictly exclude `calibre_catalog`, `calibre_deep`, and `calibre_books`. Added `search_library` (`POST /v1/library/search`) and `deep_index_book(book_id)` (`POST /v1/library/deep-index`, `200`-book LRU cap) to `memory_plane.py` & `gbrain-mcp.py`, plus delta-only `metadata_hash` diff sync in `migrate_calibre_to_gbrain.py`.
+- **3. Phase 3 Verification Receipts:**
+  - `npm --prefix services/pi-durable test` -> **6 / 6 PASS** (`537ms`)
+  - `python3 -m unittest discover -s tests/overhaul -v` -> **57 / 57 PASSED** (`13.438s`, covering WS `hello -> snapshot -> deltas`, `requestId` idempotency, live Pi Durable Memo pause/resume, `/steer`, per-session Read-Only Kill Switch, Global Pause/Resume, KYC ephemeral secret pickup, WCAG AA contrast >= 4.5:1 light/dark, zero em-dash/emoji anti-slop checks, and all 4 GBrain Calibre isolation proofs)
+  - `python3 layers/70-agents/73-memory/migrate_calibre_to_gbrain.py --verify-only --test-fixture` -> **`verified_5_of_5: true` (`calibre_catalog`)**
+  - `python3 layers/70-agents/77-dash-desk-ui/nfp-gate.py --self-test` -> **`SELF_TEST_OK`**
+  - `./layers/00-cyberia/06-scripts/check-ports-drift.sh` -> **`PASS: ports.md and Nix module defaults are aligned.`**
+  - `deadnix --fail` on all modified `.nix` files -> **PASS**
+  - `./layers/00-cyberia/06-scripts/nfp-check.sh eval all` (`luffy` + `sanji`) -> **`==> Evaluation succeeded.`**
+- **Next Gate:** **STOPPED AT END OF PHASE 3.** Awaiting operator review and approval before Phase 4 (stale doc purge + visual Mermaid/SVG architecture suite).
+
 ## 2026-12-27 — Phase 2 Gate Update Complete: Zero Deletions, `herdr` Preserved, Honcho (Layer 2) Optimized
 - **Zero Deletions Enforced:** Every file in `71-harness/`, `72-voice/`, `73-memory/`, `74-ai-infra/`, `75-mcp/`, `79-skills/`, `06-scripts/`, and `01-docs/Clan-Docs/` preserved on disk.
 - **`herdr` Preserved First-Class:** `herdr.nix` remains enabled (`luffy` + desktop hosts) with zero port/service collisions; documented in `AUDIT_AND_ADR.md` as primary live-terminal agent watcher (Command Center `:3102` owns async Memo approvals, governance, `/steer`, and memory diffs).

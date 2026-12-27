@@ -172,11 +172,11 @@
 
   layers.layer-60.gui.security.pentest-containers.enable = true;
 
-  layers.layer-77.dash-desk-ui.jarvis-pwa.enable = true;
-  services.jarvis.pwa.host = "0.0.0.0";
-  networking.firewall.interfaces."tailscale0".allowedTCPPorts = [ 8096 ];
+  # Phase 3: disable redundant UIs cleanly (zero deletions); Unified Command Center runs on luffy:3102 (gate.nfp.nix)
+  layers.layer-77.dash-desk-ui.jarvis-pwa.enable = false;
+  services.jarvis.pwa.enable = lib.mkForce false;
 
-  layers.layer-76.hermes-dashboard.enable = true;
+  layers.layer-76.hermes-dashboard.enable = false;
   layers.layer-76.hermes-live-voice.enable = true;
 
   # Amendment 4: retire broken nfp-jev-classifier (:20127) OpenAI chat proxy; keep jev-engine (:20130)

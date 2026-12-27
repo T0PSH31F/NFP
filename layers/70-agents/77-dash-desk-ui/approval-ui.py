@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-NFP Approval Gate Desktop Pop-up Watcher.
+NFP Unified Command Center Desktop Pop-up & Notification Watcher.
 
-1. Subscribes to nfp-gate SSE stream (http://127.0.0.1:3103/api/events) and
-   immediately opens the focused browser app-mode window on urgent gates or
-   explicit `gate_open` requests (with notify-send cue).
-2. Falls back to watching ~/.local/share/nfp-alerts/pending_approvals/card-*.json
-   and spawns a zenity dialog if nfp-gate is unreachable.
+Subscribes to the Unified Command Center SSE stream (http://127.0.0.1:3102/api/events)
+and immediately opens a focused browser app-mode window on urgent approvals, Pi Durable
+Memo gates, tripped breakers, or explicit `gate_open` requests (with notify-send cue).
+Legacy ~/.local/share/nfp-alerts/pending_approvals polling is retired by default
+(available only via explicit --legacy-poll).
 """
 
 from __future__ import annotations
@@ -28,7 +28,10 @@ PENDING_DIR = ALERT_DIR / "pending_approvals"
 RESOLVED_DIR = ALERT_DIR / "resolved"
 ZENITY_BIN = os.environ.get("ZENITY_BIN", "zenity")
 NOTIFY_BIN = os.environ.get("NOTIFY_SEND_BIN", "notify-send")
-GATE_URL = os.environ.get("NFP_GATE_URL", "http://127.0.0.1:3103").rstrip("/")
+GATE_URL = os.environ.get(
+    "COMMAND_CENTER_URL",
+    os.environ.get("NFP_GATE_URL", "http://127.0.0.1:3102"),
+).rstrip("/")
 POPUP_URGENCIES = {"immediate", "critical", "high"}
 
 
@@ -164,11 +167,11 @@ def sse_listener(seen_popups: set[str], stop_event: threading.Event) -> None:
                         continue
                     etype = ev.get("type")
                     gid = str(ev.get("id") or "")
-                    gurl = str(ev.get("gate_url") or (f"{GATE_URL}/?gate={gid}" if gid else GATE_URL))
+                    gurl = str(ev.get("gate_url") or (f"{GATE_URL}/?view=approvals&gate={gid}" if gid else f"{GATE_URL}/?view=approvals"))
                     urgency = str(ev.get("urgency") or "normal")
                     if etype == "gate_open":
-                        open_gate_window(gurl, title="NFP Gate — Immediate Attention", body=f"Agent opened gate {gid or 'queue'}", urgency="immediate")
-                    elif etype == "action_created" and ev.get("notify", True) and urgency in POPUP_URGENCIES:
+                        open_gate_window(gurl, title="Command Center: Immediate Attention", body=f"Agent opened gate {gid or 'queue'}", urgency="immediate")
+                    elif etype in ("action_created", "memo_created", "breaker_tripped") and ev.get("notify", True) and urgency in POPUP_URGENCIES:
                         if gid and gid in seen_popups:
                             continue
                         if gid:
@@ -181,34 +184,35 @@ def sse_listener(seen_popups: set[str], stop_event: threading.Event) -> None:
                             parts.append(f"{sc} checklist step{'s' if sc != 1 else ''}")
                         if ev.get("what_to_return"):
                             parts.append(f"Provide: {ev['what_to_return']}")
-                        open_gate_window(gurl, title=f"NFP Gate ({urgency.upper()})", body="\n".join(parts)[:300], urgency=urgency)
+                        open_gate_window(gurl, title=f"Command Center ({urgency.upper()})", body="\n".join(parts)[:300], urgency=urgency)
         except Exception as exc:
             print(f"[nfp-approval-ui] SSE reconnect in 3s: {exc}", file=sys.stderr, flush=True)
             time.sleep(3)
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="NFP Approval Gate Desktop Pop-up Watcher")
-    parser.add_argument("--review", action="store_true", help="Open Gate UI or review pending cards now")
-    parser.add_argument("--open", dest="open_id", nargs="?", const="", help="Pop up Gate UI immediately")
+    parser = argparse.ArgumentParser(description="NFP Unified Command Center Desktop Pop-up Watcher")
+    parser.add_argument("--review", action="store_true", help="Open Unified Command Center approval queue now")
+    parser.add_argument("--open", dest="open_id", nargs="?", const="", help="Pop up Command Center immediately")
+    parser.add_argument("--legacy-poll", action="store_true", help="Enable legacy ~/.local/share/nfp-alerts polling fallback")
     args = parser.parse_args()
-    PENDING_DIR.mkdir(parents=True, exist_ok=True)
 
     if args.open_id is not None:
-        url = f"{GATE_URL}/?gate={args.open_id}" if args.open_id else GATE_URL
-        return 0 if open_gate_window(url, title="NFP Gate — Action Required") else 1
+        url = f"{GATE_URL}/?view=approvals&gate={args.open_id}" if args.open_id else f"{GATE_URL}/?view=approvals"
+        return 0 if open_gate_window(url, title="Command Center: Action Required") else 1
 
     if args.review:
-        open_gate_window(GATE_URL, title="NFP Gate — Review Queue")
-        for p in sorted(PENDING_DIR.glob("card-*.json")):
-            if p.stat().st_size == 0:
-                p.unlink(missing_ok=True)
-            else:
-                resolve_card(p, show_card_dialog(p))
+        open_gate_window(f"{GATE_URL}/?view=approvals", title="Command Center: Review Queue")
         return 0
 
     stop = threading.Event()
     seen_popups: set[str] = set()
+    if not args.legacy_poll:
+        # Primary mode: stream Unified Command Center SSE directly (zero legacy directory polling)
+        sse_listener(seen_popups, stop)
+        return 0
+
+    PENDING_DIR.mkdir(parents=True, exist_ok=True)
     t = threading.Thread(target=sse_listener, args=(seen_popups, stop), daemon=True)
     t.start()
 
@@ -219,10 +223,9 @@ def main() -> int:
                 if p.name in seen_cards or p.stat().st_size == 0:
                     continue
                 seen_cards.add(p.name)
-                # Prefer browser Gate UI when reachable; fall back to zenity
                 try:
                     with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(f"{GATE_URL}/api/health", timeout=1.5):
-                        open_gate_window(GATE_URL, title="NFP Gate — New Alert Card", body=p.stem, urgency="high")
+                        open_gate_window(f"{GATE_URL}/?view=approvals", title="Command Center: New Alert Card", body=p.stem, urgency="high")
                 except Exception:
                     resolve_card(p, show_card_dialog(p))
         except Exception as exc:

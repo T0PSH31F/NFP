@@ -35,15 +35,40 @@ let
   contractHostsByIp = mapAttrs (
     _ip: svcs: unique (map (s: "${s.tailnetName}.${tailnetDomain}") svcs)
   ) (groupBy (s: fleetAddresses.${s.host}) servicesWithHostIp);
+  authentikEnabled = config.layers.layer-20.services.auth.authentik.enable or false;
+  authentikPort = config.layers.layer-20.services.auth.authentik.port or 9000;
   contractVirtualHosts = mapAttrs' (
     _name: svc:
     let
       hostDomain = "${svc.tailnetName}.${config.layers.meta.tailnetDomain}";
       tlsDirective = if svc.tls == "headscale" || svc.tls == "internal-ca" then "tls internal" else "";
       siteAddress = if svc.tls == "none" then "http://${hostDomain}" else hostDomain;
+      proxyBlock =
+        if svc.sso.enable && authentikEnabled then
+          ''
+            handle /outpost.goauthentik.io/* {
+              reverse_proxy localhost:${toString authentikPort}
+            }
+            handle /health {
+              reverse_proxy ${svc.bind}:${toString svc.port}
+            }
+            handle /api/health {
+              reverse_proxy ${svc.bind}:${toString svc.port}
+            }
+            handle {
+              forward_auth localhost:${toString authentikPort} {
+                uri /outpost.goauthentik.io/auth/caddy
+                copy_headers X-Authentik-Username X-Authentik-Groups X-Authentik-Entitlements X-Authentik-Email X-Authentik-Name X-Authentik-Uid
+                trusted_proxies private_ranges
+              }
+              reverse_proxy ${svc.bind}:${toString svc.port}
+            }
+          ''
+        else
+          "reverse_proxy ${svc.bind}:${toString svc.port}";
       extraConfigLines = filter (x: x != "") [
         tlsDirective
-        "reverse_proxy ${svc.bind}:${toString svc.port}"
+        proxyBlock
       ];
     in
     nameValuePair siteAddress {

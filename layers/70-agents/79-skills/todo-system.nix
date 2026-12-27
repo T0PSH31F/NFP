@@ -22,5 +22,11 @@
       default = true;
       description = "Rofi + Hermes To-Do system";
     };
+
+    enableWebUi = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Enable standalone nfp-todo-web (:8765); disabled by default as Unified Command Center (:3102) owns todo.md Kanban.";
+    };
   };
 }

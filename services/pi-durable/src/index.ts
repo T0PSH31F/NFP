@@ -5,7 +5,11 @@ import { createModels } from "@earendil-works/pi-ai/models";
 import { openaiProvider } from "@earendil-works/pi-ai/providers/openai";
 import { createRegistry, Harness } from "@earendil-works/pi-durable";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
-import { createApprovalExtension, createObservationMaskingExtension } from "./hooks.js";
+import {
+  createApprovalExtension,
+  createObservationMaskingExtension,
+  createSessionControlState,
+} from "./hooks.js";
 import { startPiDurableServer } from "./server.js";
 import { startTodoWatcher } from "./todo-watcher.js";
 import { createNfpTools } from "./tools.js";
@@ -37,6 +41,7 @@ async function main(): Promise<void> {
   const models = createModels();
   models.setProvider(openaiProvider());
 
+  const controlState = createSessionControlState();
   const registry = createRegistry();
   const { extension: toolsExt } = createNfpTools({
     gbrainUrl,
@@ -45,7 +50,7 @@ async function main(): Promise<void> {
     agyAdapterPath,
   });
   registry.install(toolsExt);
-  registry.install(createApprovalExtension({ commandCenterUrl }));
+  registry.install(createApprovalExtension({ commandCenterUrl, controlState }));
   registry.install(
     createObservationMaskingExtension({
       olderThanTurns: Number(process.env.PI_MASK_OLDER_THAN_TURNS ?? "10"),
@@ -110,6 +115,7 @@ async function main(): Promise<void> {
     context,
     gatewayUrl,
     otelEndpoint,
+    controlState,
     getWatcherStatus: () => watcher.getStatus(),
   });
 

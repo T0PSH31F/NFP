@@ -2,7 +2,13 @@ import http from "node:http";
 import { WebSocketServer, type WebSocket } from "ws";
 import type { Context } from "@earendil-works/chord/context";
 import type { Conversation, Harness } from "@earendil-works/pi-durable";
-import { ApprovalDecision, ApprovalQueueDoc } from "./hooks.js";
+import {
+  ApprovalCard,
+  ApprovalDecision,
+  ApprovalQueueDoc,
+  createSessionControlState,
+  type SessionControlState,
+} from "./hooks.js";
 import { TOOL_REPLAY_AUDIT } from "./tools.js";
 import { ConflictError, putSharedStateOptimistic, readSharedState } from "./state.js";
 
@@ -14,6 +20,7 @@ export interface PiDurableServerOptions {
   readonly context: Context;
   readonly gatewayUrl: string;
   readonly otelEndpoint?: string;
+  readonly controlState?: SessionControlState;
   readonly getWatcherStatus?: () => Record<string, unknown>;
 }
 
@@ -148,6 +155,8 @@ export async function startPiDurableServer(
   opts: PiDurableServerOptions,
 ): Promise<RunningPiDurableServer> {
   const { harness, root, context } = opts;
+  const controlState = opts.controlState ?? createSessionControlState();
+  const idempotencyCache = new Map<string, Record<string, unknown>>();
   const clients = new Set<WebSocket>();
   let seq = 0;
 
@@ -159,6 +168,16 @@ export async function startPiDurableServer(
         ws.send(raw);
       }
     }
+  };
+
+  controlState.onDelta = (op) => {
+    seq += 1;
+    broadcast({
+      type: "deltas",
+      seq,
+      ops: [op],
+      retired: false,
+    });
   };
 
   watch.start(async (call) => {
@@ -173,43 +192,118 @@ export async function startPiDurableServer(
   });
 
   const handleSubmit = async (body: Record<string, unknown>) => {
-    const content = String(body.task ?? body.content ?? "");
+    const content = String(body.task ?? body.content ?? body.instruction ?? "");
     if (!content) throw new Error("Missing task/content");
     const requestId = body.requestId ? String(body.requestId) : undefined;
+    if (requestId && idempotencyCache.has(`submit:${requestId}`)) {
+      return { ...idempotencyCache.get(`submit:${requestId}`)!, idempotentReplay: true };
+    }
     const whenBusy = (body.whenBusy as "followUp" | "steer" | "reject" | undefined) ?? "followUp";
     const submission = await root.submit({ type: "input", content, requestId, whenBusy }, context);
-    void emitOtelSpan(opts.otelEndpoint, "pi.durable.submit", "AGENT", {
+    void emitOtelSpan(opts.otelEndpoint, whenBusy === "steer" ? "pi.durable.steer" : "pi.durable.submit", "AGENT", {
       "submission.id": submission.id,
       "request.id": requestId ?? "",
+      "when.busy": whenBusy,
       "gen_ai.provider.name": "nfp-circuit-breaker",
     });
-    return {
+    const out = {
       status: "accepted",
       submissionId: submission.id,
       requestId: requestId ?? null,
+      whenBusy,
       conversationId: root.id,
+      idempotentReplay: false,
     };
+    if (requestId) idempotencyCache.set(`submit:${requestId}`, out);
+    if (whenBusy === "steer") {
+      controlState.onDelta?.({
+        op: "steer_injected",
+        submissionId: submission.id,
+        conversationId: root.id,
+        content: content.slice(0, 240),
+        requestId: requestId ?? null,
+      });
+    }
+    return out;
   };
 
   const handleDecideMemo = async (taskId: number | string, body: Record<string, unknown>) => {
+    const requestId = body.requestId ? String(body.requestId) : undefined;
+    if (requestId && idempotencyCache.has(`memo:${requestId}`)) {
+      return { ...idempotencyCache.get(`memo:${requestId}`)!, idempotentReplay: true };
+    }
     const numericTaskId = Number(taskId);
     const key = String(body.key ?? "");
-    const allow = Boolean(body.allow);
+    const mode = body.mode ? String(body.mode) : undefined;
+    const allow = mode === "approve_read_only" ? true : Boolean(body.allow);
     const feedback = body.feedback ? String(body.feedback) : undefined;
     const decidedBy = body.decidedBy ? String(body.decidedBy) : "operator";
+    if (mode === "approve_read_only") {
+      controlState.setReadOnly(String(body.sessionId ?? root.id), true);
+    }
+    const signalPayload: { allow: boolean; mode?: string; feedback?: string; decidedBy?: string } = {
+      allow,
+      decidedBy,
+    };
+    if (mode !== undefined) signalPayload.mode = mode;
+    if (feedback !== undefined) signalPayload.feedback = feedback;
     const delivery = await harness.signal(
       numericTaskId as Parameters<Harness["signal"]>[0],
       ApprovalDecision,
       key,
-      { allow, feedback, decidedBy },
+      signalPayload,
       context,
     );
-    return { taskId: numericTaskId, key, delivery, allow };
+    const existing = controlState.cards.get(`${numericTaskId}:${key}`);
+    if (existing) {
+      controlState.recordCard({
+        ...existing,
+        status: !allow ? "denied" : mode === "approve_read_only" ? "approved_read_only" : "approved",
+        feedback: feedback ?? existing.feedback,
+      });
+    }
+    const out = {
+      taskId: numericTaskId,
+      key,
+      delivery,
+      allow,
+      mode: mode ?? (allow ? "allow" : "deny"),
+      requestId: requestId ?? null,
+      idempotentReplay: false,
+    };
+    if (requestId) idempotencyCache.set(`memo:${requestId}`, out);
+    return out;
   };
 
-  const listMemos = async () => {
+  const handleSetReadOnly = (body: Record<string, unknown>) => {
+    const requestId = body.requestId ? String(body.requestId) : undefined;
+    if (requestId && idempotencyCache.has(`ro:${requestId}`)) {
+      return { ...idempotencyCache.get(`ro:${requestId}`)!, idempotentReplay: true };
+    }
+    const sessionId = String(body.sessionId ?? root.id);
+    const enabled = Boolean(body.enabled);
+    controlState.setReadOnly(sessionId, enabled);
+    const out = {
+      sessionId,
+      readOnly: enabled,
+      readOnlySessions: Array.from(controlState.readOnlySessions),
+      requestId: requestId ?? null,
+      idempotentReplay: false,
+    };
+    if (requestId) idempotencyCache.set(`ro:${requestId}`, out);
+    return out;
+  };
+
+  const listMemos = async (): Promise<ApprovalCard[]> => {
     const doc = await harness.snapshot(ApprovalQueueDoc, context);
-    return Object.values(doc?.cards ?? {});
+    const merged = new Map<string, ApprovalCard>();
+    for (const card of Object.values(doc?.cards ?? {})) {
+      merged.set(`${card.taskId}:${card.key}`, card);
+    }
+    for (const [k, card] of controlState.cards.entries()) {
+      merged.set(k, card);
+    }
+    return Array.from(merged.values());
   };
 
   const server = http.createServer(async (req, res) => {
@@ -242,6 +336,27 @@ export async function startPiDurableServer(
 
       if (method === "GET" && url.pathname === "/v1/memos") {
         sendJson(res, 200, { memos: await listMemos() });
+        return;
+      }
+
+      if (method === "GET" && url.pathname === "/v1/read-only") {
+        sendJson(res, 200, {
+          conversationId: root.id,
+          readOnlySessions: Array.from(controlState.readOnlySessions),
+        });
+        return;
+      }
+
+      if (method === "POST" && url.pathname === "/v1/read-only") {
+        const body = await readJsonBody(req);
+        sendJson(res, 200, handleSetReadOnly(body));
+        return;
+      }
+
+      if (method === "POST" && url.pathname === "/v1/steer") {
+        const body = await readJsonBody(req);
+        const result = await handleSubmit({ ...body, whenBusy: "steer" });
+        sendJson(res, 200, result);
         return;
       }
 
@@ -381,8 +496,10 @@ export async function startPiDurableServer(
       JSON.stringify({
         type: "snapshot",
         seq,
+        conversationId: root.id,
         view: watch.value,
         memos: await listMemos(),
+        readOnlySessions: Array.from(controlState.readOnlySessions),
         replayAudit: TOOL_REPLAY_AUDIT,
       }),
     );
@@ -395,8 +512,14 @@ export async function startPiDurableServer(
         if (op === "submit") {
           const res = await handleSubmit({ ...msg, requestId });
           ws.send(JSON.stringify({ type: "ack", requestId, ok: true, result: res }));
+        } else if (op === "steer") {
+          const res = await handleSubmit({ ...msg, whenBusy: "steer", requestId });
+          ws.send(JSON.stringify({ type: "ack", requestId, ok: true, result: res }));
+        } else if (op === "set_read_only") {
+          const res = handleSetReadOnly({ ...msg, requestId });
+          ws.send(JSON.stringify({ type: "ack", requestId, ok: true, result: res }));
         } else if (op === "decide_memo") {
-          const res = await handleDecideMemo(Number(msg.taskId ?? 0), msg);
+          const res = await handleDecideMemo(Number(msg.taskId ?? 0), { ...msg, requestId });
           ws.send(JSON.stringify({ type: "ack", requestId, ok: true, result: res }));
         } else if (op === "state_put") {
           try {

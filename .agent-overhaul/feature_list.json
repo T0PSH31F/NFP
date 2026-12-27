@@ -186,8 +186,8 @@
         "Direct bidirectional bridge to Pi Durable Memos (Approve, Reject with Feedback, Edit Args, Approve Read-Only), mid-flight /steer injection, and per-session Read-Only Tool Kill Switch without daemon restart",
         "Aggregates Ambient Agent Inbox, Circuit-Breaker & Budget Velocity state (2.5x/5x), Memory Write-Approval queue, and Git diff previews"
       ],
-      "verification_command": "python3 -m unittest discover -s tests/overhaul -p 'test_command_center_ws.py' -v",
-      "status": "pending"
+      "verification_command": "python3 -m unittest discover -s tests/overhaul -p 'test_command_center_ws.py' -v && python3 -m unittest discover -s tests/overhaul -p 'test_gbrain_calibre_isolation.py' -v",
+      "status": "verified"
     },
     {
       "id": "p3-unified-command-center-ui-and-watcher",
@@ -199,8 +199,8 @@
         "Desktop approval-ui.py retargeted to Command Center stream; legacy ~/.local/share/nfp-alerts polling & jarvis-pwa (:8096) cleanly retired",
         "Anti-slop & WCAG AA human accessibility contrast/keyboard checks pass"
       ],
-      "verification_command": "python3 -m unittest discover -s tests/overhaul -p 'test_command_center_ui.py' -v && ./layers/00-cyberia/06-scripts/nfp-check.sh eval",
-      "status": "pending"
+      "verification_command": "python3 -m unittest discover -s tests/overhaul -p 'test_command_center_ui.py' -v && ./layers/00-cyberia/06-scripts/nfp-check.sh eval all",
+      "status": "verified"
     },
     {
       "id": "p4-stale-doc-cleanup-and-visual-architecture",

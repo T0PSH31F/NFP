@@ -11,15 +11,72 @@ import {
   type JsonObject,
 } from "@earendil-works/pi-durable";
 import type { Message } from "@earendil-works/pi-ai";
-import { isHighImpactToolCall } from "./tools.js";
+import { isHighImpactToolCall, TOOL_REPLAY_AUDIT } from "./tools.js";
 
 export const APPROVAL_TTL_MS = 24 * 60 * 60 * 1000;
+
+const SECRET_ARG_KEY_RE = /(secret|token|password|api.?key|private.?key|mnemonic|seed|authorization|cookie)/i;
+
+export function sanitizeArgsPreview(args: Record<string, unknown>, maxLen = 320): string {
+  const clean: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(args)) {
+    if (SECRET_ARG_KEY_RE.test(k)) {
+      clean[k] = "[REDACTED]";
+    } else if (typeof v === "string" && /(sk-[A-Za-z0-9]{12,}|ghp_[A-Za-z0-9]{12,}|Bearer\s+\S+)/i.test(v)) {
+      clean[k] = "[REDACTED_SECRET]";
+    } else {
+      clean[k] = v;
+    }
+  }
+  return JSON.stringify(clean).slice(0, maxLen);
+}
+
+export interface SessionControlState {
+  readonly readOnlySessions: Set<string>;
+  readonly cards: Map<string, ApprovalCard>;
+  onDelta?: (op: Record<string, unknown>) => void;
+  isReadOnly(sessionId: string): boolean;
+  setReadOnly(sessionId: string, enabled: boolean): boolean;
+  recordCard(card: ApprovalCard): void;
+}
+
+export function createSessionControlState(): SessionControlState {
+  const readOnlySessions = new Set<string>();
+  const cards = new Map<string, ApprovalCard>();
+  const state: SessionControlState = {
+    readOnlySessions,
+    cards,
+    isReadOnly(sessionId: string): boolean {
+      return (
+        readOnlySessions.has(sessionId) ||
+        readOnlySessions.has("default") ||
+        readOnlySessions.has("*")
+      );
+    },
+    setReadOnly(sessionId: string, enabled: boolean): boolean {
+      const sid = String(sessionId || "default");
+      if (enabled) {
+        readOnlySessions.add(sid);
+      } else {
+        readOnlySessions.delete(sid);
+      }
+      state.onDelta?.({ op: "read_only_toggled", sessionId: sid, enabled });
+      return enabled;
+    },
+    recordCard(card: ApprovalCard): void {
+      cards.set(`${card.taskId}:${card.key}`, card);
+      state.onDelta?.({ op: "memo_card", card });
+    },
+  };
+  return state;
+}
 
 export const ApprovalDecision = defineSignal({
   name: "nfp.approval.decision",
   version: 1,
   schema: obj({
     allow: bool(),
+    mode: opt(str()),
     feedback: opt(str()),
     decidedBy: opt(str()),
   }),
@@ -30,7 +87,7 @@ export interface ApprovalCard extends JsonObject {
   key: string;
   toolName: string;
   argsPreview: string;
-  status: "pending" | "approved" | "denied" | "expired";
+  status: "pending" | "approved" | "approved_read_only" | "denied" | "expired";
   createdAt: number;
   until: number;
   feedback: string;
@@ -65,12 +122,14 @@ function canonicalDigest(toolName: string, args: Record<string, unknown>): strin
 export interface ApprovalExtensionOptions {
   readonly commandCenterUrl?: string;
   readonly ttlMs?: number;
+  readonly controlState?: SessionControlState;
   readonly onCard?: (card: ApprovalCard) => void | Promise<void>;
   readonly predicate?: (toolName: string, args: Record<string, unknown>) => boolean;
 }
 
 /**
- * Memo Approval Hook:
+ * Memo Approval Hook + Per-Session Read-Only Tool Kill Switch:
+ * - Immediately blocks mutating/unsafe tools when Read-Only Kill Switch is active (no daemon restart).
  * - Intercepts high-impact tools in `beforeTool`.
  * - Computes a deterministic digest key over (toolName, canonical args).
  * - Uses `api.memo(...)` so the first-committed deadline & card emission win across restarts/wakes.
@@ -79,6 +138,7 @@ export interface ApprovalExtensionOptions {
 export function createApprovalExtension(opts: ApprovalExtensionOptions = {}): Extension {
   const ttlMs = opts.ttlMs ?? APPROVAL_TTL_MS;
   const shouldGate = opts.predicate ?? isHighImpactToolCall;
+  const controlState = opts.controlState;
 
   return defineExtension({
     name: "nfp-memo-approval-gate",
@@ -86,30 +146,45 @@ export function createApprovalExtension(opts: ApprovalExtensionOptions = {}): Ex
       hook(ToolTask, {
         beforeTool: async (call, api, context) => {
           const args = (call.arguments ?? {}) as Record<string, unknown>;
+          const audit = TOOL_REPLAY_AUDIT[call.name];
+          const isSafeReadOnly = audit?.replay === "safe";
+          const sessionKey = String(api.conversationId ?? "default");
+
+          if (controlState && controlState.isReadOnly(sessionKey) && !isSafeReadOnly) {
+            return {
+              block: `Mutating tool '${call.name}' blocked by active per-session Read-Only Tool Kill Switch (${sessionKey})`,
+            };
+          }
+
           if (!shouldGate(call.name, args)) return undefined;
 
           const key = canonicalDigest(call.name, args);
           const state = await api.readSignal(ApprovalDecision, key, context);
           const until = await api.memo(`approvals.until.${key}`, api.now() + ttlMs, context);
 
+          const decisionMode = state?.kind === "value" ? state.value.mode : undefined;
           const card: ApprovalCard = {
             taskId: api.taskId,
             key,
             toolName: call.name,
-            argsPreview: JSON.stringify(args).slice(0, 320),
+            argsPreview: sanitizeArgsPreview(args),
             status:
               state === undefined
                 ? "pending"
                 : state.kind === "expired"
                   ? "expired"
-                  : state.value.allow
-                    ? "approved"
-                    : "denied",
+                  : !state.value.allow
+                    ? "denied"
+                    : decisionMode === "approve_read_only"
+                      ? "approved_read_only"
+                      : "approved",
             createdAt: await api.memo(`approvals.created.${key}`, api.now(), context),
             until,
             feedback:
               state?.kind === "value" && state.value.feedback ? state.value.feedback : "",
           };
+
+          controlState?.recordCard(card);
 
           const notified = await api.memo(`approvals.notified.${key}`, false, context);
           if (state === undefined && !notified) {
@@ -138,6 +213,14 @@ export function createApprovalExtension(opts: ApprovalExtensionOptions = {}): Ex
                 ? `Approval denied for ${call.name}: ${state.value.feedback}`
                 : `Approval denied for ${call.name} (${key})`,
             };
+          }
+          if (decisionMode === "approve_read_only") {
+            controlState?.setReadOnly(sessionKey, true);
+            if (!isSafeReadOnly) {
+              return {
+                block: `Approved Read-Only for session ${sessionKey}: mutating tool '${call.name}' skipped while Read-Only Tool Kill Switch is armed`,
+              };
+            }
           }
           return undefined;
         },

@@ -143,7 +143,7 @@ def dispatch_alert(
     if action.strip() or blocker or risk in ("high", "critical"):
         import urllib.request
 
-        gate_base = os.environ.get("NFP_GATE_URL", "http://127.0.0.1:3103").rstrip("/")
+        gate_base = os.environ.get("NFP_GATE_URL", "http://127.0.0.1:3102").rstrip("/")
         payload = json.dumps({
             "title": title,
             "type": "approval" if (blocker or risk in ("high", "critical")) else "manual",

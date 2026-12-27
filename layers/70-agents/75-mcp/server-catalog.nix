@@ -445,10 +445,10 @@ in
           ];
           env = {
             NFP_GATE_URL =
-              if (config.layers.layer-77.nfp-gate.enable or false) then
-                "http://127.0.0.1:${toString (config.layers.layer-77.nfp-gate.port or 3103)}"
+              if (config.layers.layer-77.agent-oversight.enable or false) then
+                "http://127.0.0.1:${toString (config.layers.layer-77.agent-oversight.port or 3102)}"
               else
-                "http://${config.layers.meta.fleetAddresses.luffy or "luffy.nfp.nix"}:3103";
+                "http://${config.layers.meta.fleetAddresses.luffy or "luffy.nfp.nix"}:3102";
           };
           domain = "decision";
           risk = "write";

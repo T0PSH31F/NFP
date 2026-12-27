@@ -52,6 +52,11 @@ MAX_MEMORY_MD_CHARS = 2200
 MAX_USER_MD_CHARS = 1375
 MAX_CORE_PREFIX_TOKENS = 1500
 
+CALIBRE_CATALOG_COLLECTION = "calibre_catalog"
+CALIBRE_DEEP_COLLECTION = "calibre_deep"
+CALIBRE_ISOLATED_COLLECTIONS = ("calibre_catalog", "calibre_deep", "calibre_books")
+CALIBRE_DEEP_LRU_CAP = 200
+
 # ── Layer 4 Prompt-Injection / Untrusted Automated Write Patterns ─────────────
 _URL_RE = re.compile(r"\b(?:https?|ftp|file)://\S+|data:text/html", re.I)
 _CODE_BLOCK_RE = re.compile(r"```|\$\([^)]+\)|`[^`]{4,}`")
@@ -433,9 +438,33 @@ class GBrainStore:
                     status TEXT NOT NULL DEFAULT 'pending',
                     created_at TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS calibre_deep_lru (
+                    book_id TEXT PRIMARY KEY,
+                    title TEXT NOT NULL,
+                    chunk_count INTEGER NOT NULL DEFAULT 0,
+                    bytes_indexed INTEGER NOT NULL DEFAULT 0,
+                    indexed_at TEXT NOT NULL,
+                    last_accessed_at TEXT NOT NULL
+                );
                 """
             )
             conn.commit()
+
+    def migrate_legacy_calibre_namespace(self) -> int:
+        """Move legacy 'calibre_books' rows into dedicated 'calibre_catalog' namespace."""
+        with self._connect() as conn:
+            cur = conn.execute(
+                "UPDATE memories SET collection = ? WHERE collection = 'calibre_books';",
+                (CALIBRE_CATALOG_COLLECTION,),
+            )
+            moved = cur.rowcount
+            if moved > 0:
+                conn.execute(
+                    "UPDATE memories_fts SET collection = ? WHERE collection = 'calibre_books';",
+                    (CALIBRE_CATALOG_COLLECTION,),
+                )
+            conn.commit()
+        return moved
 
     def write_memory(
         self,
@@ -553,6 +582,284 @@ class GBrainStore:
         res["staged_id"] = staged_id
         return res
 
+    def reject_staged_write(self, staged_id: str, reason: str = "") -> Dict[str, Any]:
+        with self._connect() as conn:
+            cur = conn.execute(
+                "UPDATE staged_writes SET status = 'rejected' WHERE staged_id = ? AND status = 'pending';",
+                (staged_id,),
+            )
+            conn.commit()
+        if cur.rowcount == 0:
+            return {"rejected": False, "error": "staged_id not found or already resolved"}
+        return {"rejected": True, "staged_id": staged_id, "reason": reason}
+
+    def list_staged_writes(self, status: Optional[str] = "pending", limit: int = 50) -> List[Dict[str, Any]]:
+        with self._connect() as conn:
+            if status:
+                rows = conn.execute(
+                    """
+                    SELECT staged_id, scope, collection, title, content, provenance_json,
+                           rejection_reasons_json, status, created_at
+                    FROM staged_writes WHERE status = ?
+                    ORDER BY created_at DESC LIMIT ?;
+                    """,
+                    (status, limit),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    """
+                    SELECT staged_id, scope, collection, title, content, provenance_json,
+                           rejection_reasons_json, status, created_at
+                    FROM staged_writes
+                    ORDER BY created_at DESC LIMIT ?;
+                    """,
+                    (limit,),
+                ).fetchall()
+        return [
+            {
+                "staged_id": r[0],
+                "scope": r[1],
+                "collection": r[2],
+                "title": r[3],
+                "content": r[4],
+                "provenance": json.loads(r[5]),
+                "reasons": json.loads(r[6]),
+                "status": r[7],
+                "created_at": r[8],
+            }
+            for r in rows
+        ]
+
+    def corpus_stats(self) -> Dict[str, Any]:
+        with self._connect() as conn:
+            by_col = dict(
+                conn.execute(
+                    "SELECT collection, COUNT(*) FROM memories WHERE superseded_by IS NULL GROUP BY collection;"
+                ).fetchall()
+            )
+            by_scope = dict(
+                conn.execute(
+                    "SELECT scope, COUNT(*) FROM memories WHERE superseded_by IS NULL GROUP BY scope;"
+                ).fetchall()
+            )
+            total_all = conn.execute("SELECT COUNT(*) FROM memories;").fetchone()[0]
+            deep_books = conn.execute("SELECT COUNT(*) FROM calibre_deep_lru;").fetchone()[0]
+            deep_chunks = conn.execute(
+                "SELECT COUNT(*) FROM memories WHERE collection = ? AND superseded_by IS NULL;",
+                (CALIBRE_DEEP_COLLECTION,),
+            ).fetchone()[0]
+        calibre_catalog_count = int(by_col.get(CALIBRE_CATALOG_COLLECTION, 0)) + int(by_col.get("calibre_books", 0))
+        project_total = sum(
+            int(cnt) for col, cnt in by_col.items() if col not in CALIBRE_ISOLATED_COLLECTIONS
+        )
+        sqlite_bytes = self.db_path.stat().st_size if self.db_path.is_file() else 0
+        report_path = self.db_path.parent / "last_consolidation.json"
+        last_report = None
+        if report_path.is_file():
+            try:
+                last_report = json.loads(report_path.read_text(encoding="utf-8"))
+            except Exception:
+                last_report = None
+        return {
+            "total_memories": total_all,
+            "project_memories": project_total,
+            "by_collection": by_col,
+            "by_scope": by_scope,
+            "calibre_catalog_count": calibre_catalog_count,
+            "calibre_books": calibre_catalog_count,
+            "calibre_deep_books": int(deep_books),
+            "calibre_deep_chunks": int(deep_chunks),
+            "calibre_deep_lru_cap": CALIBRE_DEEP_LRU_CAP,
+            "sqlite_bytes": sqlite_bytes,
+            "metrics": self.contradiction_metrics(),
+            "last_consolidation": last_report,
+        }
+
+    def search_library(self, query: str, limit: int = 10) -> List[Dict[str, Any]]:
+        """Fast metadata, author, tag, and synopsis search strictly over calibre_catalog."""
+        self.migrate_legacy_calibre_namespace()
+        return self.search(
+            query,
+            agent_id="library-reader",
+            include_private=False,
+            collection=CALIBRE_CATALOG_COLLECTION,
+            limit=limit,
+        )
+
+    def _evict_calibre_deep_lru(self, lru_cap: int) -> List[str]:
+        evicted: List[str] = []
+        cap = max(1, int(lru_cap))
+        with self._connect() as conn:
+            total = conn.execute("SELECT COUNT(*) FROM calibre_deep_lru;").fetchone()[0]
+            overflow = total - cap
+            if overflow <= 0:
+                return evicted
+            victims = conn.execute(
+                "SELECT book_id FROM calibre_deep_lru ORDER BY last_accessed_at ASC, rowid ASC LIMIT ?;",
+                (overflow,),
+            ).fetchall()
+            for (bid,) in victims:
+                evicted.append(str(bid))
+                chunk_ids = [
+                    r[0]
+                    for r in conn.execute(
+                        "SELECT id FROM memories WHERE collection = ? AND json_extract(metadata_json, '$.book_id') = ?;",
+                        (CALIBRE_DEEP_COLLECTION, str(bid)),
+                    ).fetchall()
+                ]
+                for cid in chunk_ids:
+                    conn.execute("DELETE FROM memories_fts WHERE id = ?;", (cid,))
+                    conn.execute("DELETE FROM memories WHERE id = ?;", (cid,))
+                conn.execute("DELETE FROM calibre_deep_lru WHERE book_id = ?;", (str(bid),))
+            conn.commit()
+        return evicted
+
+    def deep_index_book(
+        self,
+        book_id: str,
+        *,
+        text_content: Optional[str] = None,
+        title: str = "",
+        calibre_library_dir: Optional[Path] = None,
+        chunk_chars: int = 1200,
+        max_chunks: int = 40,
+        lru_cap: int = CALIBRE_DEEP_LRU_CAP,
+    ) -> Dict[str, Any]:
+        """
+        Lazy on-demand full-text chunking into bounded `calibre_deep` namespace.
+        Enforces strict LRU cap (default 200 books) so RAM & disk stay flat.
+        """
+        bid = str(book_id).strip()
+        if not bid:
+            raise ValueError("book_id is required")
+        now = datetime.now(timezone.utc).isoformat()
+
+        # Check if already deep-indexed -> touch LRU timestamp & return
+        with self._connect() as conn:
+            existing = conn.execute(
+                "SELECT title, chunk_count, bytes_indexed, indexed_at FROM calibre_deep_lru WHERE book_id = ?;",
+                (bid,),
+            ).fetchone()
+            if existing and text_content is None:
+                conn.execute(
+                    "UPDATE calibre_deep_lru SET last_accessed_at = ? WHERE book_id = ?;",
+                    (now, bid),
+                )
+                conn.commit()
+                return {
+                    "ok": True,
+                    "book_id": bid,
+                    "title": existing[0],
+                    "namespace": CALIBRE_DEEP_COLLECTION,
+                    "cached": True,
+                    "chunk_count": int(existing[1]),
+                    "bytes_indexed": int(existing[2]),
+                    "evicted_book_ids": [],
+                    "lru_cap": int(lru_cap),
+                }
+
+        resolved_title = title
+        raw_text = text_content
+        if raw_text is None:
+            # Look up catalog entry metadata if available
+            with self._connect() as conn:
+                cat_row = conn.execute(
+                    """
+                    SELECT title, content, metadata_json FROM memories
+                    WHERE collection IN (?, 'calibre_books')
+                      AND (json_extract(metadata_json, '$.calibre_id') = ?
+                           OR CAST(json_extract(metadata_json, '$.calibre_id') AS TEXT) = ?
+                           OR id = ?)
+                    LIMIT 1;
+                    """,
+                    (CALIBRE_CATALOG_COLLECTION, bid, bid, bid),
+                ).fetchone()
+            if cat_row:
+                resolved_title = resolved_title or str(cat_row[0])
+                raw_text = str(cat_row[1])
+                if calibre_library_dir and calibre_library_dir.is_dir():
+                    meta = json.loads(cat_row[2] or "{}")
+                    rel_path = meta.get("file_path")
+                    if rel_path:
+                        cand = (calibre_library_dir / rel_path).resolve()
+                        if cand.is_file() and cand.suffix.lower() in (".txt", ".md", ".html", ".htm"):
+                            raw_text = cand.read_text(encoding="utf-8", errors="replace")[: chunk_chars * max_chunks]
+            else:
+                return {"ok": False, "error": f"book_id '{bid}' not found in calibre_catalog and no text_content supplied"}
+
+        resolved_title = resolved_title or f"Book {bid}"
+        cleaned = " ".join(str(raw_text).split())
+        if not cleaned:
+            cleaned = resolved_title
+
+        step = max(200, int(chunk_chars))
+        chunks = [cleaned[i : i + step] for i in range(0, len(cleaned), step)][:max_chunks]
+
+        # Clear any prior chunks for this book_id before re-indexing
+        with self._connect() as conn:
+            old_ids = [
+                r[0]
+                for r in conn.execute(
+                    "SELECT id FROM memories WHERE collection = ? AND json_extract(metadata_json, '$.book_id') = ?;",
+                    (CALIBRE_DEEP_COLLECTION, bid),
+                ).fetchall()
+            ]
+            for cid in old_ids:
+                conn.execute("DELETE FROM memories_fts WHERE id = ?;", (cid,))
+                conn.execute("DELETE FROM memories WHERE id = ?;", (cid,))
+            conn.commit()
+
+        chunk_ids: List[str] = []
+        for idx, chunk in enumerate(chunks):
+            # Lightweight deterministic 16-dim feature vector signature (zero external embedding bloat)
+            digest = hashlib.sha256(chunk.encode("utf-8")).digest()
+            vec = [round((b / 255.0) * 2.0 - 1.0, 4) for b in digest[:16]]
+            prov = Provenance(
+                writer="gbrain_deep_index_book",
+                timestamp=now,
+                prompt_hash=hashlib.sha256(f"deep:{bid}:{idx}".encode("utf-8")).hexdigest()[:16],
+                source_uri=f"calibre://book/{bid}#chunk={idx}",
+            )
+            res = self.write_memory(
+                scope="shared",
+                content=chunk,
+                provenance=prov,
+                collection=CALIBRE_DEEP_COLLECTION,
+                title=f"{resolved_title} [chunk {idx + 1}/{len(chunks)}]",
+                tags=["calibre-deep", f"book:{bid}"],
+                metadata={"book_id": bid, "chunk_index": idx, "chunk_total": len(chunks), "embedding_sig": vec},
+                approved_by_human=True,
+            )
+            if res.get("admitted"):
+                chunk_ids.append(str(res["id"]))
+
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT OR REPLACE INTO calibre_deep_lru
+                (book_id, title, chunk_count, bytes_indexed, indexed_at, last_accessed_at)
+                VALUES (?, ?, ?, ?, ?, ?);
+                """,
+                (bid, resolved_title, len(chunk_ids), len(cleaned.encode("utf-8")), now, now),
+            )
+            conn.commit()
+
+        evicted = self._evict_calibre_deep_lru(lru_cap)
+        with self._connect() as conn:
+            active_deep_books = conn.execute("SELECT COUNT(*) FROM calibre_deep_lru;").fetchone()[0]
+        return {
+            "ok": True,
+            "book_id": bid,
+            "title": resolved_title,
+            "namespace": CALIBRE_DEEP_COLLECTION,
+            "cached": False,
+            "chunk_count": len(chunk_ids),
+            "bytes_indexed": len(cleaned.encode("utf-8")),
+            "active_deep_books": int(active_deep_books),
+            "lru_cap": int(lru_cap),
+            "evicted_book_ids": evicted,
+        }
+
     def search(
         self,
         query: str,
@@ -585,6 +892,11 @@ class GBrainStore:
         if collection:
             sql += " AND m.collection = ?"
             params.append(collection)
+        else:
+            # Strict 2-tier isolation: default project/world searches exclude calibre_catalog & calibre_deep
+            iso_ph = ",".join("?" for _ in CALIBRE_ISOLATED_COLLECTIONS)
+            sql += f" AND m.collection NOT IN ({iso_ph})"
+            params.extend(CALIBRE_ISOLATED_COLLECTIONS)
         if not include_superseded:
             sql += " AND m.superseded_by IS NULL"
         sql += " ORDER BY score LIMIT ?;"
@@ -611,10 +923,15 @@ class GBrainStore:
         ]
 
     def contradiction_metrics(self) -> Dict[str, Any]:
+        iso_ph = ",".join("?" for _ in CALIBRE_ISOLATED_COLLECTIONS)
         with self._connect() as conn:
-            total = conn.execute("SELECT COUNT(*) FROM memories WHERE scope = 'shared';").fetchone()[0]
+            total = conn.execute(
+                f"SELECT COUNT(*) FROM memories WHERE scope = 'shared' AND collection NOT IN ({iso_ph});",
+                CALIBRE_ISOLATED_COLLECTIONS,
+            ).fetchone()[0]
             superseded = conn.execute(
-                "SELECT COUNT(*) FROM memories WHERE scope = 'shared' AND superseded_by IS NOT NULL;"
+                f"SELECT COUNT(*) FROM memories WHERE scope = 'shared' AND superseded_by IS NOT NULL AND collection NOT IN ({iso_ph});",
+                CALIBRE_ISOLATED_COLLECTIONS,
             ).fetchone()[0]
             pending = conn.execute(
                 "SELECT COUNT(*) FROM staged_writes WHERE status = 'pending';"
@@ -641,13 +958,16 @@ class SleepConsolidator:
         self.vault_dir.mkdir(parents=True, exist_ok=True)
         metrics = self.store.contradiction_metrics()
 
+        iso_ph = ",".join("?" for _ in CALIBRE_ISOLATED_COLLECTIONS)
         with self.store._connect() as conn:
             rows = conn.execute(
-                """
+                f"""
                 SELECT title, content, timestamp FROM memories
                 WHERE scope = 'shared' AND superseded_by IS NULL
+                  AND collection NOT IN ({iso_ph})
                 ORDER BY timestamp DESC LIMIT 25;
-                """
+                """,
+                CALIBRE_ISOLATED_COLLECTIONS,
             ).fetchall()
 
         lines = ["# Core Consolidated Memory", ""]
@@ -691,6 +1011,12 @@ class SleepConsolidator:
                     capture_output=True,
                 )
                 report["git_committed"] = True
+        try:
+            report_path = self.store.db_path.parent / "last_consolidation.json"
+            report_path.parent.mkdir(parents=True, exist_ok=True)
+            report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        except OSError:
+            pass
         return report
 
 
@@ -726,6 +1052,10 @@ def serve_http(db_path: Path, vault_dir: Path, host: str = "127.0.0.1", port: in
                 self._send(200, dataclasses.asdict(prefix))
             elif self.path == "/v1/metrics":
                 self._send(200, store.contradiction_metrics())
+            elif self.path == "/v1/stats":
+                self._send(200, store.corpus_stats())
+            elif self.path == "/v1/staged-writes":
+                self._send(200, {"staged_writes": store.list_staged_writes(status="pending")})
             else:
                 self._send(404, {"error": "Not found"})
 
@@ -740,6 +1070,20 @@ def serve_http(db_path: Path, vault_dir: Path, host: str = "127.0.0.1", port: in
                     limit=int(body.get("limit", 5)),
                 )
                 self._send(200, {"hits": hits})
+            elif self.path == "/v1/library/search":
+                hits = store.search_library(
+                    body.get("query", ""),
+                    limit=int(body.get("limit", 10)),
+                )
+                self._send(200, {"namespace": CALIBRE_CATALOG_COLLECTION, "hits": hits})
+            elif self.path == "/v1/library/deep-index":
+                res = store.deep_index_book(
+                    str(body.get("book_id", "")),
+                    text_content=body.get("text"),
+                    title=str(body.get("title", "")),
+                    lru_cap=int(body.get("lru_cap", CALIBRE_DEEP_LRU_CAP)),
+                )
+                self._send(200 if res.get("ok") else 404, res)
             elif self.path == "/v1/write":
                 prov = Provenance(
                     writer=body.get("writer", ""),
@@ -761,6 +1105,15 @@ def serve_http(db_path: Path, vault_dir: Path, host: str = "127.0.0.1", port: in
                 self._send(200 if res["admitted"] else 403, res)
             elif self.path == "/v1/consolidate":
                 self._send(200, consolidator.run_consolidation(git_commit=True))
+            elif self.path == "/v1/staged-writes/decide":
+                sid = str(body.get("staged_id", ""))
+                decision = str(body.get("decision", "reject")).lower()
+                if decision == "approve":
+                    res = store.approve_staged_write(sid)
+                    self._send(200 if res.get("approved") else 404, res)
+                else:
+                    res = store.reject_staged_write(sid, reason=str(body.get("reason", "")))
+                    self._send(200 if res.get("rejected") else 404, res)
             else:
                 self._send(404, {"error": "Not found"})
 

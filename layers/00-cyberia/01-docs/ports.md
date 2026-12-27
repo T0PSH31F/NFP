@@ -39,8 +39,8 @@
 | **3099** | Mission Control        | luffy  | `layers/70-agents/76-orchestrators/mission-control.nix` | Fleet Agent Control Dashboard (clients on `sanji`) |
 | **3100** | Loki                   | luffy  | `layers/20-services/26-monitoring/monitoring.nix` | Log Aggregation Backend         |
 | **3101** | Paperclip              | luffy  | `layers/70-agents/76-orchestrators/paperclip.nix` | Multi-agent Task Queue Engine (clients on `sanji`) |
-| **3102** | Agent Oversight        | luffy  | `layers/70-agents/77-dash-desk-ui/agent-oversight.nix` | Live Agent Tasks, Evals & Token Spend Console |
-| **3103** | NFP Gate               | luffy  | `layers/70-agents/77-dash-desk-ui/nfp-gate.nix` | Fleet-wide Human Review, KYC & Approval Gate WebUI (`gate.nfp.nix`) |
+| **3102** | Unified Command Center | luffy  | `layers/70-agents/77-dash-desk-ui/agent-oversight.nix` | Consolidated Inbox, Memos, `/steer`, Kill Switch, Spend & Memory (`gate.nfp.nix` behind Authentik) |
+| **3103** | NFP Gate (disabled)    | luffy  | `layers/70-agents/77-dash-desk-ui/nfp-gate.nix` | Disabled (`enable = false`); consolidated into Unified Command Center `:3102` (CLI/MCP compat preserved) |
 | **3456** | GNO                    | luffy  | `layers/70-agents/73-memory/gno.nix`              | Knowledge Graph & Hybrid Search |
 | **3457** | YourSpotify Client     | luffy  | `layers/20-services/24-communication/your-spotify.nix` | Spotify Listening Analytics UI  |
 | **3458** | YourSpotify API        | luffy  | `layers/20-services/24-communication/your-spotify.nix` | Spotify Listening Analytics API (moved from :3456) |
@@ -74,7 +74,7 @@
 | **8086** | Headscale              | luffy  | `layers/20-services/21-networking/headscale.nix`  | Tailscale Control Plane         |
 | **8089** | Pi Durable Daemon      | Both   | `layers/70-agents/71-harness/pi-coding-agent.nix` | 24/7 Durable Pi Coding Agent    |
 | **8095** | qBittorrent WebUI      | luffy  | `layers/20-services/23-media/download-clients.nix`| Torrent Client Web Interface    |
-| **8096** | Jellyfin / Jarvis PWA  | Both   | `media-stack.nix` (`luffy`) / `jarvis-pwa` (`sanji`)| Jellyfin (`luffy`) / Jarvis PWA (`sanji`) |
+| **8096** | Jellyfin               | luffy  | `media-stack.nix` (`luffy`) / `jarvis-pwa` disabled (`sanji`)| Jellyfin (`luffy`); `jarvis-pwa` disabled on `sanji` (`enable = false`) |
 | **8098** | RomM                   | luffy  | `layers/20-services/23-media/romm.nix`             | ROM Manager & Web Emulator      |
 | **8099** | ntfy-sh                | Both   | `layers/20-services/26-monitoring/ntfy-sh.nix`     | Push Notification Service       |
 | **8100** | Local TTS (Piper/F5)   | Both   | `layers/70-agents/72-voice/voice.nix`              | Local TTS server (moved from :8098) |
@@ -91,7 +91,7 @@
 | **8443** | HTTPS Alt 1            | luffy  | `machines/luffy/default.nix`                       | Secondary TLS Ingress           |
 | **8444** | Element Web            | luffy  | `machines/luffy/default.nix`                       | Matrix Client Web App           |
 | **8686** | Lidarr                 | luffy  | `layers/20-services/23-media/media-stack.nix`     | Music Collection Manager        |
-| **8765** | NFP Todo & Chat Board  | Both   | `layers/40-desktop/48-rofi/todo-system.nix`       | Multi-Repo Todo Web UI (`nfp-todo-web`) |
+| **8765** | NFP Todo Web (disabled)| Both   | `layers/40-desktop/48-rofi/todo-system.nix`       | Disabled by default (`enableWebUi = false`); superseded by Unified Command Center `:3102` Kanban |
 | **8766** | AgentaFlow Books MCP   | luffy  | `layers/20-services/27-automation/agentaflow-gateway.nix` | Autonomous Books Factory FastMCP Server (`agentaflow-books-mcp.service`) |
 | **8787** | Readarr                | luffy  | `layers/20-services/23-media/media-stack.nix`     | Book Collection Manager         |
 | **8790** | ARTEX WebUI            | luffy  | `layers/20-services/27-automation/artex.nix`      | Autonomous Pentest Panel (`artex.nfp.nix`) |
@@ -103,7 +103,7 @@
 | **9000** | Authentik Web / OIDC   | luffy  | `layers/20-services/21-networking/authentik.nix`  | Identity Provider & SSO Gateway |
 | **9100** | Node Exporter          | Both   | `layers/20-services/26-monitoring/`                | Node Hardware Stats Daemon      |
 | **9115** | Blackbox Exporter      | luffy  | `layers/20-services/26-monitoring/`                | HTTP Probe Exporter             |
-| **9119** | Hermes Dashboard       | Both   | `layers/70-agents/71-harness/hermes/dashboard.nix`| Hermes Agent Control Center     |
+| **9119** | Hermes Dashboard (disabled) | Both | `layers/70-agents/71-harness/hermes/dashboard.nix`| Disabled (`enable = false`); superseded by Unified Command Center `:3102` |
 | **9187** | Postgres Exporter      | Both   | `layers/20-services/26-monitoring/`                | PostgreSQL Database Metrics     |
 | **9377** | Camofox Browser        | Both   | `layers/20-services/24-communication/camofox-browser.nix` | Anti-Detection Browser CDP (anti-bot/multi-account) |
 | **9443** | Authentik HTTPS        | luffy  | `layers/20-services/21-networking/authentik.nix`  | Authentik HTTPS / Outpost       |

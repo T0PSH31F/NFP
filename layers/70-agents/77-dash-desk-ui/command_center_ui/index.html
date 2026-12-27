@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="nfp-gate-csrf" content="__NFP_GATE_CSRF__">
+  <title>Ambient Inbox | NFP Unified Command Center</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="header-brand">
+      <h1 class="brand-title">NFP Unified Command Center</h1>
+      <p class="brand-subtitle">Control plane on luffy:3102 (gate.nfp.nix), companion to herdr live PTYs</p>
+    </div>
+    <div class="header-controls">
+      <span id="ws-status" class="status-tag status-neutral" role="status">Connecting WebSocket</span>
+      <span id="pi-status" class="status-tag status-neutral">Pi Durable: Checking</span>
+      <button type="button" id="refresh-btn" class="btn btn-secondary">Refresh</button>
+      <button type="button" id="theme-toggle" class="btn btn-secondary" aria-pressed="false">Dark theme</button>
+    </div>
+  </header>
+
+  <nav class="view-nav" aria-label="Command Center views">
+    <div class="tablist" role="tablist" focusgroup="tablist nomemory" aria-label="Operator views">
+      <button type="button" role="tab" id="tab-inbox" aria-selected="true" focusgroupstart data-panel="panel-inbox">
+        Ambient Inbox <span class="tab-count" id="count-inbox">0</span>
+      </button>
+      <button type="button" role="tab" id="tab-approvals" aria-selected="false" tabindex="-1" data-panel="panel-approvals">
+        Approvals &amp; Memos <span class="tab-count" id="count-approvals">0</span>
+      </button>
+      <button type="button" role="tab" id="tab-orchestration" aria-selected="false" tabindex="-1" data-panel="panel-orchestration">
+        Orchestration &amp; Steer
+      </button>
+      <button type="button" role="tab" id="tab-governance" aria-selected="false" tabindex="-1" data-panel="panel-governance">
+        Governance &amp; Spend
+      </button>
+      <button type="button" role="tab" id="tab-memory" aria-selected="false" tabindex="-1" data-panel="panel-memory">
+        Memory Hygiene <span class="tab-count" id="count-memory">0</span>
+      </button>
+    </div>
+  </nav>
+
+  <div id="live-announcer" class="status-banner" role="status" aria-live="polite"></div>
+
+  <main id="main-content" tabindex="-1">
+    <div id="global-loading" class="state-box" role="status">Loading live fleet state from Pi Durable, Guardrails, Honcho, and GBrain...</div>
+    <div id="global-error" class="state-box state-error" hidden>
+      <p id="global-error-text">Unable to reach Command Center backend.</p>
+      <button type="button" id="retry-load-btn" class="btn btn-primary">Retry snapshot</button>
+    </div>
+
+    <!-- VIEW 1: AMBIENT AGENT INBOX -->
+    <div id="panel-inbox" role="tabpanel" aria-labelledby="tab-inbox" tabindex="0">
+      <div class="panel-inner">
+        <section class="herdr-strip" aria-labelledby="herdr-heading">
+          <div class="section-head">
+            <h2 id="herdr-heading">Active herdr &amp; Terminal Sessions</h2>
+            <p class="muted">Live PTY watching stays in herdr. Copy a command to attach directly.</p>
+          </div>
+          <div id="herdr-list" class="inline-list"></div>
+        </section>
+
+        <div class="inbox-layout">
+          <section class="block block-priority" aria-labelledby="inbox-needs-heading">
+            <div class="section-head">
+              <h2 id="inbox-needs-heading">Needs Approval</h2>
+              <button type="button" class="btn btn-link" data-jump="panel-approvals">Open full approval queue</button>
+            </div>
+            <div id="inbox-needs-list" class="stack"></div>
+          </section>
+
+          <section class="block" aria-labelledby="inbox-halted-heading">
+            <div class="section-head">
+              <h2 id="inbox-halted-heading">Halted / Breaker Tripped</h2>
+              <button type="button" class="btn btn-link" data-jump="panel-governance">Open governance panel</button>
+            </div>
+            <div id="inbox-halted-list" class="stack"></div>
+          </section>
+        </div>
+
+        <div class="inbox-secondary">
+          <section class="block" aria-labelledby="inbox-active-heading">
+            <h2 id="inbox-active-heading">Active Sessions &amp; Worktrees</h2>
+            <div id="inbox-active-list" class="stack"></div>
+          </section>
+
+          <section class="block" aria-labelledby="inbox-digest-heading">
+            <h2 id="inbox-digest-heading">Completed Digest (Quiet)</h2>
+            <div id="inbox-digest-list" class="stack"></div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 2: VERIFICATION & MEMO APPROVAL QUEUE -->
+    <div id="panel-approvals" role="tabpanel" aria-labelledby="tab-approvals" hidden="until-found">
+      <div class="panel-inner">
+        <section class="block" aria-labelledby="memos-heading">
+          <div class="section-head">
+            <h2 id="memos-heading">Pi Durable Memo Approval Queue</h2>
+            <p class="muted">Every decision uses an idempotent requestId and persists into Pi Durable Memos.</p>
+          </div>
+          <div id="memo-list" class="stack"></div>
+        </section>
+
+        <section class="block" aria-labelledby="gate-actions-heading">
+          <div class="section-head">
+            <h2 id="gate-actions-heading">NFP Gate: KYC, Manual &amp; Ephemeral Secret Queue</h2>
+            <p class="muted">Full CLI and MCP compatibility preserved on :3102. Secrets are deleted on first agent pickup.</p>
+          </div>
+          <div id="gate-action-list" class="stack"></div>
+        </section>
+
+        <section class="block" aria-labelledby="outbox-heading">
+          <h2 id="outbox-heading">Books Outbox &amp; Legacy Alert Cards</h2>
+          <div id="outbox-list" class="stack"></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- VIEW 3: LIVE ORCHESTRATION & STEERING -->
+    <div id="panel-orchestration" role="tabpanel" aria-labelledby="tab-orchestration" hidden="until-found">
+      <div class="panel-inner">
+        <section class="block block-priority" aria-labelledby="steer-heading">
+          <h2 id="steer-heading">Non-Blocking Mid-Flight /steer</h2>
+          <form id="steer-form" class="steer-form">
+            <div class="field-group">
+              <label for="steer-session">Target session ID</label>
+              <input id="steer-session" name="sessionId" type="text" placeholder="Leave blank for active Pi Durable root conversation">
+            </div>
+            <div class="field-group field-grow">
+              <label for="steer-input">Steering instruction</label>
+              <input id="steer-input" name="instruction" type="text" required placeholder="Example: Focus strictly on failing test_command_center_ws.py">
+            </div>
+            <button type="submit" class="btn btn-primary">Inject /steer</button>
+          </form>
+        </section>
+
+        <section class="block" aria-labelledby="killswitch-heading">
+          <div class="section-head">
+            <h2 id="killswitch-heading">Per-Session Read-Only Tool Kill Switch</h2>
+            <p class="muted">Applies between tool requests in both :4005 Guardrails and :8089 Pi Durable without restarting daemons.</p>
+          </div>
+          <form id="ro-add-form" class="inline-form">
+            <label for="ro-session-input">Session ID</label>
+            <input id="ro-session-input" type="text" required placeholder="Session ID (e.g. default or conversation id)">
+            <button type="submit" class="btn btn-danger">Arm Read-Only</button>
+          </form>
+          <div id="session-control-table-wrap" class="table-wrap"></div>
+        </section>
+
+        <div class="two-col">
+          <section class="block" aria-labelledby="worktrees-heading">
+            <h2 id="worktrees-heading">AGY Isolated Worktrees</h2>
+            <div id="worktree-list" class="stack"></div>
+          </section>
+
+          <section class="block" aria-labelledby="hermes-heading">
+            <h2 id="hermes-heading">Hermes Threads &amp; Pi Durable Deltas</h2>
+            <div id="hermes-list" class="stack"></div>
+          </section>
+        </div>
+
+        <section class="block" aria-labelledby="kanban-heading">
+          <div class="section-head">
+            <h2 id="kanban-heading">Shared todo.md Kanban</h2>
+            <button type="button" id="preview-todo-btn" class="btn btn-secondary">Preview raw todo.md</button>
+          </div>
+          <div id="kanban-grid" class="kanban-grid"></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- VIEW 4: GOVERNANCE & SPEND VELOCITY PANEL -->
+    <div id="panel-governance" role="tabpanel" aria-labelledby="tab-governance" hidden="until-found">
+      <div class="panel-inner">
+        <section class="block block-priority" aria-labelledby="gov-control-heading">
+          <div class="section-head">
+            <div>
+              <h2 id="gov-control-heading">Inline Circuit Breakers (:4005) &amp; Global Pause</h2>
+              <p id="gov-pause-summary" class="muted">Checking live circuit-breaker state...</p>
+            </div>
+            <div class="action-row">
+              <button type="button" id="global-pause-btn" class="btn btn-danger">Pause All Agents</button>
+              <a id="link-langfuse" class="btn btn-secondary" href="https://langfuse.nfp.nix" target="_blank" rel="noopener noreferrer">Open Langfuse (:3005)</a>
+              <a id="link-grafana" class="btn btn-secondary" href="https://grafana.nfp.nix" target="_blank" rel="noopener noreferrer">Open Grafana (:3008)</a>
+            </div>
+          </div>
+          <div id="velocity-panel" class="metrics-strip"></div>
+        </section>
+
+        <section class="block" aria-labelledby="gov-sessions-heading">
+          <h2 id="gov-sessions-heading">Per-Session Spend vs. Caps ($3 Routine / $15 Deep)</h2>
+          <div id="gov-sessions-wrap" class="table-wrap"></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- VIEW 5: MEMORY HYGIENE QUEUE -->
+    <div id="panel-memory" role="tabpanel" aria-labelledby="tab-memory" hidden="until-found">
+      <div class="panel-inner">
+        <div class="two-col">
+          <section class="block" aria-labelledby="mem-l2-heading">
+            <div class="section-head">
+              <h2 id="mem-l2-heading">Layer 2: Honcho Dialectic (:8000 on tier-fast)</h2>
+            </div>
+            <div id="honcho-status"></div>
+            <h3 class="subhead">Layer 2 Write-Approval Queue</h3>
+            <div id="honcho-staged-list" class="stack"></div>
+          </section>
+
+          <section class="block" aria-labelledby="mem-l3-heading">
+            <div class="section-head">
+              <h2 id="mem-l3-heading">Layer 3: GBrain (:8012) 2-Tier Footprint</h2>
+              <button type="button" id="run-consolidate-btn" class="btn btn-secondary">Run Sleep Consolidation</button>
+            </div>
+            <div id="gbrain-footprint"></div>
+            <h3 class="subhead">Layer 4 Firewall Staged Writes</h3>
+            <div id="gbrain-staged-list" class="stack"></div>
+          </section>
+        </div>
+
+        <section class="block" aria-labelledby="mem-l1-heading">
+          <h2 id="mem-l1-heading">Layer 1: Core Prefix Budget &amp; Git Diffs (MEMORY.md, USER.md, SKILL.md)</h2>
+          <div id="layer1-budget"></div>
+          <div class="two-col">
+            <div>
+              <h3 class="subhead">MEMORY.md / USER.md Git Diff</h3>
+              <pre id="l1-core-diff" class="code-box"></pre>
+            </div>
+            <div>
+              <h3 class="subhead">SKILL.md Git Diff</h3>
+              <pre id="l1-skill-diff" class="code-box"></pre>
+            </div>
+          </div>
+        </section>
+
+        <section class="block" aria-labelledby="mem-sleep-heading">
+          <h2 id="mem-sleep-heading">Overnight Sleep-Time Consolidation Report</h2>
+          <div id="sleep-report-box"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p>NFP Unified Command Center on luffy:3102. Tailscale &amp; Authentik protected. Zero PTY duplication: use herdr for live terminals.</p>
+  </footer>
+
+  <!-- Native Modal Dialog: File & Diff Preview -->
+  <dialog id="preview-dialog" closedby="any" aria-labelledby="preview-dialog-title">
+    <div class="dialog-head">
+      <h1 id="preview-dialog-title" class="dialog-title">Preview</h1>
+      <form method="dialog">
+        <button type="submit" value="close" class="btn btn-secondary">Close</button>
+      </form>
+    </div>
+    <p id="preview-dialog-meta" class="muted mono"></p>
+    <pre id="preview-dialog-body" class="code-box dialog-code"></pre>
+  </dialog>
+
+  <!-- Native Modal Dialog: Global Pause Confirmation -->
+  <dialog id="pause-dialog" aria-labelledby="pause-dialog-title">
+    <h1 id="pause-dialog-title" class="dialog-title">Confirm Fleet Pause / Resume</h1>
+    <p id="pause-dialog-desc"></p>
+    <form method="dialog" id="pause-dialog-form" class="stack">
+      <div class="field-group">
+        <label for="pause-reason-input">Operator reason</label>
+        <input id="pause-reason-input" type="text" placeholder="Optional audit note">
+      </div>
+      <div class="action-row">
+        <button type="submit" value="cancel" class="btn btn-secondary" autofocus>Cancel</button>
+        <button type="submit" value="confirm" id="pause-confirm-btn" class="btn btn-danger">Confirm</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Native Modal Dialog: KYC & Ephemeral Secret Completion -->
+  <dialog id="kyc-dialog" aria-labelledby="kyc-dialog-title">
+    <div class="dialog-head">
+      <h1 id="kyc-dialog-title" class="dialog-title">Complete Human Gate</h1>
+      <form method="dialog">
+        <button type="submit" value="close" class="btn btn-secondary">Close</button>
+      </form>
+    </div>
+    <p id="kyc-dialog-why" class="muted"></p>
+    <form id="kyc-form" class="stack">
+      <div id="kyc-steps-container" class="stack"></div>
+      <div id="kyc-fields-container" class="stack"></div>
+      <div class="field-group">
+        <label for="kyc-note">Resolution note</label>
+        <input id="kyc-note" type="text" placeholder="Confirmation ID or short note">
+      </div>
+      <div class="action-row">
+        <button type="button" id="kyc-cancel-btn" class="btn btn-secondary">Cancel</button>
+        <button type="submit" class="btn btn-primary">Submit Completion</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>

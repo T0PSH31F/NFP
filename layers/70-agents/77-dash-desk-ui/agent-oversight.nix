@@ -18,8 +18,18 @@ let
   primaryUser = osConfig.layers.meta.primaryUser or "t0psh31f";
   port = cfg.port or 3102;
   dataDir = cfg.dataDir or "/var/lib/agent-oversight";
+  tailnetDomain = osConfig.layers.meta.tailnetDomain or "nfp.nix";
+  gateDataDir = "/home/${primaryUser}/.local/share/nfp-gate";
+  booksRoot = "/home/${primaryUser}/Projects/Autonomous_Income/Books";
+  alertDir = "/home/${primaryUser}/.local/share/nfp-alerts";
   oversightApp = pkgs.runCommand "agent-oversight-app" { } ''
-    mkdir -p $out
+    mkdir -p $out/command_center_ui
+    cp ${./command_center.py} $out/command_center.py
+    cp ${./ws_lite.py} $out/ws_lite.py
+    cp ${./command_center_ui/index.html} $out/command_center_ui/index.html
+    cp ${./command_center_ui/app.css} $out/command_center_ui/app.css
+    cp ${./command_center_ui/app.js} $out/command_center_ui/app.js
+    cp ${./nfp-gate.py} $out/nfp-gate.py
     cp ${./agent_oversight.py} $out/agent_oversight.py
     cp ${./oversight_summary.py} $out/oversight_summary.py
   '';
@@ -46,13 +56,17 @@ in
       nfp.services.agent-oversight = {
         enable = cfg.enable or false;
         host = "luffy";
+        bind = "127.0.0.1";
         inherit port;
+        tailnetName = "gate";
+        tls = "headscale";
+        sso.enable = true;
         homepage = {
           enable = true;
           category = "luffy";
           order = 18;
-          title = "Agent Oversight";
-          subtitle = "Evals, Tasks & Token Economy";
+          title = "Unified Command Center";
+          subtitle = "Inbox, Memos, Steer, Spend & Memory";
           icon = "grafana";
           metric = {
             mode = "health-only";
@@ -69,13 +83,18 @@ in
     (lib.mkIf (cfg.enable or false) {
       systemd.tmpfiles.rules = [
         "d ${dataDir} 0750 ${primaryUser} users -"
+        "d ${gateDataDir} 0750 ${primaryUser} users -"
+        "d ${gateDataDir}/actions 0750 ${primaryUser} users -"
+        "d ${gateDataDir}/ephemeral 0700 ${primaryUser} users -"
       ];
 
       systemd.services.agent-oversight = {
-        description = "NFP Agent Oversight & Token Economy Web Console";
+        description = "NFP Unified Command Center (:3102 + gate.nfp.nix)";
         after = [
           "network-online.target"
-          "podman-extreme-router.service"
+          "pi-durable-ts.service"
+          "agent-guardrails.service"
+          "gbrain.service"
         ];
         wants = [ "network-online.target" ];
         wantedBy = [ "multi-user.target" ];
@@ -83,26 +102,45 @@ in
           pkgs.bash
           pkgs.coreutils
           pkgs.curl
+          pkgs.git
           pkgs.jq
           pkgs.pipewire
           pkgs.python3
           pkgs.systemd
+          pkgs.tmux
+          pkgs.xdg-utils
         ];
         environment = {
+          COMMAND_CENTER_HOST = "0.0.0.0";
+          COMMAND_CENTER_PORT = toString port;
           OVERSIGHT_HOST = "0.0.0.0";
           OVERSIGHT_PORT = toString port;
           OVERSIGHT_DATA_DIR = dataDir;
+          NFP_GATE_DATA_DIR = gateDataDir;
+          NFP_GATE_BOOKS_ROOT = booksRoot;
+          NFP_ALERT_DIR = alertDir;
+          NFP_GATE_URL = "https://gate.${tailnetDomain}";
+          PI_DURABLE_URL = "http://127.0.0.1:${toString (osConfig.layers.layer-71.harness.pi-durable-ts.port or 8089)}";
+          GUARDRAILS_URL = "http://127.0.0.1:${toString (osConfig.layers.layer-78.llm-routers.guardrails.port or 4005)}";
+          GBRAIN_URL = "http://127.0.0.1:${toString (osConfig.layers.layer-73.memory.gbrain.port or 8012)}";
+          HONCHO_URL = "http://127.0.0.1:${toString (osConfig.services.honcho.port or 8000)}";
+          NFP_TODO_FILE = "/home/${primaryUser}/Notes/EverOS/todo.md";
+          GBRAIN_VAULT_DIR = "/home/${primaryUser}/Notes/EverOS";
+          LANGFUSE_URL = "https://langfuse.${tailnetDomain}";
+          GRAFANA_URL = "https://grafana.${tailnetDomain}";
           PYTHONPATH = "${oversightApp}";
-          NO_PROXY = "127.0.0.1,localhost,luffy.nfp.nix";
+          NO_PROXY = "127.0.0.1,localhost,luffy.${tailnetDomain},gate.${tailnetDomain}";
           XDG_RUNTIME_DIR = "/run/user/1000";
           STARVOX_64_BIN = "/run/current-system/sw/bin/starvox-64";
+          STARVOX_BIN = "/run/current-system/sw/bin/starvox-64";
+          PYTHONUNBUFFERED = "1";
         };
         serviceConfig = {
           Type = "simple";
           User = primaryUser;
           Group = "users";
           SupplementaryGroups = [ "hermes" ];
-          ExecStart = "${pkgs.python3}/bin/python3 ${oversightApp}/agent_oversight.py --host 0.0.0.0 --port ${toString port}";
+          ExecStart = "${pkgs.python3}/bin/python3 ${oversightApp}/command_center.py --host 0.0.0.0 --port ${toString port}";
           Restart = "on-failure";
           RestartSec = "5s";
           MemoryMax = "256M";

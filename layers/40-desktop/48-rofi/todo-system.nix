@@ -467,7 +467,7 @@ in
           };
         };
 
-        nfp-todo-web = {
+        nfp-todo-web = lib.mkIf (config.layers.layer-79.skills.todo-system.enableWebUi or false) {
           description = "NFP Multi-Repo Todo & Agent Chat Web Board (127.0.0.1:8765)";
           after = [ "network-online.target" ];
           wantedBy = [ "default.target" ];

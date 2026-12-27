@@ -16,14 +16,16 @@ let
     || (config.programs.hyprland.enable or false)
     || (config.services.displayManager.enable or false);
   primaryUser = config.layers.meta.primaryUser or "t0psh31f";
+  commandCenterPort = config.layers.layer-77.agent-oversight.port or 3102;
   gateUrl =
-    if (config.layers.layer-77.nfp-gate.enable or false) then
-      "http://127.0.0.1:${toString (config.layers.layer-77.nfp-gate.port or 3103)}"
+    if (config.layers.layer-77.agent-oversight.enable or false) then
+      "http://127.0.0.1:${toString commandCenterPort}"
     else
-      "http://${config.layers.meta.fleetAddresses.luffy or "luffy.nfp.nix"}:3103";
+      "http://${config.layers.meta.fleetAddresses.luffy or "luffy.nfp.nix"}:${toString commandCenterPort}";
   approvalBin = pkgs.writeShellScriptBin "nfp-approval-ui" ''
     export ZENITY_BIN="${pkgs.zenity}/bin/zenity"
     export NOTIFY_SEND_BIN="${pkgs.libnotify}/bin/notify-send"
+    export COMMAND_CENTER_URL="''${COMMAND_CENTER_URL:-${gateUrl}}"
     export NFP_GATE_URL="''${NFP_GATE_URL:-${gateUrl}}"
     export PATH="/etc/profiles/per-user/${primaryUser}/bin:/run/current-system/sw/bin:${
       lib.makeBinPath [

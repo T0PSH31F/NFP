@@ -21,15 +21,40 @@ GBRAIN_AGENT_ID = os.environ.get("GBRAIN_AGENT_ID", "hermes")
 TOOLS = [
     {
         "name": "gbrain_search",
-        "description": "Search the GBrain (MIT) knowledge base & migrated Calibre corpus.",
+        "description": "Search GBrain (MIT) project and world knowledge (strictly excludes calibre_catalog and calibre_deep by default).",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "query": {"type": "string", "description": "Search query"},
-                "collection": {"type": "string", "description": "Optional collection filter"},
+                "collection": {"type": "string", "description": "Optional explicit collection filter"},
                 "limit": {"type": "integer", "description": "Max hits (default 5)"},
             },
             "required": ["query"],
+        },
+    },
+    {
+        "name": "search_library",
+        "description": "Fast metadata, author, tag, and synopsis search strictly over the isolated calibre_catalog namespace.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string", "description": "Book title, author, tag, or synopsis query"},
+                "limit": {"type": "integer", "description": "Max catalog hits (default 10)"},
+            },
+            "required": ["query"],
+        },
+    },
+    {
+        "name": "deep_index_book",
+        "description": "Lazy on-demand full-text chunking and indexing for a single requested book into bounded calibre_deep (200-book LRU cap).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "book_id": {"type": "string", "description": "Calibre book_id from search_library"},
+                "title": {"type": "string", "description": "Optional book title override"},
+                "text": {"type": "string", "description": "Optional extracted book text for on-demand chunking"},
+            },
+            "required": ["book_id"],
         },
     },
     {
@@ -99,7 +124,7 @@ def handle_rpc(msg: Dict[str, Any]) -> Dict[str, Any]:
     if method == "tools/call":
         name = params.get("name")
         args = params.get("arguments") or {}
-        if name == "gbrain_search":
+        if name in ("gbrain_search", "search_memory"):
             res = _http_json(
                 "POST",
                 "/v1/search",
@@ -110,6 +135,22 @@ def handle_rpc(msg: Dict[str, Any]) -> Dict[str, Any]:
                     "limit": int(args.get("limit", 5)),
                 },
             )
+        elif name == "search_library":
+            res = _http_json(
+                "POST",
+                "/v1/library/search",
+                {
+                    "query": str(args.get("query", "")),
+                    "limit": int(args.get("limit", 10)),
+                },
+            )
+        elif name == "deep_index_book":
+            payload: Dict[str, Any] = {"book_id": str(args.get("book_id", ""))}
+            if args.get("title"):
+                payload["title"] = str(args["title"])
+            if args.get("text") is not None:
+                payload["text"] = str(args["text"])
+            res = _http_json("POST", "/v1/library/deep-index", payload)
         elif name == "gbrain_write":
             res = _http_json(
                 "POST",

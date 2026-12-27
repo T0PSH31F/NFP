@@ -295,8 +295,10 @@ in
 
   # Amendment 4: disable standalone headroom-proxy (:8789) to eliminate double compression
   layers.layer-75.mcp.headroom.enable = false;
+  # Phase 3: Unified Command Center (:3102 + gate.nfp.nix) consolidates agent-oversight + nfp-gate; disable redundant UIs (zero deletions)
   layers.layer-77.agent-oversight.enable = true;
-  layers.layer-77.nfp-gate.enable = true;
+  layers.layer-77.nfp-gate.enable = false;
+  layers.layer-76.hermes-dashboard.enable = false;
 
   # Greeter follows desktop tag default (noctalia-greeter / hyprland-uwsm);
   # keep explicit only if diverging from tag default — currently redundant,

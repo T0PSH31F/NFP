@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from memory_plane import GBrainStore, Provenance  # noqa: E402
+from memory_plane import CALIBRE_CATALOG_COLLECTION, GBrainStore, Provenance  # noqa: E402
 
 DEFAULT_CALIBRE_DB = Path("/Vegapunk_Records/CalibreLibrary/metadata.db")
 DEFAULT_BRAIN_URL = "http://127.0.0.1:8010"
@@ -113,35 +113,80 @@ def load_calibre_books(calibre_db: Path) -> List[Dict[str, Any]]:
     return books
 
 
+def _book_metadata_hash(book: Dict[str, Any]) -> str:
+    canonical = json.dumps(
+        {
+            "title": book.get("title", ""),
+            "author": book.get("author", "Unknown"),
+            "tags": sorted(book.get("tags", [])),
+            "summary": book.get("summary", ""),
+        },
+        sort_keys=True,
+    )
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:20]
+
+
 def migrate_books(store: GBrainStore, books: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Delta-only metadata sync into dedicated `calibre_catalog` namespace (zero full-text parsing)."""
+    store.migrate_legacy_calibre_namespace()
     now = datetime.now(timezone.utc).isoformat()
+    existing_hashes: Dict[str, Tuple[str, str]] = {}
+    with store._connect() as conn:
+        for row_id, meta_j in conn.execute(
+            "SELECT id, metadata_json FROM memories WHERE collection = ? AND superseded_by IS NULL;",
+            (CALIBRE_CATALOG_COLLECTION,),
+        ).fetchall():
+            try:
+                meta = json.loads(meta_j or "{}")
+                cid = str(meta.get("calibre_id", ""))
+                if cid:
+                    existing_hashes[cid] = (str(row_id), str(meta.get("metadata_hash", "")))
+            except Exception:
+                continue
+
     migrated = 0
+    skipped_unchanged = 0
+    updated = 0
     for idx, book in enumerate(books):
         title = book["title"]
         author = book.get("author", "Unknown")
         summary = book.get("summary", "")
-        tags = list(book.get("tags", [])) + ["calibre-migration"]
+        calibre_id = book.get("calibre_id", idx + 1)
+        mhash = _book_metadata_hash(book)
+        prev = existing_hashes.get(str(calibre_id))
+        if prev and prev[1] == mhash:
+            skipped_unchanged += 1
+            continue
+        tags = list(book.get("tags", [])) + ["calibre-catalog"]
         content = f"Title: {title}. Author: {author}. Topics: {', '.join(tags)}. Summary: {summary}"
         prov = Provenance(
             writer="migrate_calibre_to_gbrain",
             timestamp=now,
-            prompt_hash=hashlib.sha256(f"calibre:{idx}:{title}".encode("utf-8")).hexdigest()[:16],
-            source_uri=f"calibre://book/{book.get('calibre_id', idx + 1)}",
+            prompt_hash=hashlib.sha256(f"calibre:{calibre_id}:{mhash}".encode("utf-8")).hexdigest()[:16],
+            source_uri=f"calibre://book/{calibre_id}",
         )
-        # Migration runs as operator-approved corpus import (approved_by_human=True so book summaries with clean text load deterministically)
         res = store.write_memory(
             scope="shared",
             content=content,
             provenance=prov,
-            collection="calibre_books",
+            collection=CALIBRE_CATALOG_COLLECTION,
             title=title,
             tags=tags,
-            metadata={"author": author, "calibre_id": book.get("calibre_id", idx + 1)},
+            metadata={"author": author, "calibre_id": calibre_id, "metadata_hash": mhash},
+            supersedes_id=prev[0] if prev else None,
             approved_by_human=True,
         )
         if res.get("admitted"):
             migrated += 1
-    return {"total_input": len(books), "migrated": migrated}
+            if prev:
+                updated += 1
+    return {
+        "namespace": CALIBRE_CATALOG_COLLECTION,
+        "total_input": len(books),
+        "migrated": migrated,
+        "updated": updated,
+        "skipped_unchanged": skipped_unchanged,
+    }
 
 
 def run_five_query_verification(
@@ -150,7 +195,7 @@ def run_five_query_verification(
     results: List[Dict[str, Any]] = []
     all_passed = True
     for query, expected_title_substr in queries:
-        hits = store.search(query, agent_id="verifier", collection="calibre_books", limit=5)
+        hits = store.search_library(query, limit=5)
         matched = any(expected_title_substr.lower() in h["title"].lower() for h in hits)
         if not matched:
             all_passed = False

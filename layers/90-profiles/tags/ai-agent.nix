@@ -56,7 +56,7 @@
           );
         };
         hermes-workspace.enable = lib.mkDefault false;
-        hermes-dashboard.enable = lib.mkDefault true;
+        hermes-dashboard.enable = lib.mkDefault false;
         hermes-live-voice.enable = lib.mkDefault true;
         open-skills.enable = lib.mkDefault true;
         orchestrators = {
