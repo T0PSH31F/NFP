@@ -11,6 +11,7 @@ with lib;
 let
   cfg = config.layers.layer-20.services.auth.authentik;
   publicDomain = config.layers.meta.publicDomain or "lovelain.duckdns.org";
+  tailnetDomain = config.layers.meta.tailnetDomain or "nfp.nix";
   ntfyPort = config.layers.layer-20.services.config.ntfy-sh.port or 8099;
   calibrePort = config.services.calibre-web-app.port or 7119;
   forwardAuthCaddy = upstream: ''
@@ -1258,6 +1259,16 @@ in
               authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
               invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
 
+          - model: authentik_providers_proxy.proxyprovider
+            id: proxy-command-center
+            identifiers:
+              name: NFP Unified Command Center Proxy Provider
+            attrs:
+              mode: forward_single
+              external_host: https://gate.${tailnetDomain}
+              authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+              invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+
           - model: authentik_outposts.outpost
             identifiers:
               managed: goauthentik.io/outposts/embedded
@@ -1278,6 +1289,7 @@ in
                 - !KeyOf proxy-seerr
                 - !KeyOf proxy-shelfmark
                 - !KeyOf proxy-seanime
+                - !KeyOf proxy-command-center
 
           # ── Applications & Group Access Policies ──────────────────────
           - model: authentik_core.application
@@ -1423,6 +1435,17 @@ in
               meta_description: Operator Fleet Dashboard
               meta_publisher: LoveLain Cyberia
               open_in_new_tab: true
+          - model: authentik_core.application
+            id: app-command-center
+            identifiers:
+              slug: nfp-command-center
+            attrs:
+              name: NFP Unified Command Center (EVA)
+              provider: !KeyOf proxy-command-center
+              meta_launch_url: https://gate.${tailnetDomain}
+              meta_description: EVA Telemetry, Memo Approvals, /steer, Spend & Memory Control Plane
+              meta_publisher: LoveLain Cyberia
+              open_in_new_tab: true
 
           # Group-to-Application Bindings (Admin / Family / Friends)
       ''
@@ -1435,6 +1458,7 @@ in
           ];
           bindings = {
             app-admin-dash = [ "group-admins" ];
+            app-command-center = [ "group-admins" ];
             app-portal-dash = standardGroups;
             app-seerr = standardGroups;
             app-shelfmark = standardGroups;
