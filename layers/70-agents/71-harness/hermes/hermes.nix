@@ -443,6 +443,16 @@
           PI_DURABLE_URL = piDurableUrl;
           OPENAI_BASE_URL = llmGatewayUrl;
           OTEL_EXPORTER_OTLP_ENDPOINT = "http://127.0.0.1:4318";
+          HASS_URL =
+            if config.networking.hostName == "luffy" then
+              "http://127.0.0.1:8123"
+            else
+              "http://${config.layers.meta.fleetAddresses.luffy or "100.64.0.3"}:8123";
+          HOMEASSISTANT_URL =
+            if config.networking.hostName == "luffy" then
+              "http://127.0.0.1:8123"
+            else
+              "http://${config.layers.meta.fleetAddresses.luffy or "100.64.0.3"}:8123";
           NO_PROXY = "127.0.0.1,localhost,luffy.nfp.nix,sanji.nfp.nix,100.64.0.3,100.64.0.6";
         };
       };

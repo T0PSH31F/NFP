@@ -725,7 +725,7 @@ def run_standing_mission(mission_name: str, data_dir: Path) -> dict[str, Any]:
             )
             if has_new:
                 speak_starvox("Hermes affiliate hunter found a new partner approval in your inbox. Check Agent Oversight for details.", blocking=False)
-            return {"ok": res.get("status") == "completed", "mission": mission_name, "new_approval": has_new, "receipt": rec, "status": res.get("status")}
+            return {"ok": res.get("status") in ("completed", "accepted", "queued"), "mission": mission_name, "new_approval": has_new, "receipt": rec, "status": res.get("status")}
         except Exception as exc:
             return {"ok": False, "mission": mission_name, "error": str(exc)}
 
@@ -823,7 +823,7 @@ def run_standing_mission(mission_name: str, data_dir: Path) -> dict[str, Any]:
                     opener.open(esc, timeout=4).close()
                 except Exception:
                     pass
-            return {"ok": res.get("status") == "completed", "mission": mission_name, "human_hands": bool(m), "receipt": rec, "status": res.get("status")}
+            return {"ok": res.get("status") in ("completed", "accepted", "queued"), "mission": mission_name, "human_hands": bool(m), "receipt": rec, "status": res.get("status")}
         except Exception as exc:
             return {"ok": False, "mission": mission_name, "error": str(exc)}
 
@@ -879,7 +879,7 @@ def run_standing_mission(mission_name: str, data_dir: Path) -> dict[str, Any]:
                     opener.open(esc, timeout=4).close()
                 except Exception:
                     pass
-            return {"ok": res.get("status") == "completed", "mission": mission_name, "human_hands": bool(m), "receipt": rec, "status": res.get("status")}
+            return {"ok": res.get("status") in ("completed", "accepted", "queued"), "mission": mission_name, "human_hands": bool(m), "receipt": rec, "status": res.get("status")}
         except Exception as exc:
             return {"ok": False, "mission": mission_name, "error": str(exc)}
 
@@ -939,7 +939,7 @@ def run_standing_mission(mission_name: str, data_dir: Path) -> dict[str, Any]:
                     opener.open(esc, timeout=4).close()
                 except Exception:
                     pass
-            return {"ok": res.get("status") == "completed", "mission": mission_name, "human_hands": bool(m), "receipt": rec, "status": res.get("status")}
+            return {"ok": res.get("status") in ("completed", "accepted", "queued"), "mission": mission_name, "human_hands": bool(m), "receipt": rec, "status": res.get("status")}
         except Exception as exc:
             return {"ok": False, "mission": mission_name, "error": str(exc)}
 
@@ -998,7 +998,7 @@ def run_standing_mission(mission_name: str, data_dir: Path) -> dict[str, Any]:
                     opener.open(esc, timeout=4).close()
                 except Exception:
                     pass
-            return {"ok": res.get("status") == "completed", "mission": mission_name, "human_hands": bool(m), "receipt": rec, "status": res.get("status")}
+            return {"ok": res.get("status") in ("completed", "accepted", "queued"), "mission": mission_name, "human_hands": bool(m), "receipt": rec, "status": res.get("status")}
         except Exception as exc:
             return {"ok": False, "mission": mission_name, "error": str(exc)}
 
