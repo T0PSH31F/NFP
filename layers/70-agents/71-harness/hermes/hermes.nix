@@ -193,11 +193,11 @@
         else
           "http://${config.layers.meta.fleetAddresses.luffy or "luffy.nfp.nix"}:8089";
       artexPort = config.layers.layer-20.services.config.artex.port or 8790;
-      artexMcpUrl =
+      artexBaseUrl =
         if config.layers.layer-20.services.config.artex.enable or false then
-          "http://127.0.0.1:${toString artexPort}/mcp"
+          "http://127.0.0.1:${toString artexPort}"
         else
-          "http://${config.layers.meta.fleetAddresses.luffy or "100.64.0.3"}:${toString artexPort}/mcp";
+          "http://${config.layers.meta.fleetAddresses.luffy or "100.64.0.3"}:${toString artexPort}";
       localGatewayKeyPlaceholder = config.sops.placeholder.extremerouter_api_key;
       localGatewayKeyEnv = "EXTREMEROUTER_API_KEY";
 
@@ -846,11 +846,13 @@
                               - hermes
                             env:
                               NFP_AGENT_ID: hermes
-                          # Top-level Hermes ARTEX native Streamable HTTP MCP (NEVER granted to child subagents)
+                          # Top-level Hermes ARTEX v0.7.2 stdio MCP bridge (NEVER granted to child subagents)
                           artex:
-                            url: "${artexMcpUrl}"
-                            headers:
-                              Authorization: "Bearer ''${ARTEX_MCP_TOKEN}"
+                            command: ${pkgs.python3}/bin/python3
+                            args:
+                              - ${../../75-mcp/artex-mcp.py}
+                            env:
+                              ARTEX_URL: "${artexBaseUrl}"
                           ${
                             if
                               (config.layers.layer-75.mcp.enable or false) && (config.layers.layer-75.mcp.mcptoon.enable or false)

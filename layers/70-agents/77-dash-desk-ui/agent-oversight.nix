@@ -176,6 +176,12 @@ in
     }
 
     (lib.mkIf (cfg.enable or false) {
+      # Ensure agent-oversight (User = t0psh31f, Group = users) can read the Matrix urgent-alert bot token
+      sops.secrets.matrix_access_token = lib.mkIf (builtins.elem "matrix" urgentChannelList) {
+        group = lib.mkForce "users";
+        mode = lib.mkForce "0440";
+      };
+
       systemd.tmpfiles.rules = [
         "d ${dataDir} 0750 ${primaryUser} users -"
         "d ${gateDataDir} 0750 ${primaryUser} users -"

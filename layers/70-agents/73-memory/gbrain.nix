@@ -16,15 +16,21 @@ let
   cfg = config.layers.layer-73.memory.gbrain;
   primaryUser = config.layers.meta.primaryUser or "t0psh31f";
 
+  gbrainSrc = pkgs.runCommand "gbrain-mit-src" { } ''
+    mkdir -p $out
+    cp ${./memory_plane.py} $out/memory_plane.py
+    cp ${./migrate_calibre_to_gbrain.py} $out/migrate_calibre_to_gbrain.py
+  '';
+
   gbrainCli = pkgs.writeShellScriptBin "gbrain-ctl" ''
     export GBRAIN_DB_PATH="${cfg.dataDir}/gbrain.sqlite"
     export GBRAIN_VAULT_DIR="${cfg.vaultDir}"
-    exec ${pkgs.python3}/bin/python3 ${./memory_plane.py} "$@"
+    exec ${pkgs.python3}/bin/python3 ${gbrainSrc}/memory_plane.py "$@"
   '';
 
   calibreMigrator = pkgs.writeShellScriptBin "migrate-calibre-to-gbrain" ''
     export GBRAIN_DB_PATH="${cfg.dataDir}/gbrain.sqlite"
-    exec ${pkgs.python3}/bin/python3 ${./migrate_calibre_to_gbrain.py} "$@"
+    exec ${pkgs.python3}/bin/python3 ${gbrainSrc}/migrate_calibre_to_gbrain.py "$@"
   '';
 in
 {
@@ -235,6 +241,34 @@ in
         wantedBy = [ "timers.target" ];
         timerConfig = {
           OnCalendar = "*-*-* 04:00:00";
+          Persistent = true;
+        };
+      };
+
+      systemd.services.gbrain-calibre-sync = {
+        description = "GBrain 2-Tier Calibre Catalog Delta Sync (metadata-only into calibre_catalog)";
+        after = [ "gbrain.service" ];
+        wantedBy = [ "multi-user.target" ];
+        unitConfig = {
+          ConditionPathExists = "/Vegapunk_Records/CalibreLibrary/metadata.db";
+        };
+        environment = {
+          GBRAIN_DB_PATH = "${cfg.dataDir}/gbrain.sqlite";
+          PYTHONPATH = "${gbrainSrc}";
+        };
+        serviceConfig = {
+          Type = "oneshot";
+          User = "gbrain";
+          Group = "gbrain";
+          ExecStart = "${pkgs.python3}/bin/python3 ${gbrainSrc}/migrate_calibre_to_gbrain.py --live-calibre";
+        };
+      };
+
+      systemd.timers.gbrain-calibre-sync = {
+        description = "Schedule Daily GBrain Calibre Catalog Metadata-Only Delta Sync";
+        wantedBy = [ "timers.target" ];
+        timerConfig = {
+          OnCalendar = "*-*-* 03:30:00";
           Persistent = true;
         };
       };

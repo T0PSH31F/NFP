@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }:
 with lib;
@@ -170,6 +171,29 @@ with lib;
       };
     };
 
+    # Declarative E2EE pickle keys for bridgev2 Go bridges (mautrix-whatsapp, mautrix-signal)
+    clan.core.vars.generators.mautrix-pickle-keys = mkIf (
+      config.services.mautrix-bridges.whatsapp.enable || config.services.mautrix-bridges.signal.enable
+    ) {
+      files."whatsapp-env" = {
+        secret = true;
+        owner = "root";
+        group = "root";
+        mode = "0400";
+      };
+      files."signal-env" = {
+        secret = true;
+        owner = "root";
+        group = "root";
+        mode = "0400";
+      };
+      runtimeInputs = [ pkgs.openssl ];
+      script = ''
+        printf 'MAUTRIX_WHATSAPP_PICKLE_KEY=%s\n' "$(openssl rand -base64 32 | tr -d '\n')" > "$out/whatsapp-env"
+        printf 'MAUTRIX_SIGNAL_PICKLE_KEY=%s\n' "$(openssl rand -base64 32 | tr -d '\n')" > "$out/signal-env"
+      '';
+    };
+
     # ============================================================================
     # NATIVE NIXOS SERVICES
     # ============================================================================
@@ -209,6 +233,7 @@ with lib;
       mautrix-whatsapp = mkIf config.services.mautrix-bridges.whatsapp.enable {
         enable = true;
         serviceDependencies = [ "postgresql.service" ];
+        environmentFile = config.clan.core.vars.generators.mautrix-pickle-keys.files."whatsapp-env".path;
         settings = {
           homeserver = {
             address = config.services.mautrix-bridges.homeserverUrl;
@@ -226,6 +251,7 @@ with lib;
             allow = true;
             default = true;
             require = false;
+            pickle_key = "$MAUTRIX_WHATSAPP_PICKLE_KEY";
           };
           bridge = {
             permissions = {
@@ -241,6 +267,7 @@ with lib;
       mautrix-signal = mkIf config.services.mautrix-bridges.signal.enable {
         enable = true;
         serviceDependencies = [ "postgresql.service" ];
+        environmentFile = config.clan.core.vars.generators.mautrix-pickle-keys.files."signal-env".path;
         settings = {
           homeserver = {
             address = config.services.mautrix-bridges.homeserverUrl;
@@ -258,6 +285,7 @@ with lib;
             allow = true;
             default = true;
             require = false;
+            pickle_key = "$MAUTRIX_SIGNAL_PICKLE_KEY";
           };
           bridge = {
             permissions = {

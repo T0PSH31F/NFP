@@ -404,17 +404,23 @@ in
         };
         artex = {
           enable = true;
-          transport = "streamable-http";
-          url = "http://${config.layers.meta.fleetAddresses.luffy or "100.64.0.3"}:${toString (config.layers.layer-20.services.config.artex.port or 8790)}/mcp";
-          headers = {
-            Authorization = "Bearer \${ARTEX_MCP_TOKEN}";
+          transport = "stdio";
+          command = "${pkgs.python3}/bin/python3";
+          args = [ "${./artex-mcp.py}" ];
+          env = {
+            ARTEX_URL = "http://${
+              if (config.layers.layer-20.services.config.artex.enable or false) then
+                "127.0.0.1"
+              else
+                (config.layers.meta.fleetAddresses.luffy or "100.64.0.3")
+            }:${toString (config.layers.layer-20.services.config.artex.port or 8790)}";
           };
           domain = "security";
           risk = "write";
           approval = "always";
           maxResultBytes = 1048576;
           cacheTtlSeconds = 0;
-          description = "BaaRai/ARTEX (>=v0.7.2) native Streamable HTTP MCP for top-level Hermes pentest piloting only (excluded from child subagent allowlists)";
+          description = "BaaRai/ARTEX (>=v0.7.2) stdio MCP bridge for top-level Hermes pentest piloting only (auto-JWT auth, excluded from child subagent allowlists)";
         };
         nfp-dashboard = {
           enable = true;
