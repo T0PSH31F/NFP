@@ -677,14 +677,32 @@ def make_middleware_server(
                 "tier-ops": "DailyDrive",
                 "tier-frontier": "fleet-architect",
             }
+            # ExtremeRouter custom OpenAI-compatible providerNodes advertise friendly
+            # prefixes in /v1/models (e.g. nanogpt/...) but require their internal
+            # node ID prefix in /v1/chat/completions to match providerConnections.
+            extremerouter_prefix_map = {
+                "nanogpt/": "openai-compatible-chat-c0460e1c-ee31-43aa-b2ac-16f725271427/",
+                "chutes/": "openai-compatible-chat-61c8a371-87bb-4ad7-935a-185e38f6472b/",
+                "ghm/": "openai-compatible-chat-8b51c1b7-c265-425a-9867-deb4cf8c6405/",
+                "llamacpp/": "openai-compatible-chat-6c085c31-f12f-416e-9f95-e075bf2b00bd/",
+            }
 
             if method == "POST" and raw_body:
                 try:
                     parsed = json.loads(raw_body.decode("utf-8"))
                     model = str(parsed.get("model") or model)
-                    if backend_name == "extremerouter" and model in tier_aliases:
-                        parsed["model"] = tier_aliases[model]
-                        raw_body = json.dumps(parsed).encode("utf-8")
+                    if backend_name == "extremerouter":
+                        rewritten = None
+                        if model in tier_aliases:
+                            rewritten = tier_aliases[model]
+                        else:
+                            for pref, node_pref in extremerouter_prefix_map.items():
+                                if model.startswith(pref):
+                                    rewritten = node_pref + model[len(pref) :]
+                                    break
+                        if rewritten:
+                            parsed["model"] = rewritten
+                            raw_body = json.dumps(parsed).encode("utf-8")
                     # Record SHA-256 of system prompt to verify Layer 1 cache-frozen prefix stays byte-identical
                     for msg in parsed.get("messages", []):
                         if msg.get("role") == "system":
@@ -723,12 +741,15 @@ def make_middleware_server(
             )
             status_code = 200
             resp_bytes = b""
+            resp_content_type = "application/json"
             try:
-                with urllib.request.urlopen(req, timeout=60) as resp:
+                with urllib.request.urlopen(req, timeout=120) as resp:
                     status_code = resp.status
+                    resp_content_type = resp.headers.get("Content-Type") or "application/json"
                     resp_bytes = resp.read()
             except urllib.error.HTTPError as exc:
                 status_code = exc.code
+                resp_content_type = exc.headers.get("Content-Type") or "application/json"
                 resp_bytes = exc.read()
             except Exception as exc:
                 self._send(502, {"error": "UPSTREAM_GATEWAY_ERROR", "backend": backend_name, "details": str(exc)})
@@ -788,7 +809,7 @@ def make_middleware_server(
                     pass
 
             self.send_response(status_code)
-            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Type", resp_content_type)
             self.send_header("X-NFP-Gateway-Backend", backend_name)
             self.send_header("X-NFP-System-Prompt-SHA256", sys_prompt_hash)
             self.send_header("Content-Length", str(len(resp_bytes)))
