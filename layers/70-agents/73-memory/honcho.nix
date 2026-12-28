@@ -107,7 +107,7 @@ with lib;
         };
         healthcheck = {
           enable = true;
-          path = "/v1/health";
+          path = "/health";
           expectedStatus = 200;
         };
       };

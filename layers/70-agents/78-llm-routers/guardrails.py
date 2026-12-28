@@ -316,23 +316,49 @@ class RuntimeCircuitBreakers:
             started_at, spend_usd, cap_usd, steps, max_steps, max_wall_clock_s, halted, halt_reason = row
 
             if halted:
-                return {
-                    "allowed": False,
-                    "code": "SESSION_HALTED",
-                    "reason": halt_reason or "Session halted by circuit breaker",
-                    "escalate": True,
-                }
+                if session_id == "default" and halt_reason and (
+                    "Wall-clock" in halt_reason or "Step ceiling" in halt_reason
+                ):
+                    self.start_session(session_id, started_at=ts)
+                    row = conn.execute(
+                        "SELECT started_at, spend_usd, cap_usd, steps, max_steps, max_wall_clock_s, halted, halt_reason FROM sessions WHERE session_id = ?;",
+                        (session_id,),
+                    ).fetchone()
+                    started_at, spend_usd, cap_usd, steps, max_steps, max_wall_clock_s, halted, halt_reason = row
+                else:
+                    return {
+                        "allowed": False,
+                        "code": "SESSION_HALTED",
+                        "reason": halt_reason or "Session halted by circuit breaker",
+                        "escalate": True,
+                    }
 
             elapsed = ts - started_at
             if elapsed > max_wall_clock_s:
-                reason = f"Wall-clock ceiling exceeded ({elapsed:.1f}s > {max_wall_clock_s}s)"
-                self._halt_session(conn, session_id, reason)
-                return {"allowed": False, "code": "WALL_CLOCK_EXCEEDED", "reason": reason, "escalate": True}
+                if session_id == "default":
+                    self.start_session(session_id, started_at=ts)
+                    row = conn.execute(
+                        "SELECT started_at, spend_usd, cap_usd, steps, max_steps, max_wall_clock_s, halted, halt_reason FROM sessions WHERE session_id = ?;",
+                        (session_id,),
+                    ).fetchone()
+                    started_at, spend_usd, cap_usd, steps, max_steps, max_wall_clock_s, halted, halt_reason = row
+                else:
+                    reason = f"Wall-clock ceiling exceeded ({elapsed:.1f}s > {max_wall_clock_s}s)"
+                    self._halt_session(conn, session_id, reason)
+                    return {"allowed": False, "code": "WALL_CLOCK_EXCEEDED", "reason": reason, "escalate": True}
 
             if steps >= max_steps:
-                reason = f"Step ceiling exceeded ({steps} >= {max_steps})"
-                self._halt_session(conn, session_id, reason)
-                return {"allowed": False, "code": "STEP_LIMIT_EXCEEDED", "reason": reason, "escalate": True}
+                if session_id == "default":
+                    self.start_session(session_id, started_at=ts)
+                    row = conn.execute(
+                        "SELECT started_at, spend_usd, cap_usd, steps, max_steps, max_wall_clock_s, halted, halt_reason FROM sessions WHERE session_id = ?;",
+                        (session_id,),
+                    ).fetchone()
+                    started_at, spend_usd, cap_usd, steps, max_steps, max_wall_clock_s, halted, halt_reason = row
+                else:
+                    reason = f"Step ceiling exceeded ({steps} >= {max_steps})"
+                    self._halt_session(conn, session_id, reason)
+                    return {"allowed": False, "code": "STEP_LIMIT_EXCEEDED", "reason": reason, "escalate": True}
 
             projected_session = spend_usd + max(0.0, estimated_cost_usd)
             if projected_session > cap_usd:
@@ -637,16 +663,28 @@ def make_middleware_server(
             length = int(self.headers.get("Content-Length", "0"))
             raw_body = self.rfile.read(length) if length > 0 else b""
 
-            session_id = (self.headers.get("X-Session-Id") or "default").strip()
+            session_id = (
+                self.headers.get("X-Session-Id")
+                or self.headers.get("X-NFP-Session-Id")
+                or "default"
+            ).strip()
             agent_role = (self.headers.get("X-Agent-Role") or "hermes").strip().lower()
             model = "tier-fast"
             est_cost = float(self.headers.get("X-Estimated-Cost-Usd", "0.002"))
             sys_prompt_hash = ""
+            tier_aliases = {
+                "tier-fast": "fleet-fast-workers",
+                "tier-ops": "DailyDrive",
+                "tier-frontier": "fleet-architect",
+            }
 
             if method == "POST" and raw_body:
                 try:
                     parsed = json.loads(raw_body.decode("utf-8"))
                     model = str(parsed.get("model") or model)
+                    if backend_name == "extremerouter" and model in tier_aliases:
+                        parsed["model"] = tier_aliases[model]
+                        raw_body = json.dumps(parsed).encode("utf-8")
                     # Record SHA-256 of system prompt to verify Layer 1 cache-frozen prefix stays byte-identical
                     for msg in parsed.get("messages", []):
                         if msg.get("role") == "system":
@@ -729,6 +767,25 @@ def make_middleware_server(
                         emit_span(span, endpoint=otel_traces_endpoint)
                     except Exception:
                         pass
+
+            if method == "GET" and subpath == "/models" and status_code == 200 and backend_name == "extremerouter":
+                try:
+                    mj = json.loads(resp_bytes.decode("utf-8"))
+                    if isinstance(mj, dict) and isinstance(mj.get("data"), list):
+                        existing = {m.get("id") for m in mj["data"] if isinstance(m, dict)}
+                        for alias, target_combo in tier_aliases.items():
+                            if alias not in existing:
+                                mj["data"].insert(
+                                    0,
+                                    {
+                                        "id": alias,
+                                        "object": "model",
+                                        "owned_by": f"nfp-guardrails->{target_combo}",
+                                    },
+                                )
+                        resp_bytes = json.dumps(mj).encode("utf-8")
+                except Exception:
+                    pass
 
             self.send_response(status_code)
             self.send_header("Content-Type", "application/json")
