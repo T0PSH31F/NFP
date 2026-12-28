@@ -284,7 +284,10 @@ in
     opencode.enable = true;
     herdr.enable = true;
     pi-coding-agent.enable = true;
-    pi-durable-ts.enable = true; # Phase 2: pure Nix @earendil-works/pi-durable MIT TS kernel (:8089) & sole todo.md watcher
+    pi-durable-ts = {
+      enable = true; # Phase 2: pure Nix @earendil-works/pi-durable MIT TS kernel (:8089) & sole todo.md watcher
+      host = "0.0.0.0"; # Bind beyond loopback so tailnet peers (sanji Hermes MCP) reach :8089; firewall restricts to tailscale0
+    };
     aider-chat.enable = true;
     nod = {
       enable = true;

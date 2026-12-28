@@ -187,6 +187,11 @@
           "http://127.0.0.1:${toString (config.services.honcho.port or 8000)}"
         else
           "http://${config.layers.meta.fleetAddresses.luffy or "luffy.nfp.nix"}:8000";
+      nfpGateUrl =
+        if config.layers.layer-77.agent-oversight.enable or false then
+          "http://127.0.0.1:${toString (config.layers.layer-77.agent-oversight.port or 3102)}"
+        else
+          "http://${config.layers.meta.fleetAddresses.luffy or "100.64.0.3"}:3102";
       piDurableUrl =
         if config.layers.layer-71.harness.pi-durable-ts.enable or false then
           "http://127.0.0.1:${toString (config.layers.layer-71.harness.pi-durable-ts.port or 8089)}"
@@ -438,7 +443,7 @@
         environment = {
           HERMES_HOME_MODE = "2775";
           STARVOX_64_URL = "http://127.0.0.1:8880";
-          NFP_GATE_URL = "http://127.0.0.1:3102";
+          NFP_GATE_URL = nfpGateUrl;
           GBRAIN_URL = gbrainUrl;
           PI_DURABLE_URL = piDurableUrl;
           OPENAI_BASE_URL = llmGatewayUrl;
@@ -827,7 +832,7 @@
                               - ${../../77-dash-desk-ui/nfp-gate.py}
                               - --mcp
                             env:
-                              NFP_GATE_URL: "http://127.0.0.1:3102"
+                              NFP_GATE_URL: "${nfpGateUrl}"
                           gbrain:
                             command: ${pkgs.python3}/bin/python3
                             args:
