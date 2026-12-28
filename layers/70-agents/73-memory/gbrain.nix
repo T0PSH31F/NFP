@@ -39,8 +39,8 @@ in
 
     host = lib.mkOption {
       type = lib.types.str;
-      default = "127.0.0.1";
-      description = "Listen address for GBrain HTTP API (tailscale0 firewall enabled when bound wider)";
+      default = "0.0.0.0";
+      description = "Listen address for GBrain HTTP API (strictly protected by tailscale0 firewall; enables sanji -> luffy:8012 access)";
     };
 
     port = lib.mkOption {
